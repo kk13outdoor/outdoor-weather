@@ -244,6 +244,90 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
 .pp .muted{font-size:13px}
 .ppd{margin-top:4px}
 .ppb{margin-top:8px;min-height:38px;width:100%}
+/* 週間一覧：◎△×の理由 */
+.rsn{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin:1px 0;max-width:100%}
+.rsn span{display:block;font-size:11px;font-weight:700;line-height:1.35;padding:0 4px;border-radius:4px;white-space:nowrap}
+.rsn .r1{background:rgba(251,179,21,.28);color:var(--ink)}
+.rsn .r2{background:var(--bad);color:#fff}
+.rsn .rx{font-weight:400;color:var(--ink2);padding:0}
+/* 予報の信頼度 */
+.trow{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.rv{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;color:var(--ink2);line-height:1.3}
+.rv i,.rdot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;border:2px solid}
+/* 色だけに頼らないよう形も変える：高い＝●、ふつう＝◐、低い＝○ */
+.rd0{border-color:#2aa745!important;background:#2aa745}
+.rd1{border-color:#e39b00!important;background:linear-gradient(90deg,#e39b00 50%,transparent 50%)}
+.rd2{border-color:#e5484d!important;background:transparent}
+.relr{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--ink2)}
+.relr .ag{display:inline-block;padding:0 10px;font-size:12px}
+.ddj .ag{display:inline-block;padding:0 10px;font-size:12px}
+.pp .ag{display:inline-block;padding:0 8px;font-size:12px}
+/* 地図の操作・ライブカメラ・全画面 */
+.mapctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.mapctl .inl{margin-right:auto}
+.mapctl .btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.mapwrap.full{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+.mapwrap.full .mapctl{margin-top:0}
+.mapwrap.full .ovmap{flex:1 1 0;height:auto;min-height:120px}
+.mapwrap.full .ptbox,.mapwrap.full .cambox{flex:0 1 auto;max-height:46%;overflow:auto}
+body.mapfull{overflow:hidden}
+body.mapfull .fab{display:none}
+.cambox{margin-top:10px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px}
+.cambox h3{margin:0 0 4px;font-size:15px}
+.camlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.camlinks .btn{font-size:14px;min-height:42px;padding:0 12px}
+.cam{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:#22303b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.cam svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.pp .cl{display:block;margin-top:8px;font-weight:700}
+/* 雪のグラフ：いまの降雪 */
+.snownow{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 2px 12px;font-size:13px;color:var(--ink2)}
+.snownow span{background:var(--bg2);border-radius:8px;padding:2px 10px;white-space:nowrap}
+.snownow b{font-size:16px;color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums}
+.snowl{font-size:12px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+/* 地図で選んだ地点 */
+.ptbox{margin-top:10px;background:var(--bg2);border:3px solid var(--pri);border-radius:12px;padding:12px}
+.pth{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between}
+.pth h3{margin:0}
+.pth label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink2)}
+.ptdays{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(76px,1fr);gap:6px;overflow-x:auto;padding:2px 2px 6px;margin-top:10px}
+.ptd{background:var(--bg);border:1px solid var(--line);border-radius:10px;text-align:center}
+.ptd .h{display:block;font-size:12px;font-weight:700;padding-top:6px;color:var(--ink2)}
+.ptd .h.w6{color:var(--sat)}.ptd .h.w0{color:var(--sun)}
+.ptd .cell{border-radius:10px}
+.ptbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* 山頂と登山口の比較 */
+.thtop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:6px 0}
+.thtop select{min-height:44px}
+.tht{border-collapse:collapse;width:100%;max-width:720px;background:var(--bg);font-variant-numeric:tabular-nums;font-size:14px}
+.tht th,.tht td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.tht thead th{font-size:12px;color:var(--ink2);font-weight:600;line-height:1.3}
+.tht thead th.grp{font-size:13px;color:var(--ink);border-bottom:1px solid var(--axis)}
+.tht tbody th{text-align:left;font-weight:600}
+.tht tbody th.w6{color:var(--sat)}.tht tbody th.w0{color:var(--sun)}
+.tht .sm{background:var(--bg2);font-weight:700}
+.tht .bl{border-left:3px solid var(--line)}
+.tht td.hi{color:var(--bad);font-weight:800}
+.thsum{font-size:15px;font-weight:600;margin:8px 0}
+/* 追加画面：主なエリア */
+.areabar{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.akey{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 10px 0 6px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.akey[aria-pressed=false]{opacity:.4}
+.areasel{width:100%;margin-top:8px}
+.ai{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.ai svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ai.km{background:#4f7a28}.ai.ks{background:#1f5fb8}.ai.kl{background:#0b8296}.ai.kr{background:#6a4ce2}.ai.kc{background:#b85c12}
+.apin{display:flex;align-items:center;gap:3px;width:max-content;white-space:nowrap}
+.apin .pn{font-size:11px;font-weight:700;line-height:1.35;color:#1a2329;background:rgba(255,255,255,.94);padding:0 5px;border-radius:5px;border:1.5px solid currentColor}
+.apin .pn small{font-weight:600;margin-right:3px}
+.apin.km .pn small{color:#4f7a28}.apin.ks .pn small{color:#1f5fb8}.apin.kl .pn small{color:#0b8296}.apin.kr .pn small{color:#6a4ce2}.apin.kc .pn small{color:#b85c12}
+.apin .pn{border-color:#9aa6ae}
+.nolbl .apin .pn{display:none}
+#dlg .map{height:340px}
+.map.picking{border:3px solid var(--pri);cursor:crosshair}
+.thbox{border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;margin-top:12px}
+.thbox legend{font-size:14px;font-weight:700;padding:0 4px}
+.thbtns{display:flex;flex-wrap:wrap;gap:8px}
+.thbox .fields{margin-top:8px}
 /* snow & river */
 .rnote{margin-top:10px;max-width:46em}
 .snowgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:8px 0 6px}
@@ -318,7 +402,7 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
   .snt td.sd{font-size:15px}
   .snt td small{font-size:10px}
   .snt tbody th b{font-size:13px}
-  .ov{min-width:540px}
+  .ov{min-width:580px}
   .ov thead th{font-size:12px;padding:6px 2px}
   .ov .sp{width:100px;min-width:100px}
   .spb{min-height:68px;padding-right:6px}
@@ -330,6 +414,47 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
   .kv{font-size:11px}
   .kv .kp{display:none}
   .ovmap{height:360px}
+  .rsn span{font-size:10px;padding:0 2px;letter-spacing:-.03em}
+  .rvt{display:none}
+  .ddj{margin:4px 0 2px;font-size:13px}
+  .ddj .note{font-size:12px}
+  .daydet>.note{font-size:12px;line-height:1.45}
+  .trow{gap:2px}
+  .legend-row{font-size:12px;gap:4px 10px;margin-top:8px}
+  .sample{font-size:12px}
+  .mapctl{gap:6px}
+  .mapctl .inl{flex:1 1 100%}
+  .mapctl .inl select{flex:1}
+  .mapctl .btn{flex:1;min-height:42px;font-size:14px;padding:0 8px}
+  .cambox{padding:8px;font-size:12px}
+  .camlinks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .camlinks .btn{white-space:normal;text-align:center;line-height:1.25;font-size:12px;min-height:42px;padding:2px 4px}
+  .mapsec .note,#mapSec>.wrap>.note{font-size:12px}
+  .ptbox{padding:8px}
+  .snownow{padding:4px 6px 2px;gap:4px;font-size:12px}
+  .snownow span{padding:1px 7px}
+  .snownow b{font-size:14px;margin-left:3px}
+  #dlg .map{height:300px}
+  .areabar{flex-wrap:nowrap;gap:4px;margin-top:10px}
+  .akey{flex:1 1 auto;justify-content:center;gap:3px;padding:0 4px;font-size:12px;white-space:nowrap}
+  .akey .ai{width:20px;height:20px;border-width:1px}
+  .akey .ai svg{width:13px;height:13px}
+  .thbox{padding:6px 8px 10px}
+  .thbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .thbtns .btn{padding:0 4px;font-size:13px}
+  .fields #fLat,.fields #fThLat{min-width:0}
+  #frm .fields{grid-template-columns:1fr 1fr}
+  #frm .fields>label:first-child,#frm .fields .full,#frm .fields>.hint{grid-column:1/-1}
+  #frm .fields input,#frm .fields select{width:100%}
+  .dlgin{padding:14px}
+  .dbar{margin:12px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .tht{font-size:13px}
+  .tht th,.tht td{padding:6px 2px}
+  .tht thead th{font-size:11px}
+  .tht .bl{border-left-width:2px}
+  .ptbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .ptbtns .btn{white-space:normal;text-align:center;line-height:1.25;font-size:13px;padding:2px 6px}
+  .pth label{flex-direction:row;align-items:center;gap:8px}
   .ov.re .sp{width:200px;min-width:200px}
   .delb{width:44px;font-size:12px}
   .cmp{min-width:0}
@@ -408,7 +533,13 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
         <span><span class="bd b2">×</span> 厳しい</span>
         <span>（アクティビティごとの目安。基準はページ下にあります）</span>
       </div>
-      <p class="sample">マスの下の数字：山は稜線の風、カヤックは風の強さ（矢印は風が吹いていく向き）。雪・雨・波はその日の量です。</p>
+      <div class="legend-row">
+        <span>気温の横の印＝予報の信頼度：</span>
+        <span><i class="rdot rd0"></i> 高い</span>
+        <span><i class="rdot rd1"></i> ふつう</span>
+        <span><i class="rdot rd2"></i> 低い</span>
+      </div>
+      <p class="sample">△×の下の言葉は、そう判定した主な理由です（黄＝注意、赤＝厳しい）。マスの下の数字：山は稜線の風、カヤックは風の強さ（矢印は風が吹いていく向き）。雪・雨・波はその日の量です。</p>
       <p id="sampleNote" class="sample" hidden>標準で北海道のスポット（登山12か所・水辺5か所・街1か所）が入っています。自分の場所は「＋ スポットを追加」で登録、いらないスポットは「並び替え・削除」で消せます。</p>
     </div>
   </section>
@@ -443,6 +574,11 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
       <div id="days" class="days"></div>
       <div id="dayDet" class="daydet" hidden></div>
 
+      <div id="thSec" hidden>
+        <h3>山頂と登山口の比較</h3>
+        <div id="thBody"></div>
+      </div>
+
       <h3>時間ごとの予報</h3>
       <p class="note">グラフをなぞる（タップする）と、その時間の詳しい値が出ます。灰色の帯は夜です。</p>
       <div id="mg" class="mg"></div>
@@ -461,12 +597,18 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
 
   <section class="band" id="mapSec">
     <div class="wrap">
-      <div class="sec-h">
-        <h2>地図で見る</h2>
-        <label class="inl">日付 <select id="mapDay" aria-label="地図に出す日付"></select></label>
+      <h2>地図で見る</h2>
+      <p class="note">マークを押すと、その日の判定と「詳しい予報を見る」ボタンが出ます。<b>マークのない場所を押すと、その地点の天気が下に出ます。</b>拡大するとスポットの名前も出ます。<span class="tch">地図は2本指で動かせます（全画面表示中は1本指）。</span></p>
+      <div id="mapWrap" class="mapwrap">
+        <div class="mapctl">
+          <label class="inl">日付 <select id="mapDay" aria-label="地図に出す日付"></select></label>
+          <button type="button" id="btnCam" class="btn" aria-pressed="false">ライブカメラ</button>
+          <button type="button" id="btnFull" class="btn" aria-pressed="false">全画面表示</button>
+        </div>
+        <div id="ovMap" class="ovmap"></div>
+        <div id="camBox" class="cambox" hidden></div>
+        <div id="pt" class="ptbox" hidden></div>
       </div>
-      <p class="note">マークを押すと、その日の判定と「詳しい予報を見る」ボタンが出ます。拡大すると山の名前も出ます。<span class="tch">地図は2本指で動かせます。</span></p>
-      <div id="ovMap" class="ovmap"></div>
     </div>
   </section>
 
@@ -483,6 +625,7 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
           <li><b>カヤック（湖）</b>（6〜16時）：海と同じ風の基準（湖は波の予報がないため、風で判断）。雨 1mm以上で△。雷は×。</li>
           <li><b>カヤック（川）</b>（6〜16時）：その日の雨 10mm以上で△、30mm以上で×。その日の朝6時までの2日間の雨 30mm以上で△、80mm以上で×（増水のおそれ）。平均風速 7m/s以上で△、10m/s以上で×。雷は×。雨は登録した場所の量なので、上流で多く降ると水位はもっと上がります。出発前に必ず「水位を見る」で確認してください。</li>
           <li>どれも一般的な目安です。経験・装備・場所に合わせて判断してください。気象庁の予報には瞬間風速がないため、平均風速で判定します。</li>
+          <li><b>予報の信頼度</b>：気象庁・ECMWF・GFS・ICONの4つの予報を比べ、1日の降水量の差が3mm未満かつ風の差が3m/s未満なら「高い」、降水の差10mm以上か風の差6m/s以上なら「低い」、その間は「ふつう」です。6日目以降は「高い」にしません。当たる確率ではなく、目安です。</li>
         </ul>
       </details>
       <details>
@@ -496,6 +639,9 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
           <li>川の水位は、国土交通省<a href="https://www.river.go.jp/index" target="_blank" rel="noopener">「川の防災情報」</a>のページを開いて確認します（データをこのページに取り込むことは許可されていないため）。</li>
           <li>波の高さはOpen-Meteoの海洋予報です（カヤックの「海」のみ）。</li>
           <li>地名検索・標高：国土地理院。地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>。</li>
+          <li>山頂と登山口の比較：標準の山には代表的な登山口を1か所入れてあります（「編集・削除」で変えられます）。冬は通行止めで入れない登山口もあるので、行く前に確認してください。</li>
+          <li>追加画面の「主な場所」の位置と標高は目安です。キャンプ場の営業期間や、漕げる場所かどうかは、各施設・自治体で確認してください。</li>
+          <li>ライブカメラは外部のサイト（<a href="https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php" target="_blank" rel="noopener">気象庁の監視カメラ</a>、Windy、道路の各サイト）を開きます。映像が止まっていることもあるので、撮影時刻を確認してください。</li>
           <li>スポットはこの端末のブラウザに保存されます。ほかの人に伝わるのは、共有リンクを送ったときだけです。</li>
           <li>最終的な判断は、気象庁の情報や現地・施設の情報とあわせて行ってください。</li>
         </ul>
@@ -508,12 +654,14 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
   <form id="frm" class="dlgin" novalidate>
     <div class="dlgh"><h2 id="dlgT">スポットを追加</h2><button type="button" id="dlgX" class="dlgx" aria-label="閉じる">×</button></div>
     <div class="srch">
-      <input id="q" type="search" placeholder="山・湖・川・キャンプ場などの名前（例：谷川岳）" aria-label="地名で検索" enterkeyhint="search">
+      <input id="q" type="search" placeholder="場所の名前（例：旭岳）" aria-label="地名で検索" enterkeyhint="search">
       <button type="button" id="qBtn" class="btn">検索</button>
     </div>
     <ul id="qRes" class="qres"></ul>
+    <div id="areaBar" class="areabar" role="group" aria-label="地図に出す主なエリアの種類"></div>
+    <select id="areaSel" class="areasel" aria-label="主なエリアから選ぶ"></select>
     <div id="map" class="map"></div>
-    <p id="mapHint" class="hint">地図をタップしても場所を選べます。</p>
+    <p id="mapHint" class="hint">地図のマーク（北海道の主な場所）を押すと、名前や標高が自動で入ります。拡大するとマークの名前が出ます。マークのない場所をタップしても選べます。</p>
     <div class="fields">
       <label class="full">名前<input id="fName" maxlength="40" autocomplete="off"></label>
       <label>アクティビティ<select id="fAct"></select></label>
@@ -525,6 +673,17 @@ dialog::backdrop{background:rgba(10,15,20,.55)}
       <p id="fRiverH" class="hint full"><a id="fRiverMap" href="https://www.river.go.jp/index" target="_blank" rel="noopener">地図で近くの水位観測所を探す</a>（川の防災情報が開きます）→ 観測所のマークを押す → そのページのURL（アドレス）をコピーして、上に貼り付けます。</p>
     </div>
     <p id="fActH" class="hint"></p>
+    <fieldset id="fThBox" class="thbox">
+      <legend>登山口（なくても大丈夫）</legend>
+      <div class="thbtns"><button type="button" id="thPick" class="btn" aria-pressed="false">地図で登山口を選ぶ</button><button type="button" id="thClear" class="btn">登山口を消す</button></div>
+      <div class="fields">
+        <label class="full">登山口の名前<input id="fThName" maxlength="40" autocomplete="off"></label>
+        <label class="full">登山口の標高（m）<input id="fThElev" inputmode="numeric"></label>
+        <label>登山口の緯度<input id="fThLat" inputmode="decimal"></label>
+        <label>登山口の経度<input id="fThLon" inputmode="decimal"></label>
+      </div>
+      <p class="hint">登録すると、詳しい予報に「山頂と登山口の気温・風の差」が出ます。</p>
+    </fieldset>
     <p class="hint">標高は「天気を知りたい高さ」です。山頂や漕ぐ場所などに合わせると、気温や雨・雪の判定が正確になります。</p>
     <p id="fErr" class="err" role="alert"></p>
     <div class="dbar">
@@ -602,6 +761,51 @@ const PRESETS=[
   /* 街 */
   {id:'d15',name:'札幌',act:'town',lat:43.0621,lon:141.3544,elev:21},
 ];
+/* 標準の山の登山口（代表的な1か所）。位置は国土地理院・OpenStreetMap、標高は国土地理院で確認 */
+const PRESET_TH={
+  d1:{n:'真狩コース登山口',lat:42.7937,lon:140.7855,elev:351},
+  d2:{n:'キロロリゾート（山麓）',lat:43.0674,lon:140.9904,elev:566},
+  d3:{n:'旭岳温泉',lat:43.6528,lon:142.7962,elev:1119},
+  d4:{n:'望岳台',lat:43.4459,lon:142.6501,elev:950},
+  d6:{n:'暑寒荘',lat:43.771,lon:141.5087,elev:316},
+  d7:{n:'旭山記念公園',lat:43.039,lon:141.3122,elev:116},
+  d8:{n:'平和の滝',lat:43.0535,lon:141.222,elev:226},
+  d10:{n:'五色温泉',lat:42.8738,lon:140.6375,elev:741},
+};
+/* 追加画面の地図に出す北海道の主な場所。[種類,名前,緯度,経度,標高,登山口] 種類 m=山 s=海 l=湖 r=川 c=キャンプ場 */
+const AKIND={m:{label:'山',act:'mtn'},s:{label:'海',act:'kayak',water:'sea'},l:{label:'湖',act:'kayak',water:'lake'},r:{label:'川',act:'kayak',water:'river'},c:{label:'キャンプ',act:'camp'}};
+const AICON={
+  m:'<path d="M2.5 15.5L8 5l3 5 2-3 4.5 8.5z" style="fill:#fff;stroke-width:1.2"/>',
+  s:'<path d="M2.5 8q2.5-3 5 0t5 0 5 0M2.5 13.5q2.5-3 5 0t5 0 5 0"/>',
+  l:'<path d="M10 3.5C7.2 7.4 5.2 9.8 5.2 12.3a4.8 4.8 0 0 0 9.6 0C14.8 9.8 12.8 7.4 10 3.5z" style="fill:#fff;stroke-width:1"/>',
+  r:'<path d="M7 2.5c5 3.5-3 6.5 1 9.5 2.5 2 3 3.5 2 5.5M12.5 2.5c4 3.5-2.5 6 .5 9 2.2 2.2 2.7 3.8 1.8 6"/>',
+  c:'<path d="M2.5 16L10 4l7.5 12zM10 10.5L7 16M10 10.5l3 5.5"/>',
+};
+const aicon=k=>`<span class="ai k${k}"><svg viewBox="0 0 20 20" aria-hidden="true">${AICON[k]}</svg></span>`;
+const AREAS=[
+  ['m','利尻山',45.1804,141.2414,1721],['m','礼文岳',45.3725,141.0158,490],['m','天塩岳',43.9642,142.8878,1558],
+  ['m','羅臼岳',44.0757,145.1222,1661],['m','斜里岳',43.7657,144.7178,1547],['m','雌阿寒岳',43.3865,144.0091,1499],
+  ['m','黒岳',43.6975,142.9203,1984],['m','旭岳',43.6635,142.8541,2291,'d3'],['m','ニペソツ山',43.4559,143.0322,2013],
+  ['m','トムラウシ山',43.5271,142.8486,2141],['m','十勝岳',43.4178,142.6863,2077,'d4'],['m','富良野岳',43.3937,142.6349,1912],
+  ['m','芦別岳',43.2357,142.2835,1726],['m','夕張岳',43.0997,142.251,1668],['m','幌尻岳',42.7194,142.6829,2052],
+  ['m','アポイ岳',42.1079,143.0257,810],['m','暑寒別岳',43.7159,141.5229,1492,'d6'],['m','積丹岳',43.2706,140.4804,1255],
+  ['m','余市岳',43.0327,141.0198,1488,'d2'],['m','手稲山',43.0767,141.1926,1023,'d8'],['m','藻岩山',43.0222,141.3221,531,'d7'],
+  ['m','空沼岳',42.865,141.2538,1251],['m','恵庭岳',42.7932,141.2855,1320],['m','漁岳',42.8211,141.2355,1318],
+  ['m','樽前山',42.6905,141.3768,1041],['m','白老岳',42.6835,141.183,968],['m','羊蹄山',42.8267,140.8114,1898,'d1'],
+  ['m','ニセコアンヌプリ',42.875,140.6589,1308,'d10'],['m','狩場山',42.6133,139.9406,1520],['m','北海道駒ヶ岳',42.0634,140.6771,1131],
+  ['m','大千軒岳',41.5792,140.1609,1072],
+  ['s','知床ウトロ',44.0763,144.9915,0],['s','雄冬岬',43.7185,141.328,0],['s','小樽祝津',43.2421,141.0109,0],
+  ['s','美国',43.2995,140.604,0],['s','積丹岬',43.3722,140.4622,0],['s','神威岬',43.3338,140.3463,0],
+  ['s','雷電岬',42.9226,140.3915,0],['s','室蘭 地球岬',42.3013,141.0022,0],
+  ['l','朱鞠内湖',44.2891,142.1606,282],['l','サロマ湖',44.0996,143.8238,0],['l','屈斜路湖（和琴半島）',43.5838,144.3132,121],
+  ['l','阿寒湖',43.4346,144.1005,420],['l','然別湖',43.2738,143.1041,810],['l','糠平湖',43.3724,143.2001,541],
+  ['l','かなやま湖',43.1479,142.4881,335],['l','支笏湖温泉',42.7793,141.385,248],['l','洞爺湖温泉',42.5636,140.8178,84],
+  ['l','大沼',41.981,140.67,130],
+  ['r','天塩川（美深）',44.481,142.3431,75],['r','空知川（南富良野）',43.1667,142.5667,349],['r','鵡川（占冠）',42.9799,142.3984,333],
+  ['r','尻別川（ニセコ）',42.8089,140.687,108],['r','釧路川（塘路）',43.1483,144.506,40],['r','十勝川（帯広・音更）',42.9343,143.2223,34],
+  ['c','朱鞠内湖畔キャンプ場',44.3064,142.1808,300],['c','星に手のとどく丘キャンプ場',43.386,142.5338,437],
+  ['c','美笛キャンプ場',42.7315,141.264,250],['c','モラップキャンプ場',42.7444,141.4087,250],['c','仲洞爺キャンプ場',42.6118,140.9177,87],
+].map(a=>({k:a[0],name:a[1],lat:a[2],lon:a[3],elev:a[4],th:a[5]?PRESET_TH[a[5]]:null}));
 /* 一覧の種類：登山＝山、水辺＝カヤック・キャンプ、街 */
 const GRPS={mtn:'登山',water:'水辺',town:'街'};
 const grpOf=s=>s.act==='mtn'?'mtn':s.act==='town'?'town':'water';
@@ -633,7 +837,17 @@ function normSpot(x){
   if(x.act==='kayak'){if(!WATER[x.water])x.water=x.elev<=5?'sea':'lake';const r=x.water==='river'?riverURL(x.river):null;if(r)x.river=r;else delete x.river;}
   else{delete x.water;delete x.river;}
   delete x.season;  /* 夏・冬の設定は使わなくなった */
+  /* 登山口：{n,lat,lon,elev}。0は「消した」の印 */
+  if(x.act==='mtn'&&x.th&&typeof x.th==='object'&&inRange(x.th))x.th={n:String(x.th.n||'登山口').slice(0,40),lat:+x.th.lat,lon:+x.th.lon,elev:+x.th.elev};
+  else if(!(x.act==='mtn'&&x.th===0))delete x.th;
   return x;
+}
+/* 登山口：登録がなければ、標準の山は代表的な登山口を使う（山の位置が変わっていないときだけ） */
+function thOf(s){
+  if(!s||s.act!=='mtn'||s.th===0)return null;
+  if(s.th)return s.th;
+  const p=PRESETS.find(p=>p.id===s.id),t=PRESET_TH[s.id];
+  return p&&t&&Math.abs(p.lat-s.lat)<0.01&&Math.abs(p.lon-s.lon)<0.01?t:null;
 }
 const KDEF='owb.def.v2';
 let needSave=false;
@@ -647,7 +861,11 @@ function loadSpots(){
   for(const p of PRESETS){if(merged.includes(p.id))continue;if(!list.some(s=>s.name===p.name))list.push({...p});needSave=true;}
   return list;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(spots));localStorage.setItem(KDEF,PRESETS.map(p=>p.id).join(','));if(sel)localStorage.setItem(KSEL,sel);else localStorage.removeItem(KSEL);}catch(e){}}
+/* 地図で選んだ地点（一覧には入れずに詳しい予報を見る） */
+let tmpSpot=null;
+const isTmp=id=>!!tmpSpot&&id===tmpSpot.id;
+const spotById=id=>isTmp(id)?tmpSpot:spots.find(x=>x.id===id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(spots));localStorage.setItem(KDEF,PRESETS.map(p=>p.id).join(','));if(!isTmp(sel)){if(sel)localStorage.setItem(KSEL,sel);else localStorage.removeItem(KSEL);}}catch(e){}}
 let spots=loadSpots();
 /* 種類の切り替え（登山・水辺・街・全て）。選んだものを覚えておく */
 const KVIEW='owb.view.v1';
@@ -660,7 +878,7 @@ const KSORT='owb.sort.v1';
 let sortMode=(()=>{let v=null;try{v=localStorage.getItem(KSORT);}catch(e){}return v==='mine'||!v?'mine':'good0';})();
 let reorder=false;
 /* 表示中のスポットに選択を合わせる */
-function fixSel(){const vs=visible();if(!vs.some(s=>s.id===sel)){sel=vs[0]?vs[0].id:null;return true;}return false;}
+function fixSel(){if(isTmp(sel))return false;const vs=visible();if(!vs.some(s=>s.id===sel)){sel=vs[0]?vs[0].id:null;return true;}return false;}
 const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* ---------- 通信 ---------- */
@@ -696,41 +914,44 @@ function hoursOf(h,m,s,wv){
 /* s：スポット、w：判定する時間帯、x：{winter 雪山の季節か, newSnow 新雪cm, rain48 前2日の雨mm} */
 function judge(s,w,x){
   if(!w.length||w.every(h=>h.temp==null&&h.pr==null))return {lv:null,why:[]};
-  let lv=0;const why=[];const up=(l,t)=>{if(l>lv)lv=l;why.push({l,t});};
+  /* l：重さ（1=△ 2=×）、t：くわしい理由、c：理由の種類、k：週間一覧に出す短い言葉 */
+  let lv=0;const why=[];const up=(l,t,c,k)=>{if(l>lv)lv=l;why.push({l,t,c,k});};
   const act=s.act,pr=sumN(w,'pr')||0,rain=sumN(w,'rain')||0,snw=sumN(w,'snowCm')||0;
-  if(w.some(h=>h.code!=null&&h.code>=95))up(2,'雷のおそれ');
+  if(w.some(h=>h.code!=null&&h.code>=95))up(2,'雷のおそれ','thunder','雷');
+  /* 風の言葉：×、または15m/s以上なら「強風」（雪山は20m/sまで△のため） */
+  const wind=(l,t,v)=>up(l,t,'wind',l>1||Math.round(v)>=15?'強風':'風やや強');
+  /* 雪のほうが多い日は「雪」と出す */
+  const snowy=pr-rain>rain,wetW=snowy?'雪':'雨';
+  const wet=(l,t)=>up(l,t,snowy?'snow':'rain',l>1?'大'+wetW:wetW);
   if(act==='mtn'){
     /* 稜線の風：無雪期は15m/s以上で×。雪山は20m/sまで△、21m/s以上で× */
-    const rw=maxN(w,'ridge');if(rw!=null){const bad=x.winter?Math.round(rw)>20:rw>=15;if(bad)up(2,`稜線の風 ${r0(rw)}m/s`);else if(rw>=10)up(1,`稜線の風 ${r0(rw)}m/s`);}
+    const rw=maxN(w,'ridge');if(rw!=null){const bad=x.winter?Math.round(rw)>20:rw>=15;if(bad)wind(2,`稜線の風 ${r0(rw)}m/s`,rw);else if(rw>=10)wind(1,`稜線の風 ${r0(rw)}m/s`,rw);}
     /* 登山は気温・体感温度では判定しない（表示だけ） */
     if(x.winter){
-      if(pr>=10)up(2,`降水 ${r0(pr)}mm（荒天）`);
-      else if(rain>=1)up(1,`雨 ${r1(rain)}mm（ぬれ・雪崩に注意）`);
-      else if(pr>=1)up(1,`雪 ${Math.max(1,Math.round(snw))}cm（視界に注意）`);
-      if(x.newSnow!=null){if(x.newSnow>=30)up(2,`新雪 ${r0(x.newSnow)}cm（雪崩のおそれ）`);else if(x.newSnow>=15)up(1,`新雪 ${r0(x.newSnow)}cm（雪崩に注意）`);}
+      if(pr>=10)up(2,`降水 ${r0(pr)}mm（荒天）`,'rain',pr-rain>rain?'大雪':'大雨');
+      else if(rain>=1)wet(1,`雨 ${r1(rain)}mm（ぬれ・雪崩に注意）`);
+      else if(pr>=1)up(1,`雪 ${Math.max(1,Math.round(snw))}cm（視界に注意）`,'snow','雪');
+      if(x.newSnow!=null){if(x.newSnow>=30)up(2,`新雪 ${r0(x.newSnow)}cm（雪崩のおそれ）`,'aval','雪崩');else if(x.newSnow>=15)up(1,`新雪 ${r0(x.newSnow)}cm（雪崩に注意）`,'aval','雪崩');}
     }else{
-      if(pr>=10)up(2,`降水 ${r0(pr)}mm`);else if(pr>=1)up(1,`降水 ${r1(pr)}mm`);
+      if(pr>=10)wet(2,`降水 ${r0(pr)}mm`);else if(pr>=1)wet(1,`降水 ${r1(pr)}mm`);
     }
-  }else if(act==='camp'){
+  }else if(act==='camp'||act==='town'){
     const g=maxN(w,'gust')??maxN(w,'wind');
-    if(pr>=10)up(2,`雨 ${r0(pr)}mm`);else if(pr>=1)up(1,`雨 ${r1(pr)}mm`);
-    if(g!=null){if(g>=15)up(2,`強風 ${r0(g)}m/s`);else if(g>=10)up(1,`風 ${r0(g)}m/s`);}
-    const tm=minN(w,'temp');if(tm!=null&&tm<=0)up(1,`最低 ${r0(tm)}℃`);
-  }else if(act==='town'){
-    const g=maxN(w,'gust')??maxN(w,'wind');
-    if(pr>=10)up(2,`雨 ${r0(pr)}mm`);else if(pr>=1)up(1,`雨 ${r1(pr)}mm`);
-    if(g!=null){if(g>=15)up(2,`強風 ${r0(g)}m/s`);else if(g>=10)up(1,`風 ${r0(g)}m/s`);}
+    const wt=v=>snowy?`雪（水にして${v}mm）`:`雨 ${v}mm`;
+    if(pr>=10)wet(2,wt(r0(pr)));else if(pr>=1)wet(1,wt(r1(pr)));
+    if(g!=null){if(g>=15)wind(2,`強風 ${r0(g)}m/s`,g);else if(g>=10)wind(1,`風 ${r0(g)}m/s`,g);}
+    if(act==='camp'){const tm=minN(w,'temp');if(tm!=null&&tm<=0)up(1,`最低 ${r0(tm)}℃`,'cold','氷点下');}
   }else if(act==='kayak'&&s.water==='river'){
     const ws=maxN(w,'wind');
-    if(ws!=null){if(ws>=10)up(2,`風 ${r0(ws)}m/s`);else if(ws>=7)up(1,`風 ${r0(ws)}m/s`);}
-    if(pr>=30)up(2,`雨 ${r0(pr)}mm（増水）`);else if(pr>=10)up(1,`雨 ${r0(pr)}mm（増水に注意）`);
-    if(x.rain48!=null){if(x.rain48>=80)up(2,`前の2日の雨 ${r0(x.rain48)}mm（増水のおそれ）`);else if(x.rain48>=30)up(1,`前の2日の雨 ${r0(x.rain48)}mm（増水に注意）`);}
+    if(ws!=null){if(ws>=10)wind(2,`風 ${r0(ws)}m/s`,ws);else if(ws>=7)wind(1,`風 ${r0(ws)}m/s`,ws);}
+    if(pr>=30)up(2,`雨 ${r0(pr)}mm（増水）`,'flood','増水');else if(pr>=10)up(1,`雨 ${r0(pr)}mm（増水に注意）`,'flood','増水');
+    if(x.rain48!=null){if(x.rain48>=80)up(2,`前の2日の雨 ${r0(x.rain48)}mm（増水のおそれ）`,'flood','増水');else if(x.rain48>=30)up(1,`前の2日の雨 ${r0(x.rain48)}mm（増水に注意）`,'flood','増水');}
   }else if(act==='kayak'){
     const ws=maxN(w,'wind'),g=maxN(w,'gust'),wv=maxN(w,'wave');
-    if(ws!=null){if(ws>=7)up(2,`風 ${r0(ws)}m/s`);else if(ws>=4)up(1,`風 ${r0(ws)}m/s`);}
-    if(g!=null){if(g>=12)up(2,`瞬間 ${r0(g)}m/s`);else if(g>=8)up(1,`瞬間 ${r0(g)}m/s`);}
-    if(wv!=null){const wr=Math.round(wv*10)/10;if(wr>=WAVE.bad)up(2,`波 ${r1(wv)}m`);else if(wr>=WAVE.warn)up(1,`波 ${r1(wv)}m`);}
-    if(pr>=1)up(1,`雨 ${r1(pr)}mm`);
+    if(ws!=null){if(ws>=7)wind(2,`風 ${r0(ws)}m/s`,ws);else if(ws>=4)wind(1,`風 ${r0(ws)}m/s`,ws);}
+    if(g!=null){if(g>=12)up(2,`瞬間 ${r0(g)}m/s`,'wind','突風');else if(g>=8)up(1,`瞬間 ${r0(g)}m/s`,'wind','突風');}
+    if(wv!=null){const wr=Math.round(wv*10)/10;if(wr>=WAVE.bad)up(2,`波 ${r1(wv)}m`,'wave','高波');else if(wr>=WAVE.warn)up(1,`波 ${r1(wv)}m`,'wave','波');}
+    if(pr>=1)wet(1,snowy?`雪（水にして${r1(pr)}mm）`:`雨 ${r1(pr)}mm`);
   }
   why.sort((a,b)=>b.l-a.l);
   return {lv,why};
@@ -777,7 +998,7 @@ function prep(j,s,m,wv){
 }
 
 /* ---------- 一覧 ---------- */
-let ovData=new Map(),ovState='loading',ovSeq=0;
+let ovData=new Map(),ovState='loading',ovSeq=0,loadedAt=0;
 const badge=lv=>lv==null?'':`<span class="bd b${lv}" title="${LV[lv]}">${SYM[lv]}</span>`;
 /* 一覧のマスに出す短い数字（1項目1行）。HTMLを返す */
 function keyParts(s,d){
@@ -790,6 +1011,43 @@ function keyParts(s,d){
   return [];
 }
 const actShort=s=>s.act==='mtn'?(isWinter()?'雪山':'登山'):s.act==='kayak'?`カヤック${WATER[s.water]||'海'}`:ACT[s.act].label;
+/* 予報の信頼度：4つの予報の差（最大−最小）と、何日先かで 0=高い 1=ふつう 2=低い */
+const REL=['高い','ふつう','低い'],RELS=['高','中','低'];
+function relOf(j,s){
+  const per=MODELS.slice(1).map(m=>new Map(prep(j,s,m.id,null).days.map(d=>[d.d,d])));
+  const out=new Map(),dates=prep(j,s,MODELS[1].id,null).days.map(d=>d.d);
+  dates.forEach((d,i)=>{
+    const get=f=>per.map(m=>{const x=m.get(d);return x?num(f(x)):null;}).filter(v=>v!=null);
+    const lvOf=(v,a,b)=>{if(v.length<2)return null;const sp=Math.max(...v)-Math.min(...v);return sp<a?0:sp<b?1:2;};
+    const p=lvOf(get(x=>x.pr),3,10),w=lvOf(get(x=>s.act==='mtn'?x.ridge:x.wind),3,6);
+    if(p==null&&w==null)return;
+    let lv=Math.max(p||0,w||0);const why=[];
+    if(p)why.push('雨や雪の量の予報が分かれています');
+    if(w)why.push('風の予報が分かれています');
+    if(i>=5){if(!lv)lv=1;why.push('5日以上先の予報です');}
+    out.set(d,{lv,why:why.join('・')||'4つの予報がそろっています'});
+  });
+  return out;
+}
+let relData=new Map();
+/* 週間一覧用：4つの予報をまとめて取得（一覧の表示を待たせないよう、あとから足す） */
+async function loadRel(list,my){
+  try{
+    const vars=['temperature_2m','precipitation','wind_speed_10m',...(list.some(s=>s.act==='mtn')?PL.flatMap(p=>[`wind_speed_${p}hPa`,`geopotential_height_${p}hPa`]):[])];
+    const a=arr(await getJSON(FC+'?'+qs({...locP(list),hourly:vars.join(','),models:MODELS.slice(1).map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',forecast_days:8})));
+    if(my!==ovSeq)return;const m=new Map();
+    list.forEach((s,i)=>{if(a[i]&&a[i].hourly)m.set(s.id,relOf(a[i],s));});
+    relData=m;renderOverview();
+  }catch(e){/* 信頼度が取れないときは表示しないだけ */}
+}
+/* 週間一覧の1マス。理由は重い順に2つまで（同じ種類は1つ） */
+function shortWhy(why){const seen=new Set();return why.filter(w=>{if(w.l<1||seen.has(w.c))return false;seen.add(w.c);return true;});}
+function cellHtml(s,x,attrs,rel){
+  const why=(x.j.why.map(w=>w.t).join('、')||'目立った注意点なし')+(rel?`、予報の信頼度 ${REL[rel.lv]}`:''),rs=shortWhy(x.j.why);
+  const rv=rel?`<span class="rv"><i class="rd${rel.lv}"></i><span class="rvt">${RELS[rel.lv]}</span></span>`:'';
+  const rsn=rs.length?`<span class="rsn">${rs.slice(0,2).map(w=>`<span class="r${w.l}">${w.k}</span>`).join('')}${rs.length>2?`<span class="rx">ほか${rs.length-2}</span>`:''}</span>`:'';
+  return `<button type="button" class="cell" ${attrs} data-d="${x.d}" title="${esc(x.wx.t+'：'+why)}" aria-label="${esc(`${s.name} ${x.md}(${x.w}) ${x.wx.t} ${x.j.lv==null?'':LV[x.j.lv]}：${why}`)}"><span class="top-row"><svg class="wi" aria-hidden="true"><use href="#i-${x.wx.k}"/></svg>${badge(x.j.lv)}</span>${rsn}<span class="trow"><span class="tt">${r0(x.tmax)}/${r0(x.tmin)}°</span>${rv}</span><span class="kv">${keyParts(s,x).map(p=>`<span>${p}</span>`).join('')}</span></button>`;
+}
 function renderOverview(){
   const tb=$('#ovTable'),vs=sortedVisible();
   {const ds=ovDates(),ss=$('#sortSel');
@@ -806,7 +1064,8 @@ function renderOverview(){
   renderOvMap();
   if(!vs.length){tb.innerHTML='';return;}
   const dates=ovDates();
-  let h='<thead><tr><th class="sp" scope="col">スポット</th>'+(dates.length?dates.map(d=>{const L=dlabel(d);return `<th scope="col" class="w${L.wi}">${L.md}<span>(${L.w})</span></th>`;}).join(''):'<th scope="col"></th>')+'</tr></thead><tbody>';
+  const td=todayStr();
+  let h='<thead><tr><th class="sp" scope="col">スポット</th>'+(dates.length?dates.map(d=>{const L=dlabel(d);return `<th scope="col" class="w${L.wi}">${d===td?'今日 ':''}${L.md}<span>(${L.w})</span></th>`;}).join(''):'<th scope="col"></th>')+'</tr></thead><tbody>';
   for(const s of vs){
     const P=ovData.get(s.id),dm=new Map((P?P.days:[]).map(d=>[d.d,d]));
     const mv=reorder?`<span class="mv"><button type="button" data-mv="-1" data-id="${esc(s.id)}" aria-label="${esc(s.name)}を上へ"${s===vs[0]?' disabled':''}>▲</button><button type="button" data-mv="1" data-id="${esc(s.id)}" aria-label="${esc(s.name)}を下へ"${s===vs[vs.length-1]?' disabled':''}>▼</button></span>`:'';
@@ -815,8 +1074,8 @@ function renderOverview(){
     if(!dates.length||!P){h+=`<td class="msg" colspan="${Math.max(1,dates.length)}">${ovState==='loading'?'予報を取得中…':'予報を取得できませんでした'}</td></tr>`;continue;}
     for(const d of dates){
       const x=dm.get(d);if(!x){h+='<td class="msg">—</td>';continue;}
-      const why=x.j.why.map(w=>w.t).join('、')||'目立った注意点なし';
-      h+=`<td><button type="button" class="cell" data-id="${esc(s.id)}" data-d="${x.d}" title="${esc(x.wx.t+'：'+why)}" aria-label="${esc(`${s.name} ${x.md}(${x.w}) ${x.wx.t} ${x.j.lv==null?'':LV[x.j.lv]}：${why}`)}"><span class="top-row"><svg class="wi" aria-hidden="true"><use href="#i-${x.wx.k}"/></svg>${badge(x.j.lv)}</span><span class="tt">${r0(x.tmax)}/${r0(x.tmin)}°</span><span class="kv">${keyParts(s,x).map(p=>`<span>${p}</span>`).join('')}</span></button></td>`;
+      const R=relData.get(s.id);
+      h+=`<td>${cellHtml(s,x,`data-id="${esc(s.id)}"`,R&&R.get(x.d))}</td>`;
     }
     h+='</tr>';
   }
@@ -861,12 +1120,66 @@ const GSI_STD='https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',GSI_ATT
 let ovMap=null,ovLayer=null,ovFit='',mapDay=0;
 function popupHtml(s,x){
   let h=`<div class="pp"><b>${esc(s.name)}</b><div class="muted">${esc(actLabel(s,x&&x.d))}・${fmtE(s.elev)}m</div>`;
-  if(x)h+=`<div class="ppd">${x.md}(${x.w})　${x.wx.t}　${r0(x.tmax)}/${r0(x.tmin)}℃</div><div class="ppd">${x.j.lv==null?'判定なし':badge(x.j.lv)+' '+LV[x.j.lv]}</div><div class="muted">${esc(x.j.why.map(w=>w.t).join('、')||'目立った注意点なし')}</div>`;
-  return h+`<button type="button" class="btn ppb" data-go="${esc(s.id)}"${x?` data-d="${x.d}"`:''}>詳しい予報を見る</button></div>`;
+  const R=relData.get(s.id),rel=x&&R&&R.get(x.d);
+  if(x)h+=`<div class="ppd">${x.md}(${x.w})　${x.wx.t}　${r0(x.tmax)}/${r0(x.tmin)}℃</div><div class="ppd">${x.j.lv==null?'判定なし':badge(x.j.lv)+' '+LV[x.j.lv]}</div><div class="muted">${esc(x.j.why.map(w=>w.t).join('、')||'目立った注意点なし')}</div>${rel?`<div class="ppd">予報の信頼度 <span class="ag ag${rel.lv}">${REL[rel.lv]}</span></div>`:''}`;
+  return h+`<button type="button" class="btn ppb" data-go="${esc(s.id)}"${x?` data-d="${x.d}"`:''}>詳しい予報を見る</button><a class="cl" href="${windyCam(s.lat,s.lon,10)}" target="_blank" rel="noopener">近くのライブカメラ（Windy）</a></div>`;
 }
+/* ---------- ライブカメラ（外部の公開ページを開く） ---------- */
+const windyCam=(lat,lon,z)=>`https://www.windy.com/-Webcams/webcams?${(+lat).toFixed(3)},${(+lon).toFixed(3)},${z}`;
+const JMACAM='https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php';
+/* 気象庁の火山監視カメラ。[山,緯度,経度,[[カメラ名,番号]]] */
+const VCAMS=[
+  ['アトサヌプリ',43.6101,144.4386,[['北東山麓',10401],['硫黄山駐車場北',10402],['屈斜路湖南',10403]]],
+  ['雌阿寒岳',43.3865,144.0091,[['上徹別',10501],['阿寒富士北',10502]]],
+  ['大雪山（旭岳）',43.6635,142.8541,[['忠別湖東',10701],['旭岳姿見2',10702]]],
+  ['十勝岳',43.4178,142.6863,[['白金模範牧場',10801],['避難小屋南東',10802],['西山麓',10803]]],
+  ['樽前山',42.6905,141.3768,[['別々川',10901]]],
+  ['倶多楽（登別）',42.4975,141.1475,[['414m山',11101],['地獄谷',11102]]],
+  ['有珠山',42.5440,140.8390,[['東湖畔',11201],['月浦',11202]]],
+  ['北海道駒ヶ岳',42.0634,140.6771,[['鹿部公園南東',11301],['赤井川2',11302],['剣ヶ峯',11303]]],
+  ['恵山',41.8047,141.1662,[['高岱',11401],['火口原',11402]]],
+];
+const CAMSVG='<span class="cam"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5h3.2L7 4.5h6l1.3 2h3.2v9h-15z"/><circle cx="10" cy="11" r="2.8"/></svg></span>';
+let camOn=false,camLayer=null;
+function camPopup(v){return `<div class="pp"><b>${v[0]} のライブカメラ</b><div class="muted">気象庁の火山監視カメラ</div>${v[3].map(c=>`<a class="cl" href="${JMACAM}?VC=${c[1]}" target="_blank" rel="noopener">${c[0]} の画像を開く</a>`).join('')}</div>`;}
+function renderCamBox(){
+  const box=$('#camBox');if(!camOn||!ovMap){box.hidden=true;return;}
+  const c=ovMap.getCenter(),z=Math.min(12,Math.max(7,Math.round(ovMap.getZoom())));
+  box.innerHTML=`<p>地図の<b>カメラのマーク</b>は気象庁の火山監視カメラ（山の位置に表示）。ほかは下から開けます。</p>
+    <div class="camlinks">
+      <a class="btn" href="${windyCam(c.lat,c.lng,z)}" target="_blank" rel="noopener">地図の周り（Windy）</a>
+      <a class="btn" href="https://northern-road.ceri.go.jp/navi/touge/index_touge.htm" target="_blank" rel="noopener">峠（北の道ナビ）</a>
+      <a class="btn" href="https://www.road-info-prvs.mlit.go.jp/" target="_blank" rel="noopener">国道の画像（国交省）</a>
+      <a class="btn" href="https://www.driveplaza.com/traffic/camera/hokkaido.html" target="_blank" rel="noopener">高速道路（ドラぷら）</a>
+      <a class="btn" href="${riverMapURL(c.lat,c.lng)}" target="_blank" rel="noopener">川（防災情報の地図）</a>
+    </div>`;
+  box.hidden=false;
+}
+function drawCams(){
+  if(!ovMap)return;
+  if(!camLayer){camLayer=L.layerGroup();
+    for(const v of VCAMS)L.marker([v[1],v[2]],{icon:L.divIcon({className:'campin',html:CAMSVG,iconSize:[30,30],iconAnchor:[15,34],popupAnchor:[0,-34]}),title:v[0]+' のライブカメラ',zIndexOffset:1000}).bindPopup(camPopup(v),{maxWidth:260}).addTo(camLayer);}
+  if(camOn)camLayer.addTo(ovMap);else camLayer.remove();
+  renderCamBox();
+}
+function toggleCam(){
+  camOn=!camOn;$('#btnCam').setAttribute('aria-pressed',String(camOn));drawCams();
+  setTimeout(()=>ovMap&&ovMap.invalidateSize(),50);
+}
+/* ---------- 地図の全画面表示 ---------- */
+let mapFull=false;
+function setFull(on){
+  if(on===mapFull)return;mapFull=on;
+  $('#mapWrap').classList.toggle('full',on);document.body.classList.toggle('mapfull',on);
+  const b=$('#btnFull');b.textContent=on?'全画面を閉じる':'全画面表示';b.setAttribute('aria-pressed',String(on));
+  if(ovMap){const touch=matchMedia('(pointer:coarse)').matches;if(touch)ovMap.dragging[on?'enable':'disable']();
+    setTimeout(()=>{ovMap.invalidateSize();},60);}
+  if(!on)$('#mapWrap').scrollIntoView({block:'nearest'});
+}
+const HOKKAIDO=[[41.4,139.5],[45.5,145.6]];
 function renderOvMap(){
   const sec=$('#mapSec'),vs=visible();
-  if(!window.L||!vs.length){sec.hidden=true;return;}
+  if(!window.L){sec.hidden=true;return;}
   sec.hidden=false;
   const dates=ovDates(),ds=$('#mapDay');
   if(mapDay>=dates.length)mapDay=0;
@@ -880,6 +1193,13 @@ function renderOvMap(){
     /* 広い範囲を見ているときは名前を隠して、マークだけにする（重なり防止） */
     ovMap.on('zoomend',()=>$('#ovMap').classList.toggle('nolbl',ovMap.getZoom()<8));
     ovLayer=L.layerGroup().addTo(ovMap);
+    /* マークのない場所を押したら、その地点の天気。吹き出しを閉じるだけのタップは除く */
+    let popOpen=false;
+    ovMap.on('popupopen',()=>{popOpen=true;});
+    ovMap.on('popupclose',()=>{setTimeout(()=>{popOpen=false;},50);});
+    ovMap.on('click',e=>{if(!popOpen)pickPoint(e.latlng.lat,e.latlng.lng);});
+    ovMap.on('moveend',()=>{if(camOn)renderCamBox();});
+    if(!vs.length)ovMap.fitBounds(HOKKAIDO);
   }
   ovLayer.clearLayers();
   const d=dates[mapDay];
@@ -890,8 +1210,48 @@ function renderOvMap(){
   }
   const fk=vs.map(s=>s.id+':'+s.lat+','+s.lon).join('|');
   if(fk!==ovFit){ovFit=fk;
-    requestAnimationFrame(()=>{ovMap.invalidateSize();const b=L.latLngBounds(vs.map(s=>[+s.lat,+s.lon]));
+    requestAnimationFrame(()=>{ovMap.invalidateSize();if(!vs.length){ovMap.fitBounds(HOKKAIDO);return;}const b=L.latLngBounds(vs.map(s=>[+s.lat,+s.lon]));
       if(vs.length===1)ovMap.setView(b.getCenter(),10);else ovMap.fitBounds(b,{padding:[40,40],maxZoom:11});});}
+}
+/* ---------- 地図で選んだ地点 ---------- */
+const PTK={mtn:['登山',{act:'mtn'}],sea:['カヤック（海）',{act:'kayak',water:'sea'}],lake:['カヤック（湖）',{act:'kayak',water:'lake'}],river:['カヤック（川）',{act:'kayak',water:'river'}],camp:['キャンプ',{act:'camp'}],town:['街',{act:'town'}]};
+let pt=null,ptSeq=0,ptMk=null;
+const ptSpot=()=>({id:pt.id,name:pt.name,lat:pt.lat,lon:pt.lon,elev:pt.elev,...PTK[pt.kind][1]});
+async function placeName(lat,lon){
+  try{const j=await getJSON(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${lat}&lon=${lon}`),r=j&&j.results;if(!r)return null;
+    const mu=await loadMuni(),m=(mu.get(String(+r.muniCd))||mu.get(String(r.muniCd))||'').replace(/^北海道/,''),az=String(r.lv01Nm||'').replace(/^[－-]$/,'');
+    return (m+az).slice(0,34)||null;}catch(e){return null;}
+}
+function closePt(){ptSeq++;pt=null;if(ptMk){ptMk.remove();ptMk=null;}$('#pt').hidden=true;}
+async function pickPoint(lat,lon){
+  const my=++ptSeq,la=+lat.toFixed(4),lo=+(((lon+540)%360)-180).toFixed(4),box=$('#pt');
+  if(ptMk)ptMk.setLatLng([la,lo]);else ptMk=L.circleMarker([la,lo],{radius:9,weight:3,color:'#ffffff',fillColor:'#1f6fd6',fillOpacity:1,interactive:false}).addTo(ovMap);
+  pt=null;box.hidden=false;box.innerHTML='<p class="note">選んだ地点を調べています…</p>';box.scrollIntoView({block:'nearest'});
+  const [e,nm]=await Promise.all([elevOf(la,lo),placeName(la,lo)]);
+  if(my!==ptSeq)return;
+  const elev=Math.max(0,Math.round(e??0));
+  pt={id:'tmp-'+Date.now(),lat:la,lon:lo,elev,name:nm?`${nm} 付近`:(elev<=1?'海の地点':'地図の地点'),kind:elev<=1?'sea':elev>=400?'mtn':'town',data:null,err:null};
+  renderPt();
+  try{
+    const s=ptSpot();
+    const [j,wm]=await Promise.all([getJSON(FC+'?'+qs({...locP([s]),hourly:[...BASEV,...PLV].join(','),daily:'sunrise,sunset',timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:8})),fetchMarine([{...s,act:'kayak',water:'sea'}])]);
+    if(my!==ptSeq)return;pt.data={j:arr(j)[0],wv:wm.get(s.id)||null};
+  }catch(x){if(my!==ptSeq)return;pt.err=x.message;}
+  renderPt();box.scrollIntoView({block:'nearest'});
+}
+function renderPt(){
+  const box=$('#pt');if(!pt){box.hidden=true;return;}
+  const s=ptSpot();
+  let body;
+  if(pt.data){
+    const P=prep(pt.data.j,s,null,s.act==='kayak'&&s.water==='sea'?pt.data.wv:null);
+    body=`<div class="ptdays">${P.days.map(d=>`<div class="ptd"><span class="h w${d.wi}">${d.md}(${d.w})</span>${cellHtml(s,d,'data-pt="open"')}</div>`).join('')}</div>
+      <p class="note">日付のマスを押すと、その日の1時間ごとの予報が開きます。${s.act==='kayak'&&s.water==='sea'&&!pt.data.wv?'この地点は波の予報がありません。':''}</p>`;
+  }else body=pt.err?`<p class="err">この地点の予報を取得できませんでした（${esc(pt.err)}）。もう一度地図を押してください。</p>`:'<p class="note">予報を取得中…</p>';
+  box.innerHTML=`<div class="pth"><div><h3>${esc(pt.name)}</h3><p class="note">標高 約${fmtE(pt.elev)}m ・ 北緯 ${pt.lat.toFixed(4)} ・ 東経 ${pt.lon.toFixed(4)}</p></div>
+    <label>判定の種類（変えられます）<select id="ptKind">${Object.entries(PTK).map(([k,v])=>`<option value="${k}"${k===pt.kind?' selected':''}>${v[0]}</option>`).join('')}</select></label></div>${body}
+    <div class="ptbtns">${pt.data?'<button type="button" class="btn primary" data-pt="open">詳しい予報（グラフ）を見る</button>':''}<button type="button" class="btn" data-pt="add">一覧に追加</button><a class="btn" href="${windyCam(pt.lat,pt.lon,11)}" target="_blank" rel="noopener">近くのライブカメラ</a><button type="button" class="btn" data-pt="close">閉じる</button></div>`;
+  box.hidden=false;
 }
 function setView(v){
   view=GRPS[v]?v:'all';try{localStorage.setItem(KVIEW,view);}catch(e){}
@@ -901,6 +1261,7 @@ function setView(v){
 /* スポットを選ぶ。d（日付）があれば、その日の1時間ごとの表まで開く */
 function selectSpot(id,d){
   if(ovMap)ovMap.closePopup();
+  setFull(false);
   selDay=d||null;
   const toDay=()=>{const c=d&&document.querySelector(`.day[data-d="${d}"]`);if(c)c.scrollIntoView({block:'start',inline:'center'});};
   $('#detail').scrollIntoView({block:'start'});
@@ -919,7 +1280,7 @@ async function loadOverview(){
     if(my!==ovSeq)return;
     const a=arr(j),m=new Map();
     list.forEach((s,i)=>{if(a[i]&&a[i].hourly)m.set(s.id,prep(a[i],s,null,wm.get(s.id)||null));});
-    ovData=m;ovState='ok';
+    ovData=m;ovState='ok';loadedAt=Date.now();loadRel(list,my);
     const t=new Date();setStatus(`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} に取得した予報です`);
   }catch(e){if(my!==ovSeq)return;ovState='error';setStatus('予報を取得できませんでした。通信を確認して「最新の予報に更新」を押してください。（'+e.message+'）',true);}
   renderOverview();
@@ -929,7 +1290,9 @@ async function loadOverview(){
 let model='best_match',cmpM='pr',det=null,cur=null,geo=null;const detCache=new Map();
 function setDState(t,err){const p=$('#dState');p.textContent=t;p.classList.toggle('err',!!err);}
 function renderHead(s){
-  $('#dAct').textContent=s.act==='mtn'?(isWinter()?'雪山：登山・山スキー・バックカントリー（11〜4月の基準）':'登山（5〜10月の基準）'):actLabel(s);$('#dTitle').textContent=s.name;
+  const tmp=isTmp(s.id);
+  $('#dAct').textContent=(tmp?'地図で選んだ地点（一覧に未登録）・':'')+(s.act==='mtn'?(isWinter()?'雪山：登山・山スキー・バックカントリー（11〜4月の基準）':'登山（5〜10月の基準）'):actLabel(s));$('#dTitle').textContent=s.name;
+  $('#dEdit').textContent=tmp?'この地点を一覧に追加':'編集・削除';
   $('#dMeta').innerHTML=`標高 ${fmtE(s.elev)}m<span class="ll"> ・ 北緯 ${(+s.lat).toFixed(4)} ・ 東経 ${(+s.lon).toFixed(4)}</span>`;
   $('#dWindy').href=`https://www.windy.com/?${(+s.lat).toFixed(3)},${(+s.lon).toFixed(3)},11`;
   const isR=s.act==='kayak'&&s.water==='river';
@@ -941,14 +1304,14 @@ function renderHead(s){
 }
 let detSeq=0;
 async function loadDetail(force){
-  const s=spots.find(x=>x.id===sel);
+  const s=spotById(sel);
   if(!s){$('#detail').hidden=true;cur=null;return;}
   $('#detail').hidden=false;renderHead(s);
   const key=[s.id,s.lat,s.lon,s.elev,s.act,s.water].join('|'),my=++detSeq;
   let D=force?null:detCache.get(key);
   if(!D){
     setDState('この場所の詳しい予報を取得中…');
-    if(!det||det.s.id!==s.id){$('#days').innerHTML='';$('#mg').innerHTML='';$('#cmp').innerHTML='';$('#snowNow').hidden=true;cur=null;}
+    if(!det||det.s.id!==s.id){$('#days').innerHTML='';$('#mg').innerHTML='';$('#cmp').innerHTML='';$('#snowNow').hidden=true;$('#thSec').hidden=true;thSeq++;cur=null;}
     try{
       const vars=[...BASEV,'freezing_level_height','snow_depth',...(s.act==='mtn'?PLV:[])];
       const [j,wm]=await Promise.all([getJSON(FC+'?'+qs({...locP([s]),hourly:vars.join(','),daily:'sunrise,sunset',models:MODELS.map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:8})),fetchMarine([s])]);
@@ -998,13 +1361,15 @@ function modelSnowNow(j){
   const others=v.slice(1).filter(x=>x!=null);
   return v[0]==null?null:{best:v[0],lo:others.length?Math.min(...others):null,hi:others.length?Math.max(...others):null};
 }
-let snowSeq=0;
+let snowSeq=0,snowObs=null;
 async function renderSnow(){
   const box=$('#snowNow');if(!det){box.hidden=true;return;}
   const s=det.s,my=++snowSeq,ms=modelSnowNow(det.D.j),sm=snowSums(det.D.j,s,model);
   let obs=[],hour=null;
   try{const a=await loadAmedas();obs=nearSnow(a,+s.lat,+s.lon);hour=a.hour;}catch(e){}
   if(my!==snowSeq||!det||det.s.id!==s.id)return;
+  /* 雪のグラフにも、いちばん近いアメダスの実測を出す */
+  snowObs={id:s.id,o:obs.find(o=>o.s24!=null)||null};if(cur)drawMG();
   const any=obs.some(o=>o.sd>0||o.s24>0)||(ms&&ms.best>=1)||(sm&&[...sm.p,...sm.n].some(v=>v>=0.5));
   if(!(s.act==='mtn'||any)||(!obs.length&&!ms&&!sm)){box.hidden=true;return;}
   const cm=v=>v==null?'—':v<0.5?'0':r0(v);
@@ -1043,10 +1408,55 @@ function renderDetail(){
   cur={...prep(det.D.j,s,model,det.D.wv),spot:s};
   if(!cur.H.length||cur.H.every(h=>h.temp==null)){setDState('この予報モデルには、この場所のデータがありません。別のモデルを選んでください。',true);}
   else setDState('');
-  renderDays();drawMG();renderCmp();
+  renderDays();drawMG();renderCmp();renderTh();
+}
+/* ---------- 山頂と登山口の比較 ---------- */
+let thDay='',thFor='',thSeq=0;
+const thCache=new Map();
+async function renderTh(){
+  const sec=$('#thSec'),body=$('#thBody'),my=++thSeq;
+  if(!cur||cur.spot.act!=='mtn'){sec.hidden=true;return;}
+  sec.hidden=false;
+  const s=cur.spot,t=thOf(s);
+  if(thFor!==s.id){thFor=s.id;thDay='';}
+  if(!t){body.innerHTML='<p class="note">登山口を登録すると、山頂との気温・風の差を並べて見られます。</p><div class="ptbtns"><button type="button" class="btn" data-th="set">登山口を登録する</button></div>';return;}
+  const key=[t.lat,t.lon,t.elev].join('|');
+  let j=thCache.get(key);
+  if(!j){
+    body.innerHTML='<p class="note">登山口の予報を取得中…</p>';
+    try{j=arr(await getJSON(FC+'?'+qs({...locP([t]),hourly:'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m',daily:'sunrise,sunset',models:MODELS.map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:8})))[0];thCache.set(key,j);}
+    catch(e){if(my===thSeq)body.innerHTML=`<p class="err">登山口の予報を取得できませんでした（${esc(e.message)}）。「最新の予報に更新」を押してください。</p>`;return;}
+    if(my!==thSeq)return;
+  }
+  drawTh(s,t,j);
+}
+function drawTh(s,t,j){
+  const T=prep(j,{...t,act:'town'},model,null),tm=new Map(T.H.map(h=>[h.ts,h])),[w0,w1]=ACT.mtn.win;
+  if(thDay&&!cur.days.some(d=>d.d===thDay))thDay='';
+  /* その日の行動時間の、山頂と登山口の1時間ごとの値 */
+  const pairs=k=>{const a=cur.H.slice(k*24+w0,k*24+w1+1);return [a,a.map(h=>tm.get(h.ts)||{})];};
+  const diff=(a,b)=>a==null||b==null?null:Math.round(a)-Math.round(b);
+  const sg=v=>v==null?'—':(v>0?'+':v<0?'−':'±')+Math.abs(v);
+  const wc=(v,dd,cls)=>`<td class="${cls}${v!=null&&v>=10?' hi':''}">${v==null?'—':arw(dd)+r0(v)}</td>`;
+  const row=(label,cls,a,b,w,wd,v,vd)=>`<tr><th scope="row" class="${cls}">${label}</th><td class="bl">${r0(a)}</td><td>${r0(b)}</td><td class="sm">${sg(diff(a,b))}</td>${wc(w,wd,'bl')}${wc(v,vd,'')}<td class="sm">${sg(diff(w,v))}</td></tr>`;
+  const k=thDay?cur.days.findIndex(d=>d.d===thDay):0,d=cur.days[k];
+  let rows;
+  if(!thDay)rows=cur.days.map((d,i)=>{const [a,b]=pairs(i);return row(`${d.md}(${d.w})`,'w'+d.wi,minN(a,'temp'),minN(b,'temp'),maxN(a,'ridge'),domDir(a,'ridge','rdir'),maxN(b,'wind'),domDir(b,'wind','wdir'));}).join('');
+  else{const [a,b]=pairs(k);rows=a.map((h,i)=>row(`${h.hr}時`,'',h.temp,b[i].temp,h.ridge,h.rdir,b[i].wind,b[i].wdir)).join('');}
+  /* ひとことまとめ */
+  let sum='';
+  {const [a,b]=pairs(k),ds=a.map((h,i)=>h.temp!=null&&b[i].temp!=null?h.temp-b[i].temp:null).filter(v=>v!=null),wa=maxN(a,'ridge'),wb=maxN(b,'wind');
+    if(ds.length){const dt=Math.round(ds.reduce((x,y)=>x+y,0)/ds.length),dw=diff(wa,wb);
+      sum=`${d.md}(${d.w}) の${w0}〜${w1}時：山頂は登山口より、気温が${dt<0?`約${-dt}℃低く`:dt>0?`約${dt}℃高く`:'ほぼ同じで'}、${dw==null?'風は不明です。':dw>0?`風は最大で${dw}m/s強い見込みです。`:dw<0?`風は最大で${-dw}m/s弱い見込みです。`:'風の強さはほぼ同じ見込みです。'}`;}}
+  $('#thBody').innerHTML=`<p class="note">山頂：標高${fmtE(s.elev)}m ／ 登山口：<b>${esc(t.n)}</b> 標高${fmtE(t.elev)}m（標高差 ${fmtE(s.elev-t.elev)}m）</p>
+    <div class="thtop"><label class="inl">表示 <select id="thSel"><option value="">7日間のまとめ</option>${cur.days.map(d=>`<option value="${d.d}"${d.d===thDay?' selected':''}>${d.md}(${d.w}) の1時間ごと</option>`).join('')}</select></label><button type="button" class="btn" data-th="set">登山口を変える</button></div>
+    ${sum?`<p class="thsum">${sum}</p>`:''}
+    <div class="scroll"><table class="tht"><thead><tr><th scope="col" rowspan="2">${thDay?'時刻':'日付'}</th><th scope="colgroup" colspan="3" class="grp bl">気温（℃）</th><th scope="colgroup" colspan="3" class="grp bl">風（m/s）</th></tr><tr><th scope="col" class="bl">山頂</th><th scope="col">登山口</th><th scope="col" class="sm">差</th><th scope="col" class="bl">山頂</th><th scope="col">登山口</th><th scope="col" class="sm">差</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note" style="margin-top:6px">${thDay?'':`7日間のまとめは、${w0}〜${w1}時のいちばん低い気温と、いちばん強い風です。`}「差」は山頂から登山口を引いた値です。山頂の風は稜線（上空）の風、登山口の風は地面近くの風の予報で、赤字は10m/s以上です。谷や林の中ではもっと弱いことがあります。</p>`;
 }
 function renderDays(){
   const s=cur.spot,mt=s.act==='mtn',ky=s.act==='kayak',rv=ky&&s.water==='river';
+  const R=det?relOf(det.D.j,s):new Map(),relRow=d=>{const x=R.get(d);return x?`<div class="relr" title="${x.why}">予報の信頼度<span class="ag ag${x.lv}">${REL[x.lv]}</span></div>`:'';};
   $('#days').innerHTML=cur.days.map(d=>{
     const rows=[['雨',d.rain==null?'—':(d.rain<0.05?'0':r1(d.rain))+'mm'],['雪',d.snow==null?'—':(d.snow<0.5?'0':r0(d.snow))+'cm']];
     if(d.pp!=null)rows.push(['降水確率',r0(d.pp)+'%']);
@@ -1065,10 +1475,13 @@ function renderDays(){
       <div class="jd">${lv==null?'判定なし':badge(lv)+' '+LV[lv]}</div>
       ${mt?`<div class="sz">${d.winter?'雪山':'登山（無雪期）'}の基準で判定</div>`:''}
       ${d.j.why.length?`<ul class="why">${d.j.why.map(w=>`<li class="${w.l<0?'lm':''}">${esc(w.t)}</li>`).join('')}</ul>`:'<ul class="why"><li>目立った注意点なし</li></ul>'}
+      ${relRow(d.d)}
     </article>`;
   }).join('');
   renderDayDet();
 }
+/* 時刻（小数の時間）→「6:45」 */
+const hm=h=>{const m=Math.round(h*60);return `${Math.floor(m/60)}:${pad2(m%60)}`;};
 /* ---------- 1日の詳細（1時間ごとの表） ---------- */
 let selDay=null;
 const WXK={'晴れ':'sun','晴れ時々曇り':'partly','曇り':'cloud','霧':'fog','雨':'rain','雪':'snow','雷雨':'thunder'};
@@ -1102,6 +1515,8 @@ function renderDayDet(){
   const lv=d.j.lv,wh=A.win[1]>23?`${A.win[0]}時〜翌朝${A.win[1]-24}時`:`${A.win[0]}〜${A.win[1]}時`;
   box.innerHTML=`<div class="ddh"><h4>${esc(s.name)}　${d.md}(${d.w}) の1時間ごと</h4><button type="button" class="btn" id="ddClose">閉じる</button></div>
     <p class="ddj">${lv==null?'判定なし':badge(lv)+' <b>'+LV[lv]+'</b>'}　${esc(d.j.why.map(w=>w.t).join('、')||'目立った注意点なし')}</p>
+    ${(()=>{const x=det&&relOf(det.D.j,s).get(d.d);return x?`<p class="ddj">予報の信頼度 <span class="ag ag${x.lv}">${REL[x.lv]}</span><span class="note">${x.why}</span></p>`:'';})()}
+    ${cur.sun[d.d]?`<p class="ddj">日の出 <b>${hm(cur.sun[d.d][0])}</b>　日の入り <b>${hm(cur.sun[d.d][1])}</b></p>`:''}
     <p class="note">色のついた行は、◎△×の判定に使う時間帯（${wh}）です。太字は注意の目安（${TH.v}m/s・${TH.k}）を超えた風${ky&&s.water==='sea'?`・${WAVE.warn}m以上の波`:''}です。</p>
     <div class="scroll"><table class="hrs">${t}</table></div>`;
   box.hidden=false;
@@ -1149,7 +1564,16 @@ function drawMG(){
       for(const b of bins){const v=b[idx];if(v<0.05)continue;const top=yS(v),y0=yS(0);o+=`<rect x="${f1(X(b[0])+(bwB-cw)/2)}" y="${f1(top)}" width="${f1(cw)}" height="${f1(Math.max(.6,y0-top))}" class="${cls}"/>`;}
       return svg(h,frame(h,yS,k.t)+o,cls==='rain'?'時間ごとの雨の量':'時間ごとの雪の量');};
     out+=chart(`雨（mm/${per}）`,'',bars(1,'rain',1));
-    if(bins.some(b=>b[2]>=0.05))out+=chart(`雪（cm/${per}）`,'<span class="key">積もる雪の深さの目安</span>',bars(2,'snow',2));}
+    /* いまの降雪：この1時間・今日0時から・直近24時間（予報モデル）と、近くのアメダスの実測 */
+    const iNow=nowOk?Math.floor(cur.nowI):null,cmv=v=>v==null?'—':v<0.05?'0':v<10?r1(v):r0(v);
+    const nowCm=iNow!=null&&H[iNow]?H[iNow].snowCm:null,today=iNow!=null?sumN(H.slice(0,iNow+1),'snowCm'):null;
+    const sm=det?snowSums(det.D.j,s,model):null,p24=sm?sm.p[2]:null;
+    const ob=snowObs&&snowObs.id===s.id?snowObs.o:null;
+    if(bins.some(b=>b[2]>=0.05)||p24>=0.05||(ob&&ob.s24>0)||isWinter()){
+      let info=`<div class="snownow"><span>いまの降雪<b>${cmv(nowCm)}</b>cm/時</span><span>今日0時から<b>${cmv(today)}</b>cm</span><span>直近24時間<b>${cmv(p24)}</b>cm</span>${ob&&ob.s24!=null?`<span>実測 ${esc(ob.n)}（直近24時間）<b>${ob.s24}</b>cm</span>`:''}</div>`;
+      let sv=bars(2,'snow',2);
+      if(nowOk){const x=X(cur.nowI),left=x>W-90;sv=sv.replace('<line class="xh"',`<text x="${f1(x+(left?-5:5))}" y="${pt+12}" text-anchor="${left?'end':'start'}" class="snowl">いま ${cmv(nowCm)}cm/時</text><line class="xh"`);}
+      out+=chart(`雪（cm/${per}）`,'<span class="key">積もる雪の深さの目安（「実測」以外は予報の推定）</span>',info+sv);}}
   {const mt=s.act==='mtn',k1=mt?'ridge':'wind',k2=mt?'wind':'gust',has2=H.some(h=>h[k2]!=null);
     const v=H.flatMap(h=>[h[k1],has2?h[k2]:null]).filter(x=>x!=null);
     if(v.length){const k=nice(0,Math.max(TH.v*1.15,...v),3),h=130,yS=x=>pt+(h-pt-pb)*(1-x/k.hi);
@@ -1217,7 +1641,7 @@ const AGL=['高い','ふつう','低い'];
 /* ---------- 共有 ---------- */
 const b64e=s=>{const by=new TextEncoder().encode(s);let bin='';by.forEach(b=>{bin+=String.fromCharCode(b);});return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const b64d=s=>{const bin=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));};
-function shareURL(list){return location.href.split('#')[0]+'#add='+b64e(JSON.stringify(list.map(s=>{const a=[s.name,s.act,+(+s.lat).toFixed(4),+(+s.lon).toFixed(4),Math.round(s.elev),s.act==='kayak'?(s.water||'sea'):null,s.river||null];while(a.length>5&&a[a.length-1]==null)a.pop();return a;})));}
+function shareURL(list){return location.href.split('#')[0]+'#add='+b64e(JSON.stringify(list.map(s=>{const t=thOf(s),a=[s.name,s.act,+(+s.lat).toFixed(4),+(+s.lon).toFixed(4),Math.round(s.elev),s.act==='kayak'?(s.water||'sea'):null,s.river||null,t?[t.n,t.lat,t.lon,Math.round(t.elev)]:null];while(a.length>5&&a[a.length-1]==null)a.pop();return a;})));}
 /* act：{label, fn} を渡すと「元に戻す」などのボタンを付ける */
 function toast(msg,url,act){
   const t=$('#toast');t.innerHTML='';const p=document.createElement('p');p.style.margin='0';p.textContent=msg;t.append(p);
@@ -1237,7 +1661,7 @@ async function doShare(list,title){
 let pending=[];
 function checkImport(){
   const m=location.hash.match(/^#add=([A-Za-z0-9_-]+)$/);if(!m)return;
-  try{const raw=JSON.parse(b64d(m[1]));if(Array.isArray(raw))pending=raw.slice(0,50).map(a=>Array.isArray(a)?normSpot({name:String(a[0]||'').trim().slice(0,40),act:a[1],lat:+a[2],lon:+a[3],elev:+a[4],water:a[5],river:a[6]}):null).filter(s=>s&&s.name);}catch(e){pending=[];}
+  try{const raw=JSON.parse(b64d(m[1]));if(Array.isArray(raw))pending=raw.slice(0,50).map(a=>Array.isArray(a)?normSpot({name:String(a[0]||'').trim().slice(0,40),act:a[1],lat:+a[2],lon:+a[3],elev:+a[4],water:a[5],river:a[6],th:Array.isArray(a[7])?{n:a[7][0],lat:+a[7][1],lon:+a[7][2],elev:+a[7][3]}:undefined}):null).filter(s=>s&&s.name);}catch(e){pending=[];}
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   if(!pending.length){toast('共有リンクを読み取れませんでした');return;}
   $('#impN').textContent=pending.length;$('#impL').textContent=pending.map(s=>s.name).join('、');$('#imp').hidden=false;
@@ -1246,21 +1670,71 @@ function checkImport(){
 /* ---------- 追加・編集 ---------- */
 let editId=null,mapObj=null,mk=null;
 function setMk(ll){if(!mapObj)return;if(mk)mk.setLatLng(ll);else mk=L.circleMarker(ll,{radius:8,weight:3,color:'#ffffff',fillColor:'#d0383a',fillOpacity:1}).addTo(mapObj);}
+/* 主なエリアのマーク */
+let areaLayer=null;
+const areaOn={m:true,s:true,l:true,r:true,c:true};
+const MAPHINT='地図のマーク（北海道の主な場所）を押すと、名前や標高が自動で入ります。拡大するとマークの名前が出ます。マークのない場所をタップしても選べます。';
+function renderAreas(){
+  if(!areaLayer)return;areaLayer.clearLayers();
+  for(const a of AREAS){if(!areaOn[a.k])continue;const K=AKIND[a.k];
+    const icon=L.divIcon({className:'apin k'+a.k,html:`${aicon(a.k)}<span class="pn"><small>${K.label}</small>${esc(a.name)}</span>`,iconSize:null,iconAnchor:[12,12]});
+    L.marker([a.lat,a.lon],{icon,title:`${K.label}：${a.name}`,riseOnHover:true}).on('click',()=>pickArea(a)).addTo(areaLayer);}
+}
+function pickArea(a){
+  if(thPicking){thPickAt(a.lat,a.lon,a.name,a.elev);return;}
+  const K=AKIND[a.k];$('#fAct').value=K.act;if(K.water)$('#fWater').value=K.water;
+  const fn=$('#fName');fn.value=a.name;fn.dataset.auto='1';
+  $('#fLat').value=a.lat;$('#fLon').value=a.lon;$('#fElev').value=a.elev;
+  setThFields(a.th,true);syncAct();$('#fErr').textContent='';
+  if(mapObj){setMk([a.lat,a.lon]);mapObj.setView([a.lat,a.lon],Math.max(mapObj.getZoom(),10));}
+  $('#mapHint').textContent=`「${a.name}」（${K.label}）を選びました。下の内容を確認して「保存」を押してください。`;
+}
+/* 登山口の入力 */
+let thPicking=false,thAuto=false,thMk=null;
+function drawThMk(){
+  if(!mapObj)return;if(thMk){thMk.remove();thMk=null;}
+  const la=num(parseFloat($('#fThLat').value)),lo=num(parseFloat($('#fThLon').value));
+  if(la!=null&&lo!=null&&$('#fAct').value==='mtn')thMk=L.circleMarker([la,lo],{radius:7,weight:3,color:'#ffffff',fillColor:'#1f5fb8',fillOpacity:1}).bindTooltip('登山口',{permanent:true,direction:'bottom'}).addTo(mapObj);
+}
+function setThFields(t,auto){
+  $('#fThName').value=t?t.n:'';$('#fThElev').value=t?Math.round(t.elev):'';$('#fThLat').value=t?t.lat:'';$('#fThLon').value=t?t.lon:'';
+  thAuto=!!(auto&&t);drawThMk();
+}
+function setThMode(on){
+  thPicking=on;const b=$('#thPick');b.textContent=on?'選ぶのをやめる':'地図で登山口を選ぶ';b.setAttribute('aria-pressed',String(on));b.classList.toggle('primary',on);
+  $('#map').classList.toggle('picking',on);
+  $('#mapHint').textContent=on?'地図で登山口の場所をタップしてください（上の検索で地名を探してもOKです）。':MAPHINT;
+  if(on&&mapObj){const la=num(parseFloat($('#fLat').value)),lo=num(parseFloat($('#fLon').value));if(la!=null&&lo!=null)mapObj.setView([la,lo],12);$('#map').scrollIntoView({block:'center'});}
+}
+async function thPickAt(lat,lon,name,elev){
+  const la=(+lat).toFixed(4),lo=(+lon).toFixed(4);
+  setThMode(false);
+  $('#fThName').value=name||'登山口';$('#fThLat').value=la;$('#fThLon').value=lo;thAuto=false;drawThMk();$('#fErr').textContent='';
+  const fe=$('#fThElev');fe.value='';fe.placeholder='標高を調べています…';
+  $('#fThBox').scrollIntoView({block:'nearest'});
+  const e=elev??await elevOf(la,lo);fe.placeholder='';
+  if(e!=null&&$('#fThLat').value===la&&$('#fThLon').value===lo&&!fe.value)fe.value=Math.round(e);
+}
 function initMap(ll){
   if(!window.L){$('#map').hidden=true;$('#mapHint').hidden=true;return;}
   if(!mapObj){mapObj=L.map('map',{scrollWheelZoom:false});
-    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(mapObj);
-    mapObj.on('click',e=>pick(e.latlng.lat,e.latlng.lng,null));}
-  requestAnimationFrame(()=>{mapObj.invalidateSize();if(ll){mapObj.setView(ll,12);setMk(ll);}else{
-    /* 新しく追加するときは、登録済みのスポットがある地域を表示 */
-    if(spots.length)mapObj.fitBounds(L.latLngBounds(spots.map(s=>[+s.lat,+s.lon])),{padding:[20,20],maxZoom:9});else mapObj.setView([36.2,138.2],5);
-    if(mk){mk.remove();mk=null;}}});
+    L.tileLayer(GSI_STD,{maxZoom:18,attribution:GSI_ATTR}).addTo(mapObj);
+    mapObj.on('zoomend',()=>$('#map').classList.toggle('nolbl',mapObj.getZoom()<9));
+    mapObj.on('click',e=>pick(e.latlng.lat,e.latlng.lng,null));
+    areaLayer=L.layerGroup().addTo(mapObj);}
+  requestAnimationFrame(()=>{mapObj.invalidateSize();if(ll){mapObj.setView(ll,11);setMk(ll);}else{
+    /* 新しく追加するときは、北海道全体を表示 */
+    mapObj.fitBounds(HOKKAIDO);
+    if(mk){mk.remove();mk=null;}}
+    $('#map').classList.toggle('nolbl',mapObj.getZoom()<9);renderAreas();drawThMk();});
 }
 async function elevOf(lat,lon){
   try{const j=await getJSON(`https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${lon}&lat=${lat}&outtype=JSON`);const v=num(j&&j.elevation);if(v!=null)return v;}catch(e){}
   try{const j=await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);return num(j&&j.elevation&&j.elevation[0]);}catch(e){return null;}
 }
 async function pick(lat,lon,name){
+  if(thPicking){thPickAt(lat,lon,name,null);return;}
+  if(thAuto)setThFields(null);
   const la=lat.toFixed(4),lo=lon.toFixed(4);$('#fLat').value=la;$('#fLon').value=lo;$('#fErr').textContent='';syncAct();
   const fn=$('#fName');if(name&&(!fn.value||fn.dataset.auto==='1')){fn.value=name;fn.dataset.auto='1';}
   if(mapObj){setMk([lat,lon]);if(name)mapObj.setView([lat,lon],12);}
@@ -1296,15 +1770,17 @@ async function search(){
       b.onclick=()=>{ul.innerHTML='';pick(x.lat,x.lon,x.t);};li.append(b);ul.append(li);}
   }catch(e){ul.innerHTML='<li class="muted">検索できませんでした。通信を確認してください。</li>';}
 }
-function openDlg(id){
-  editId=id||null;const s=id?spots.find(x=>x.id===id):null;
+/* id：編集するスポット。pre：地図で選んだ地点から追加するときの初期値 */
+function openDlg(id,pre){
+  editId=id||null;const s=id?spots.find(x=>x.id===id):null,v=s||pre||null;
   $('#dlgT').textContent=s?'スポットを編集':'スポットを追加';
-  const fn=$('#fName');fn.value=s?s.name:'';fn.dataset.auto=s?'0':'1';
-  $('#fAct').value=s?s.act:'mtn';$('#fLat').value=s?s.lat:'';$('#fLon').value=s?s.lon:'';$('#fElev').value=s?Math.round(s.elev):'';
-  $('#fWater').value=s&&s.water?s.water:'sea';$('#fRiver').value=s&&s.river?s.river:'';syncAct();
+  const fn=$('#fName');fn.value=v?v.name:'';fn.dataset.auto=v?'0':'1';
+  $('#fAct').value=v?v.act:'mtn';$('#fLat').value=v?v.lat:'';$('#fLon').value=v?v.lon:'';$('#fElev').value=v?Math.round(v.elev):'';
+  $('#fWater').value=v&&v.water?v.water:'sea';$('#fRiver').value=v&&v.river?v.river:'';
+  setThMode(false);setThFields(thOf(v));syncAct();
   $('#q').value='';$('#qRes').innerHTML='';$('#fErr').textContent='';
   const del=$('#fDel');del.hidden=!s;del.textContent='削除';delete del.dataset.arm;
-  $('#dlg').showModal();initMap(s?[+s.lat,+s.lon]:null);
+  $('#dlg').showModal();$('#dlg').scrollTop=0;initMap(v?[+v.lat,+v.lon]:null);
 }
 /* アクティビティに合わせて、入力欄と説明を切り替える */
 function syncAct(){
@@ -1314,17 +1790,40 @@ function syncAct(){
   $('#fActH').textContent=a==='mtn'?'11〜4月は「雪山（登山・山スキー・バックカントリー）」、5〜10月は「登山」の基準で、日付に合わせて自動で判定します。一覧では「登山」に入ります。'
     :`一覧では「${GRPS[grpOf({act:a})]}」に入ります。`;
   $('#fActH').hidden=false;
+  $('#fThBox').hidden=a!=='mtn';if(a!=='mtn'&&thPicking)setThMode(false);drawThMk();
 }
 function refreshAll(){renderOverview();loadOverview();loadDetail();}
+function reloadAll(){detCache.clear();thCache.clear();loadOverview();loadDetail(true);}
 
 /* ---------- 初期化 ---------- */
 $('#fAct').innerHTML=Object.entries(ACT).map(([k,a])=>`<option value="${k}">${a.label}</option>`).join('');
 $('#modelSel').innerHTML=MODELS.map(m=>`<option value="${m.id}">${m.label}</option>`).join('');
 $('#btnAdd').onclick=()=>openDlg(null);
 $('#btnShareAll').onclick=()=>doShare(spots,'アウトドア天気ボードのスポット');
-$('#btnReload').onclick=()=>{detCache.clear();loadOverview();loadDetail(true);};
-$('#dEdit').onclick=()=>openDlg(sel);
-$('#dShare').onclick=()=>{const s=spots.find(x=>x.id===sel);if(s)doShare([s],s.name+'の天気');};
+$('#btnReload').onclick=reloadAll;
+/* 1時間以上たってから開き直したら、自動で新しい予報にする */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loadedAt&&Date.now()-loadedAt>60*60e3){loadedAt=Date.now();reloadAll();}});
+const editSel=()=>{if(isTmp(sel))openDlg(null,tmpSpot);else openDlg(sel);};
+$('#dEdit').onclick=editSel;
+$('#dShare').onclick=()=>{const s=spotById(sel);if(s)doShare([s],s.name+'の天気');};
+/* 地図で選んだ地点のパネル */
+$('#pt').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(!b)return;
+  if(b.dataset.pt==='close'){closePt();return;}
+  if(!pt)return;
+  if(b.dataset.pt==='add'){openDlg(null,ptSpot());return;}
+  tmpSpot=ptSpot();selectSpot(tmpSpot.id,b.dataset.d);});
+$('#pt').addEventListener('change',e=>{if(e.target.id==='ptKind'&&pt){pt.kind=e.target.value;pt.id='tmp-'+Date.now();renderPt();$('#ptKind').focus();}});
+/* 山頂と登山口の比較 */
+$('#thBody').addEventListener('click',e=>{if(!e.target.closest('[data-th]'))return;editSel();requestAnimationFrame(()=>requestAnimationFrame(()=>setThMode(true)));});
+$('#thBody').addEventListener('change',e=>{if(e.target.id==='thSel'){thDay=e.target.value;renderTh();$('#thSel').focus();}});
+/* 追加画面：主なエリアと登山口 */
+$('#areaBar').innerHTML=Object.entries(AKIND).map(([k,K])=>`<button type="button" class="akey" data-k="${k}" aria-pressed="true">${aicon(k)}${K.label}</button>`).join('');
+$('#areaBar').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;areaOn[b.dataset.k]=!areaOn[b.dataset.k];b.setAttribute('aria-pressed',String(areaOn[b.dataset.k]));renderAreas();});
+$('#areaSel').innerHTML='<option value="">主な場所の一覧から選ぶ…</option>'+Object.entries(AKIND).map(([k,K])=>`<optgroup label="${K.label}">${AREAS.map((a,i)=>a.k===k?`<option value="${i}">${esc(a.name)}</option>`:'').join('')}</optgroup>`).join('');
+$('#areaSel').onchange=e=>{const a=AREAS[+e.target.value];if(e.target.value!==''&&a)pickArea(a);e.target.value='';};
+$('#thPick').onclick=()=>setThMode(!thPicking);
+$('#thClear').onclick=()=>{setThMode(false);setThFields(null);};
+['#fThLat','#fThLon'].forEach(k=>$(k).addEventListener('change',()=>{thAuto=false;drawThMk();}));
 $('#modelSel').onchange=e=>{model=e.target.value;renderDetail();renderSnow();};
 document.querySelectorAll('#cmpSeg button').forEach(b=>{b.onclick=()=>{cmpM=b.dataset.m;document.querySelectorAll('#cmpSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderCmp();};});
 document.querySelectorAll('#viewSeg button').forEach(b=>{b.onclick=()=>setView(b.dataset.v);});
@@ -1334,6 +1833,9 @@ $('#sortSel').onchange=e=>{sortMode=e.target.value;try{localStorage.setItem(KSOR
 $('#btnReorder').onclick=()=>{reorder=!reorder;if(reorder){sortMode='mine';try{localStorage.setItem(KSORT,sortMode);}catch(x){}}renderOverview();};
 $('#ovMap').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)selectSpot(b.dataset.go,b.dataset.d);});
 $('#mapDay').onchange=e=>{mapDay=+e.target.value||0;renderOvMap();};
+$('#btnCam').onclick=toggleCam;
+$('#btnFull').onclick=()=>setFull(!mapFull);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapFull&&!$('#dlg').open)setFull(false);});
 /* 一覧より下に来たら「▲ 一覧」ボタンを出す */
 if('IntersectionObserver' in window){new IntersectionObserver(es=>{for(const e of es)$('#toList').hidden=e.isIntersecting||e.boundingClientRect.top>0;}).observe($('#overview'));}
 $('#toList').onclick=()=>$('#overview').scrollIntoView({block:'start'});
@@ -1361,10 +1863,18 @@ $('#frm').addEventListener('submit',e=>{e.preventDefault();
   else if(elev==null||elev<-50||elev>9000)err='標高（m）を入れてください。';
   const water=act==='kayak'?$('#fWater').value:null,rIn=$('#fRiver').value.trim(),river=water==='river'&&rIn?riverURL(rIn):null;
   if(!err&&water==='river'&&rIn&&!river)err='水位観測所は、川の防災情報のページのURL（https://www.river.go.jp/ で始まるもの）を貼り付けてください。';
+  let th;
+  if(!err&&act==='mtn'){
+    const [tn,tla,tlo,tel]=['#fThName','#fThLat','#fThLon','#fThElev'].map(k=>$(k).value.trim());
+    if(tn||tla||tlo||tel){const t={n:tn||'登山口',lat:num(parseFloat(tla)),lon:num(parseFloat(tlo)),elev:num(parseFloat(tel))};
+      if(t.lat==null||t.lon==null||t.elev==null||!inRange(t))err='登山口は、「地図で登山口を選ぶ」で選ぶか、緯度・経度・標高をすべて入れてください（不要なら「登山口を消す」）。';else th=t;}
+    else if(editId)th=0;
+  }
   if(err){$('#fErr').textContent=err;return;}
-  const extra=act==='kayak'?{water,...(river?{river}:{})}:{};
-  if(editId){const s=spots.find(x=>x.id===editId);if(s){delete s.water;delete s.river;delete s.season;Object.assign(s,{name,act,lat,lon,elev},extra);}}
-  else{const s={id:newId(),name,act,lat,lon,elev,...extra};spots.push(s);sel=s.id;}
+  const extra={...(act==='kayak'?{water,...(river?{river}:{})}:{}),...(th!==undefined?{th}:{})};
+  if(editId){const s=spots.find(x=>x.id===editId);if(s){delete s.water;delete s.river;delete s.season;delete s.th;Object.assign(s,{name,act,lat,lon,elev},extra);}}
+  else{const s={id:newId(),name,act,lat,lon,elev,...extra};spots.push(s);sel=s.id;
+    if(pt&&Math.abs(pt.lat-lat)<1e-3&&Math.abs(pt.lon-lon)<1e-3)closePt();tmpSpot=null;}
   /* 追加・変更したスポットが今の種類に入らないときは、その種類に切り替える */
   {const g=grpOf({act});if(view!=='all'&&g!==view){view=g;try{localStorage.setItem(KVIEW,view);}catch(x){}}}
   fixSel();

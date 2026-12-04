@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="よく行く山・スキー場・キャンプ場・カヤックの場所の7日間予報を、雨・雪・風・気温でまとめて比べるページ">
+<title>アウトドア天気ボード</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE: 山の天気メモ。落ち着いた実用、判断が一目で分かる
+   IDEA: 登山者が見るメテオグラム（時系列の気象図）と、週間の行動判断表
+   PICTURE: スポット×7日の◎△×一覧と、気温・降水・風を縦に積んだグラフ
+   COLOUR: 白い地にスレート色の山の帯。データは青＝雨、水色＝雪、オレンジ＝気温、紫＝風
+   TYPE / LAYOUT: 日本語ゴシック。上に一覧、下に選んだ場所の詳細 */
+:root{
+  --bg:#ffffff;--bg2:#f2f5f7;--ink:#1a2329;--ink2:#5a6770;--line:#e1e6ea;--axis:#b9c2c8;
+  --hdr:#22303b;--pri:#1f6fd6;--sel:#eaf2fd;
+  --rain:#257de0;--snow:#00b894;--temp:#f47230;--wind:#6a4ce2;--wave:#00b894;
+  --night:rgba(34,48,59,.07);--good:#127a24;--warn:#fbb315;--bad:#d0383a;--sat:#1f6fd6;--sun:#d0383a;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#13181c;--bg2:#1a2126;--ink:#e8edf0;--ink2:#9aa6ae;--line:#2b343a;--axis:#4b565d;
+  --hdr:#0d1216;--pri:#5a9cf0;--sel:#1c2a3a;
+  --rain:#338ced;--snow:#00a888;--temp:#e76624;--wind:#9887ef;--wave:#00a888;
+  --night:rgba(255,255,255,.05);--sat:#6aabf1;--sun:#eb6263;
+  color-scheme:dark;}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,4vw,48px) max(4vw,14px)}
+.alt{background:var(--bg2)}
+h1,h2,h3,h4{line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px)}
+h3{font-size:18px;margin:32px 0 6px}
+p{margin:0}
+.note,.meta,.muted{color:var(--ink2);font-size:14px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+/* header */
+.top{position:relative;background:var(--hdr);color:#f2f5f7;padding-bottom:clamp(56px,8vw,88px)}
+.top h1{font-size:clamp(32px,5vw,48px);letter-spacing:.02em}
+.top .lead{margin-top:10px;font-size:17px;color:#c9d3da;max-width:40em}
+.top .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.top .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:#fff}
+.top .btn.primary{background:#fff;border-color:#fff;color:#22303b}
+.status{margin-top:14px;font-size:14px;color:#c9d3da;min-height:1.6em}
+.status.err{color:#ffb4b4}
+.ridge{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:clamp(40px,7vw,80px);display:block}
+.ridge path{fill:var(--bg)}
+/* import banner */
+.imp{background:var(--sel);padding:16px max(4vw,14px)}
+.imp .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.imp p{flex:1 1 320px}
+/* overview */
+.sec-h{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ov{border-collapse:separate;border-spacing:0;width:100%;min-width:760px}
+.ov th,.ov td{border-bottom:1px solid var(--line);padding:0;vertical-align:middle}
+.ov thead th{font-size:13px;color:var(--ink2);font-weight:600;padding:8px 4px;text-align:center;white-space:nowrap}
+.ov thead th span{font-weight:400}
+.ov thead th.w6{color:var(--sat)}.ov thead th.w0{color:var(--sun)}
+.ov .sp{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;width:170px;min-width:150px}
+.ov tr.on th,.ov tr.on td{background:var(--sel)}
+.spb{display:block;width:100%;min-height:76px;padding:8px 10px 8px 4px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.spb .nm{display:block;font-weight:700;font-size:15px;line-height:1.3}
+.spb small{color:var(--ink2);font-size:12px}
+.cell{display:grid;justify-items:center;align-content:center;gap:1px;width:100%;min-height:76px;padding:6px 2px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:8px}
+.cell:hover{background:var(--bg2)}
+.cell .top-row{display:flex;align-items:center;gap:4px}
+.wi{width:26px;height:26px;flex:none}
+.tt{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv{font-size:11px;color:var(--ink2);line-height:1.3;text-align:center}
+.ov td.msg{padding:16px;color:var(--ink2);font-size:14px}
+.bd{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:11px;font-weight:700;font-size:13px;color:#fff;white-space:nowrap}
+.b0{background:var(--good)}.b1{background:var(--warn);color:#0b0b0b}.b2{background:var(--bad)}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink2);margin-top:10px;align-items:center}
+.sample{margin-top:10px;font-size:13px;color:var(--ink2)}
+/* detail */
+.dhead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);margin-bottom:6px}
+.dctl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+select,input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.dbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.state{margin-top:10px;font-size:14px;color:var(--ink2);min-height:1.6em}
+.state.err{color:var(--bad)}
+.days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(156px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px;margin-top:6px}
+.day{scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.day .dd{font-weight:700;font-size:15px}
+.day .dd.w6{color:var(--sat)}.day .dd.w0{color:var(--sun)}
+.day .wxr{display:flex;align-items:center;gap:8px}
+.day .wi{width:36px;height:36px}
+.day .tmp{font-size:14px;font-variant-numeric:tabular-nums}
+.day .tmp b{font-size:20px}
+.day dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:13px;margin:2px 0}
+.day dt{color:var(--ink2)}
+.day dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.jd{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;margin-top:auto;padding-top:6px;border-top:1px solid var(--line)}
+.why{list-style:none;margin:0;padding:0;font-size:12px;color:var(--ink2)}
+.why li::before{content:"・"}
+.why li.lm::before{content:"＋"}
+/* meteogram */
+.mg{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 0 4px}
+.mg svg{display:block;width:100%;overflow:visible}
+.ch{margin-top:6px}
+.chh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:0 10px 0 40px}
+.chh h4{font-size:13px;font-weight:700}
+.key{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2)}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px}
+.sw.rain{background:var(--rain)}.sw.snow{background:var(--snow)}
+.sw.wnd{width:16px;height:3px;border-radius:2px;background:var(--wind)}
+.sw.wnd.dash{background:repeating-linear-gradient(90deg,var(--wind) 0 4px,transparent 4px 7px)}
+.night{fill:var(--night)}
+.grid{stroke:var(--line);stroke-width:1}
+.base{stroke:var(--axis);stroke-width:1.2}
+.dayl{stroke:var(--axis);stroke-width:1}
+.now{stroke:var(--ink2);stroke-width:1.5}
+.tick{font-size:11px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.dl{font-size:12px;font-weight:700;fill:var(--ink)}
+.dl.w6{fill:var(--sat)}.dl.w0{fill:var(--sun)}
+.nowl{font-size:11px;font-weight:700;fill:var(--ink2)}
+.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tmp{stroke:var(--temp)}.wnd{stroke:var(--wind)}.wav{stroke:var(--wave)}
+.gst{stroke-width:1.5;stroke-dasharray:4 3}
+rect.rain{fill:var(--rain)}rect.snow{fill:var(--snow)}
+.thr{stroke:var(--warn);stroke-width:1.5}
+.thrl{font-size:11px;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.xh{stroke:var(--ink);stroke-width:1;opacity:.55}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.14);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.55;min-width:160px;white-space:nowrap}
+/* comparison */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:8px 0 10px}
+.seg button{min-height:40px;padding:0 14px;border:0;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.cmp{border-collapse:collapse;width:100%;min-width:640px;background:var(--bg);border-radius:10px}
+.cmp th,.cmp td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.cmp thead th{font-size:13px;color:var(--ink2);font-weight:600;text-align:center}
+.cmp thead th.w6{color:var(--sat)}.cmp thead th.w0{color:var(--sun)}
+.cmp tbody th{text-align:left;font-weight:600;position:sticky;left:0;background:var(--bg)}
+.cmp td{text-align:center}
+.cmp tr.agree td,.cmp tr.agree th{font-weight:700;border-bottom:0}
+/* about */
+details{border-top:1px solid var(--line);padding:12px 0}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+details ul{margin:8px 0 0;padding-left:1.3em;font-size:14px;color:var(--ink2)}
+details li{margin:4px 0}
+a{color:var(--pri)}
+/* dialog */
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,15,20,.55)}
+.dlgin{padding:20px}
+.srch{display:flex;gap:8px;margin-top:14px}
+.srch input{flex:1}
+.qres{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.qr{width:100%;text-align:left;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.map{height:240px;border-radius:10px;margin-top:10px;border:1px solid var(--line)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+.fields .full{grid-column:1/-1}
+.hint{font-size:13px;color:var(--ink2);margin-top:6px}
+.err{color:var(--bad);font-size:14px;min-height:1.4em;margin-top:8px}
+.dbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dbar .grow{flex:1}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;width:min(560px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 44px 12px 16px;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:15px}
+#toast input{width:100%;margin-top:8px;font-size:14px;color:var(--ink)}
+#toast .x{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
+@media (max-width:600px){
+  .fields{grid-template-columns:1fr}
+  .chh{padding-left:12px}
+  .top{padding-bottom:44px}
+  .top h1{font-size:30px}
+  .top .lead{font-size:15px;margin-top:6px}
+  .top .acts{gap:8px;margin-top:14px}
+  .top .btn{padding:0 12px;font-size:14px}
+  .ov{min-width:540px}
+  .ov thead th{font-size:12px;padding:6px 2px}
+  .ov .sp{width:100px;min-width:100px}
+  .spb{min-height:68px;padding-right:6px}
+  .spb .nm{font-size:14px}
+  .cell{min-height:68px;padding:5px 1px}
+  .wi{width:22px;height:22px}
+  .bd{min-width:22px;height:20px;font-size:12px;padding:0 4px}
+  .tt{font-size:12px}
+  .kv{font-size:10px}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5" fill="#f2a600"/><path d="M16 3.5v4M16 24.5v4M3.5 16h4M24.5 16h4M7.2 7.2l2.8 2.8M22 22l2.8 2.8M7.2 24.8l2.8-2.8M22 10l2.8-2.8" stroke="#f2a600" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-partly" viewBox="0 0 32 32"><circle cx="12" cy="11" r="5.5" fill="#f2a600"/><path d="M12 2.5v2.6M3.5 11h2.6M6 5l1.8 1.8M18 5l-1.8 1.8" stroke="#f2a600" stroke-width="2" stroke-linecap="round"/><path d="M11 27h13.5a5 5 0 0 0 .7-9.9A6.6 6.6 0 0 0 12.6 16.5 5.3 5.3 0 0 0 11 27z" fill="#a9b4bc"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 32 32"><path d="M8.5 25h15.5a5.5 5.5 0 0 0 .8-10.9A7.6 7.6 0 0 0 10.2 13.4 5.9 5.9 0 0 0 8.5 25z" fill="#a9b4bc"/></symbol>
+    <symbol id="i-fog" viewBox="0 0 32 32"><path d="M8.5 17h15.5a5 5 0 0 0 .6-9.9A7 7 0 0 0 10.2 6.6 5.3 5.3 0 0 0 8.5 17z" fill="#a9b4bc"/><path d="M5 21.5h22M8 26h16" stroke="#8d99a2" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 32 32"><path d="M8.5 19h15.5a5.3 5.3 0 0 0 .7-10.5A7.3 7.3 0 0 0 10.2 7.8 5.6 5.6 0 0 0 8.5 19z" fill="#8f9ba4"/><path d="M11 22.5l-1.6 4M17 22.5l-1.6 4M23 22.5l-1.6 4" stroke="#257de0" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 32 32"><path d="M8.5 19h15.5a5.3 5.3 0 0 0 .7-10.5A7.3 7.3 0 0 0 10.2 7.8 5.6 5.6 0 0 0 8.5 19z" fill="#a9b4bc"/><g fill="#2aa7c9"><circle cx="10.5" cy="24" r="2"/><circle cx="16.5" cy="27" r="2"/><circle cx="22.5" cy="24" r="2"/></g></symbol>
+    <symbol id="i-thunder" viewBox="0 0 32 32"><path d="M8.5 18h15.5a5.3 5.3 0 0 0 .7-10.5A7.3 7.3 0 0 0 10.2 6.8 5.6 5.6 0 0 0 8.5 18z" fill="#7d8a94"/><path d="M17.5 18.5l-4.5 6.5h4l-2 5.5 6-8h-4l2-4z" fill="#f2a600"/></symbol>
+  </defs>
+</svg>
+
+<header class="top band">
+  <div class="wrap">
+    <h1>アウトドア天気ボード</h1>
+    <p class="lead">よく行く山・スキー場・キャンプ場・カヤックの場所を、雨・雪・風・気温でまとめて7日先まで比べる</p>
+    <div class="acts">
+      <button type="button" id="btnAdd" class="btn primary">＋ スポットを追加</button>
+      <button type="button" id="btnShareAll" class="btn">一覧を友だちに共有</button>
+      <button type="button" id="btnReload" class="btn">最新の予報に更新</button>
+    </div>
+    <p id="status" class="status" role="status">予報を取得中…</p>
+  </div>
+  <svg class="ridge" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80V52l90-26 70 18 110-38 60 22 50-10 120 40 90-30 80 14 110-36 70 20 90-12 100 30 160-28V80z"/></svg>
+</header>
+
+<section id="imp" class="imp" hidden>
+  <div class="wrap">
+    <p><b>共有されたスポットが <span id="impN"></span> 件あります：</b><span id="impL"></span></p>
+    <button type="button" id="impAdd" class="btn primary">自分の一覧に追加</button>
+    <button type="button" id="impNo" class="btn">追加しない</button>
+  </div>
+</section>
+
+<main>
+  <section class="band" id="overview">
+    <div class="wrap">
+      <div class="sec-h">
+        <h2>週間一覧</h2>
+        <p class="note">行をタップすると、下に詳しい予報が出ます</p>
+      </div>
+      <div class="scroll"><table id="ovTable" class="ov"></table></div>
+      <p id="ovEmpty" class="note" hidden>スポットがありません。「＋ スポットを追加」から登録してください。</p>
+      <div class="legend-row">
+        <span><span class="bd b0">◎</span> 行きやすい</span>
+        <span><span class="bd b1">△</span> 注意</span>
+        <span><span class="bd b2">×</span> 厳しい</span>
+        <span>（アクティビティごとの目安。基準はページ下にあります）</span>
+      </div>
+      <p id="sampleNote" class="sample" hidden>いま入っているのはサンプルの場所です。「＋ スポットを追加」で自分の場所を登録し、不要なものは詳しい予報の「編集」から削除できます。</p>
+    </div>
+  </section>
+
+  <section class="band alt" id="detail" hidden>
+    <div class="wrap">
+      <div class="dhead">
+        <div>
+          <span id="dAct" class="tag"></span>
+          <h2 id="dTitle"></h2>
+          <p id="dMeta" class="meta"></p>
+        </div>
+        <div class="dctl">
+          <label for="modelSel">予報モデル</label>
+          <select id="modelSel"></select>
+        </div>
+      </div>
+      <div class="dbtns">
+        <button type="button" id="dEdit" class="btn">編集・削除</button>
+        <button type="button" id="dShare" class="btn">このスポットを共有</button>
+        <a id="dWindy" class="btn" target="_blank" rel="noopener">Windyで見る</a>
+        <a class="btn" href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener">気象庁 雨雲の動き</a>
+      </div>
+      <p id="dState" class="state" role="status"></p>
+
+      <h3>日ごとのまとめ</h3>
+      <div id="days" class="days"></div>
+
+      <h3>時間ごとの予報</h3>
+      <p class="note">グラフをなぞる（タップする）と、その時間の詳しい値が出ます。灰色の帯は夜です。</p>
+      <div id="mg" class="mg"></div>
+
+      <h3>予報モデルの比較</h3>
+      <p class="note">世界の4つの予報を並べています。数字が近いほど予報が当たりやすく、ばらばらなら外れやすい日です。</p>
+      <div class="seg" role="group" aria-label="比べる項目">
+        <button type="button" data-m="pr" aria-pressed="true">降水量</button>
+        <button type="button" data-m="snow" aria-pressed="false">降雪量</button>
+        <button type="button" data-m="wind" aria-pressed="false">最大風速</button>
+      </div>
+      <div class="scroll"><table id="cmp" class="cmp"></table></div>
+    </div>
+  </section>
+
+  <section class="band" id="about">
+    <div class="wrap">
+      <details>
+        <summary>◎△× の判定基準</summary>
+        <ul>
+          <li><b>登山</b>（5〜15時で判定）：稜線の風 10m/s以上で△、15m/s以上で×。降水 1mm以上で△、10mm以上で×。体感温度 −20℃以下で△。雷は×。</li>
+          <li><b>スキー</b>（8〜16時）：瞬間風速 13m/s以上で△、20m/s以上で×（リフト運休のおそれ）。雨 1mm以上で△、5mm以上で×。前日9時〜当日9時の新雪が10cm以上なら「新雪」と表示。</li>
+          <li><b>キャンプ</b>（12時〜翌朝9時）：雨 1mm以上で△、10mm以上で×。瞬間風速 10m/s以上で△、15m/s以上で×。最低気温 0℃以下で△。雷は×。</li>
+          <li><b>カヤック</b>（6〜16時）：平均風速 4m/s以上で△、7m/s以上で×。瞬間風速 8m/s以上で△、12m/s以上で×。波 0.8m以上で△、1.5m以上で×（海のみ）。雨 1mm以上で△。雷は×。</li>
+          <li>どれも一般的な目安です。経験・装備・場所に合わせて判断してください。気象庁の予報には瞬間風速がないため、平均風速で判定します。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>データと計算について</summary>
+        <ul>
+          <li>天気予報：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。気象庁・ECMWF（ヨーロッパ）・GFS（アメリカ）・ICON（ドイツ）の数値予報を使っています。「おまかせ」はその場所に合う予報をOpen-Meteoが自動で組み合わせたものです。</li>
+          <li>気温は、登録した標高に合わせて補正しています。</li>
+          <li>雨か雪かは気温から推定しています（0℃以下は雪、2℃以上は雨、その間は混ざる）。雪の量は「水1mm＝雪約0.7cm」で換算した目安で、実際は雪質で変わります。</li>
+          <li>稜線の風は、上空（およそ標高750〜4,200m）の風を、その山の標高に合わせて計算した目安です。地形で強まる風は含みません。</li>
+          <li>波の高さはOpen-Meteoの海洋予報です（海のスポットのみ）。</li>
+          <li>地名検索・標高：国土地理院。地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>。</li>
+          <li>スポットはこの端末のブラウザに保存されます。ほかの人に伝わるのは、共有リンクを送ったときだけです。</li>
+          <li>最終的な判断は、気象庁の情報や現地・施設の情報とあわせて行ってください。</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <form id="frm" class="dlgin" novalidate>
+    <h2 id="dlgT">スポットを追加</h2>
+    <div class="srch">
+      <input id="q" type="search" placeholder="山・スキー場・湖などの名前（例：谷川岳）" aria-label="地名で検索" enterkeyhint="search">
+      <button type="button" id="qBtn" class="btn">検索</button>
+    </div>
+    <ul id="qRes" class="qres"></ul>
+    <div id="map" class="map"></div>
+    <p id="mapHint" class="hint">地図をタップしても場所を選べます。</p>
+    <div class="fields">
+      <label class="full">名前<input id="fName" maxlength="40" autocomplete="off"></label>
+      <label>アクティビティ<select id="fAct"></select></label>
+      <label>標高（m）<input id="fElev" inputmode="numeric" placeholder="例：1500"></label>
+      <label>緯度<input id="fLat" inputmode="decimal"></label>
+      <label>経度<input id="fLon" inputmode="decimal"></label>
+    </div>
+    <p class="hint">標高は「天気を知りたい高さ」です。山頂やゲレンデの中腹などに合わせると、気温や雨・雪の判定が正確になります。</p>
+    <p id="fErr" class="err" role="alert"></p>
+    <div class="dbar">
+      <button type="button" id="fDel" class="btn danger">削除</button>
+      <span class="grow"></span>
+      <button type="button" id="fCancel" class="btn">キャンセル</button>
+      <button type="submit" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<noscript><p style="padding:16px">このページを使うには JavaScript を有効にしてください。</p></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>(v==null||v===''||!isFinite(v))?null:+v;
+const r0=v=>v==null?'—':String(Math.round(v)+0);
+const r1=v=>v==null?'—':String(Math.round(v*10)/10+0);
+const fmtE=v=>v==null?'—':Math.round(v).toLocaleString('ja-JP');
+const WD='日月火水木金土';
+const dlabel=d=>{const [y,m,dd]=d.split('-').map(Number);const wi=new Date(y,m-1,dd).getDay();return {md:`${m}/${dd}`,w:WD[wi],wi};};
+const sumN=(a,k)=>{let t=0,c=0;for(const h of a){if(h[k]!=null){t+=h[k];c++;}}return c?t:null;};
+const maxN=(a,k)=>{let m=null;for(const h of a){if(h[k]!=null&&(m==null||h[k]>m))m=h[k];}return m;};
+const minN=(a,k)=>{let m=null;for(const h of a){if(h[k]!=null&&(m==null||h[k]<m))m=h[k];}return m;};
+const arr=x=>Array.isArray(x)?x:[x];
+
+const ACT={
+  mtn:{label:'登山',win:[5,15],thr:10,thrK:'稜線'},
+  ski:{label:'スキー',win:[8,16],thr:13,thrK:'瞬間'},
+  camp:{label:'キャンプ',win:[12,32],thr:10,thrK:'瞬間'},
+  kayak:{label:'カヤック',win:[6,16],thr:4,thrK:'平均'},
+};
+const MODELS=[
+  {id:'best_match',label:'おまかせ（おすすめ）'},
+  {id:'jma_seamless',label:'気象庁'},
+  {id:'ecmwf_ifs025',label:'ECMWF（ヨーロッパ）'},
+  {id:'gfs_seamless',label:'GFS（アメリカ）'},
+  {id:'icon_seamless',label:'ICON（ドイツ）'},
+];
+const PRESETS=[
+  {id:'p1',name:'槍ヶ岳',act:'mtn',lat:36.3421,lon:137.6477,elev:3180},
+  {id:'p2',name:'八方尾根スキー場',act:'ski',lat:36.702,lon:137.8162,elev:1280},
+  {id:'p3',name:'朝霧高原',act:'camp',lat:35.3833,lon:138.5782,elev:810},
+  {id:'p4',name:'本栖湖',act:'kayak',lat:35.4633,lon:138.5858,elev:900},
+  {id:'p5',name:'葉山（相模湾）',act:'kayak',lat:35.268,lon:139.57,elev:0},
+];
+const LV=['行きやすい','注意','厳しい'],SYM=['◎','△','×'];
+const PL=[925,850,700,600];
+const BASEV=['temperature_2m','precipitation','weather_code','wind_speed_10m','wind_gusts_10m','precipitation_probability'];
+const PLV=PL.flatMap(p=>[`wind_speed_${p}hPa`,`geopotential_height_${p}hPa`]);
+const FC='https://api.open-meteo.com/v1/forecast',MR='https://marine-api.open-meteo.com/v1/marine';
+const RAMP=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#1b64be','#0f4a96'];
+const KEY='owb.spots.v1',KSEL='owb.sel.v1';
+
+/* ---------- 保存 ---------- */
+const inRange=s=>isFinite(s.lat)&&isFinite(s.lon)&&s.lat>=-90&&s.lat<=90&&s.lon>=-180&&s.lon<=180&&isFinite(s.elev)&&s.elev>=-50&&s.elev<=9000;
+function loadSpots(){try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))return s.filter(x=>x&&typeof x.name==='string'&&ACT[x.act]&&inRange(x));}catch(e){}return PRESETS.map(p=>({...p}));}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(spots));if(sel)localStorage.setItem(KSEL,sel);}catch(e){}}
+let spots=loadSpots();
+let sel=(()=>{let v=null;try{v=localStorage.getItem(KSEL);}catch(e){}return spots.some(s=>s.id===v)?v:(spots[0]?spots[0].id:null);})();
+const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- 通信 ---------- */
+async function getJSON(url){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),25000);try{const r=await fetch(url,{signal:ac.signal});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.reason)||('HTTP '+r.status));return j;}finally{clearTimeout(t);}}
+const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+const locP=l=>({latitude:l.map(s=>s.lat).join(','),longitude:l.map(s=>s.lon).join(','),elevation:l.map(s=>Math.round(s.elev)).join(',')});
+async function fetchMarine(list){const ks=list.filter(s=>s.act==='kayak');const m=new Map();if(!ks.length)return m;
+  try{const j=arr(await getJSON(MR+'?'+qs({latitude:ks.map(s=>s.lat).join(','),longitude:ks.map(s=>s.lon).join(','),hourly:'wave_height',timezone:'auto',past_days:1,forecast_days:8})));
+    ks.forEach((s,i)=>{const h=j[i]&&j[i].hourly;if(h&&h.wave_height&&h.wave_height.some(v=>v!=null))m.set(s.id,h);});}catch(e){}
+  return m;}
+
+/* ---------- 計算 ---------- */
+function interp(p,e,w10){if(!p.length)return null;if(e<=p[0][0])return w10!=null?w10:p[0][1];
+  for(let k=1;k<p.length;k++){if(e<=p[k][0]){const [z0,w0]=p[k-1],[z1,w1]=p[k];return w0+(w1-w0)*(e-z0)/((z1-z0)||1);}}return p[p.length-1][1];}
+function chill(t,v){if(v==null)return t;const V=v*3.6;if(t>10||V<4.8)return t;const q=V**0.16;return 13.12+0.6215*t-11.37*q+0.3965*t*q;}
+function hoursOf(h,m,s,wv){
+  const g=k=>h[m?k+'_'+m:k]||[];
+  const T=g('temperature_2m'),P=g('precipitation'),W=g('wind_speed_10m'),G=g('wind_gusts_10m'),C=g('weather_code'),PP=g('precipitation_probability'),FL=g('freezing_level_height');
+  const L=s.act==='mtn'?PL.map(p=>[g(`geopotential_height_${p}hPa`),g(`wind_speed_${p}hPa`)]):[];
+  const wm=wv&&wv.time?new Map(wv.time.map((t,i)=>[t,num(wv.wave_height[i])])):null;
+  return (h.time||[]).map((ts,i)=>{
+    const temp=num(T[i]),pr=num(P[i]),wind=num(W[i]);
+    const sf=temp==null?0:temp<=0?1:temp>=2?0:(2-temp)/2;
+    let ridge=null;
+    if(L.length){const pts=L.map(([z,w])=>[num(z[i]),num(w[i])]).filter(q=>q[0]!=null&&q[1]!=null).sort((a,b)=>a[0]-b[0]);ridge=interp(pts,s.elev,wind);}
+    return {ts,d:ts.slice(0,10),hr:+ts.slice(11,13),temp,pr,rain:pr==null?null:pr*(1-sf),snowW:pr==null?null:pr*sf,snowCm:pr==null?null:pr*sf*0.7,
+      wind,gust:num(G[i]),ridge,code:num(C[i]),pp:num(PP[i]),fl:num(FL[i]),feel:temp==null?null:chill(temp,s.act==='mtn'?ridge:wind),
+      wave:wm?(wm.get(ts)??null):null};
+  });
+}
+function judge(act,w){
+  if(!w.length||w.every(h=>h.temp==null&&h.pr==null))return {lv:null,why:[]};
+  let lv=0;const why=[];const up=(l,t)=>{if(l>lv)lv=l;why.push({l,t});};
+  const pr=sumN(w,'pr')||0,rain=sumN(w,'rain')||0;
+  if(w.some(h=>h.code!=null&&h.code>=95))up(2,'雷のおそれ');
+  if(act==='mtn'){
+    const rw=maxN(w,'ridge');if(rw!=null){if(rw>=15)up(2,`稜線の風 ${r0(rw)}m/s`);else if(rw>=10)up(1,`稜線の風 ${r0(rw)}m/s`);}
+    if(pr>=10)up(2,`降水 ${r0(pr)}mm`);else if(pr>=1)up(1,`降水 ${r1(pr)}mm`);
+    const f=minN(w,'feel');if(f!=null&&f<=-20)up(1,`体感 ${r0(f)}℃`);
+  }else if(act==='ski'){
+    const g=maxN(w,'gust')??maxN(w,'wind');
+    if(g!=null){if(g>=20)up(2,`強風 ${r0(g)}m/s（リフト運休のおそれ）`);else if(g>=13)up(1,`強風 ${r0(g)}m/s`);}
+    if(rain>=5)up(2,`雨 ${r0(rain)}mm`);else if(rain>=1)up(1,`雨 ${r1(rain)}mm`);
+  }else if(act==='camp'){
+    const g=maxN(w,'gust')??maxN(w,'wind');
+    if(pr>=10)up(2,`雨 ${r0(pr)}mm`);else if(pr>=1)up(1,`雨 ${r1(pr)}mm`);
+    if(g!=null){if(g>=15)up(2,`強風 ${r0(g)}m/s`);else if(g>=10)up(1,`風 ${r0(g)}m/s`);}
+    const tm=minN(w,'temp');if(tm!=null&&tm<=0)up(1,`最低 ${r0(tm)}℃`);
+  }else if(act==='kayak'){
+    const ws=maxN(w,'wind'),g=maxN(w,'gust'),wv=maxN(w,'wave');
+    if(ws!=null){if(ws>=7)up(2,`風 ${r0(ws)}m/s`);else if(ws>=4)up(1,`風 ${r0(ws)}m/s`);}
+    if(g!=null){if(g>=12)up(2,`瞬間 ${r0(g)}m/s`);else if(g>=8)up(1,`瞬間 ${r0(g)}m/s`);}
+    if(wv!=null){if(wv>=1.5)up(2,`波 ${r1(wv)}m`);else if(wv>=0.8)up(1,`波 ${r1(wv)}m`);}
+    if(pr>=1)up(1,`雨 ${r1(pr)}mm`);
+  }
+  why.sort((a,b)=>b.l-a.l);
+  return {lv,why};
+}
+const WX={sun:{k:'sun',t:'晴れ'},partly:{k:'partly',t:'晴れ時々曇り'},cloud:{k:'cloud',t:'曇り'},fog:{k:'fog',t:'霧'},rain:{k:'rain',t:'雨'},snow:{k:'snow',t:'雪'},thunder:{k:'thunder',t:'雷雨'}};
+function dayWx(a){
+  if(!a.length||a.every(h=>h.code==null&&h.pr==null))return {k:'cloud',t:'—'};
+  if(a.some(h=>h.code!=null&&h.code>=95))return WX.thunder;
+  const ra=sumN(a,'rain')||0,sn=sumN(a,'snowW')||0,p=ra+sn;
+  if(p>=1)return sn>ra?WX.snow:WX.rain;
+  if(p>=0.2)return sn>ra?{k:'snow',t:'小雪'}:{k:'rain',t:'小雨'};
+  const c=x=>a.filter(h=>x(h.code)).length;
+  if(c(v=>v===45||v===48)>=4)return WX.fog;
+  const s=c(v=>v!=null&&v<=1),pc=c(v=>v===2),cl=c(v=>v!=null&&v>=3);
+  return s>=pc&&s>=cl?WX.sun:pc>=cl?WX.partly:WX.cloud;
+}
+function hourWx(h){const c=h.code;if(c==null)return '';if(c>=95)return '雷雨';const p=(h.rain||0)+(h.snowW||0);
+  if(p>=0.1)return h.snowW>h.rain?'雪':'雨';if(c===45||c===48)return '霧';if(c<=1)return '晴れ';if(c===2)return '晴れ時々曇り';return '曇り';}
+function daysOf(all,start,s){
+  const A=ACT[s.act],out=[];
+  for(let k=0;k<7;k++){
+    const i0=start+k*24;if(i0>=all.length)break;const d=all[i0].d;
+    const day=all.slice(i0,i0+24),dt=all.slice(i0+6,i0+18),win=all.slice(i0+A.win[0],i0+A.win[1]+1);
+    const newSnow=s.act==='ski'&&i0-15>=0?sumN(all.slice(i0-15,i0+9),'snowCm'):null;
+    const j=judge(s.act,win);
+    if(newSnow!=null&&newSnow>=10)j.why.push({l:-1,t:`新雪 ${r0(newSnow)}cm`});
+    out.push({d,...dlabel(d),wx:dayWx(dt),tmax:maxN(day,'temp'),tmin:minN(day,'temp'),rain:sumN(day,'rain'),snow:sumN(day,'snowCm'),pr:sumN(day,'pr'),
+      wind:maxN(day,'wind'),gust:maxN(day,'gust'),ridge:maxN(win,'ridge'),pp:maxN(day,'pp'),fl:minN(dt,'fl'),feel:minN(win,'feel'),wave:maxN(win,'wave'),newSnow,j});
+  }
+  return out;
+}
+function prep(j,s,m,wv){
+  const off=j.utc_offset_seconds||0,nowL=new Date(Date.now()+off*1000).toISOString(),today=nowL.slice(0,10);
+  const all=hoursOf(j.hourly||{},m,s,wv);
+  const i0=all.findIndex(h=>h.d===today),start=i0<0?0:i0;
+  const days=daysOf(all,start,s);
+  const H=all.slice(start,start+days.length*24);
+  const dl=j.daily||{},pick=p=>dl[p]||dl[Object.keys(dl).find(k=>k.startsWith(p))]||[];
+  const sr=pick('sunrise'),ss=pick('sunset'),fh=t=>t?(+t.slice(11,13))+(+t.slice(14,16))/60:null,sun={};
+  (dl.time||[]).forEach((d,k)=>{sun[d]=[fh(sr[k])??6,fh(ss[k])??17];});
+  return {H,days,sun,nowI:i0<0?null:(+nowL.slice(11,13))+(+nowL.slice(14,16))/60};
+}
+
+/* ---------- 一覧 ---------- */
+let ovData=new Map(),ovState='loading',ovSeq=0;
+const badge=lv=>lv==null?'':`<span class="bd b${lv}" title="${LV[lv]}">${SYM[lv]}</span>`;
+function keyText(act,d){
+  const sn=d.snow||0,ra=d.rain||0;
+  if(act==='mtn')return d.ridge!=null?`稜線 ${r0(d.ridge)}m/s`:'';
+  if(act==='kayak')return [d.wind!=null?`風 ${r0(d.wind)}m/s`:'',d.wave!=null?`波 ${r1(d.wave)}m`:''].filter(Boolean).join(' ');
+  if(sn>=0.5)return `雪 ${r0(sn)}cm`;
+  if(ra>=0.5)return `雨 ${r1(ra)}mm`;
+  if(act==='ski')return d.gust!=null?`瞬間 ${r0(d.gust)}m/s`:'';
+  return '';
+}
+function renderOverview(){
+  const tb=$('#ovTable');
+  $('#ovEmpty').hidden=spots.length>0;
+  $('#sampleNote').hidden=!(spots.length&&spots.every(s=>/^p\d$/.test(s.id)));
+  if(!spots.length){tb.innerHTML='';return;}
+  const first=spots.map(s=>ovData.get(s.id)).find(Boolean);
+  const dates=first?first.days.map(d=>d.d):[];
+  let h='<thead><tr><th class="sp" scope="col">スポット</th>'+(dates.length?dates.map(d=>{const L=dlabel(d);return `<th scope="col" class="w${L.wi}">${L.md}<span>(${L.w})</span></th>`;}).join(''):'<th scope="col"></th>')+'</tr></thead><tbody>';
+  for(const s of spots){
+    const P=ovData.get(s.id),dm=new Map((P?P.days:[]).map(d=>[d.d,d]));
+    h+=`<tr class="${s.id===sel?'on':''}"><th class="sp" scope="row"><button type="button" class="spb" data-id="${esc(s.id)}"><span class="nm">${esc(s.name)}</span><small>${ACT[s.act].label}・${fmtE(s.elev)}m</small></button></th>`;
+    if(!dates.length||!P){h+=`<td class="msg" colspan="${Math.max(1,dates.length)}">${ovState==='loading'?'予報を取得中…':'予報を取得できませんでした'}</td></tr>`;continue;}
+    for(const d of dates){
+      const x=dm.get(d);if(!x){h+='<td class="msg">—</td>';continue;}
+      const why=x.j.why.map(w=>w.t).join('、')||'目立った注意点なし';
+      h+=`<td><button type="button" class="cell" data-id="${esc(s.id)}" title="${esc(x.wx.t+'：'+why)}"><span class="top-row"><svg class="wi" aria-hidden="true"><use href="#i-${x.wx.k}"/></svg>${badge(x.j.lv)}</span><span class="tt">${r0(x.tmax)}/${r0(x.tmin)}°</span><span class="kv">${esc(keyText(s.act,x))}</span></button></td>`;
+    }
+    h+='</tr>';
+  }
+  tb.innerHTML=h+'</tbody>';
+}
+function setStatus(t,err){const p=$('#status');p.textContent=t;p.classList.toggle('err',!!err);}
+async function loadOverview(){
+  const my=++ovSeq;
+  if(!spots.length){ovData=new Map();renderOverview();setStatus('');return;}
+  ovState='loading';setStatus('予報を取得中…');renderOverview();
+  try{
+    const list=spots.slice(),vars=[...BASEV,...(list.some(s=>s.act==='mtn')?PLV:[])];
+    const [j,wm]=await Promise.all([getJSON(FC+'?'+qs({...locP(list),hourly:vars.join(','),daily:'sunrise,sunset',timezone:'auto',wind_speed_unit:'ms',past_days:1,forecast_days:8})),fetchMarine(list)]);
+    if(my!==ovSeq)return;
+    const a=arr(j),m=new Map();
+    list.forEach((s,i)=>{if(a[i]&&a[i].hourly)m.set(s.id,prep(a[i],s,null,wm.get(s.id)||null));});
+    ovData=m;ovState='ok';
+    const t=new Date();setStatus(`${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} に取得した予報です`);
+  }catch(e){if(my!==ovSeq)return;ovState='error';setStatus('予報を取得できませんでした。通信を確認して「最新の予報に更新」を押してください。（'+e.message+'）',true);}
+  renderOverview();
+}
+
+/* ---------- 詳細 ---------- */
+let model='best_match',cmpM='pr',det=null,cur=null,geo=null;const detCache=new Map();
+function setDState(t,err){const p=$('#dState');p.textContent=t;p.classList.toggle('err',!!err);}
+function renderHead(s){
+  $('#dAct').textContent=ACT[s.act].label;$('#dTitle').textContent=s.name;
+  $('#dMeta').textContent=`標高 ${fmtE(s.elev)}m ・ 北緯 ${(+s.lat).toFixed(4)} ・ 東経 ${(+s.lon).toFixed(4)}`;
+  $('#dWindy').href=`https://www.windy.com/?${(+s.lat).toFixed(3)},${(+s.lon).toFixed(3)},11`;
+}
+let detSeq=0;
+async function loadDetail(force){
+  const s=spots.find(x=>x.id===sel);
+  if(!s){$('#detail').hidden=true;cur=null;return;}
+  $('#detail').hidden=false;renderHead(s);
+  const key=[s.id,s.lat,s.lon,s.elev,s.act].join('|'),my=++detSeq;
+  let D=force?null:detCache.get(key);
+  if(!D){
+    setDState('この場所の詳しい予報を取得中…');
+    if(!det||det.s.id!==s.id){$('#days').innerHTML='';$('#mg').innerHTML='';$('#cmp').innerHTML='';cur=null;}
+    try{
+      const vars=[...BASEV,'freezing_level_height',...(s.act==='mtn'?PLV:[])];
+      const [j,wm]=await Promise.all([getJSON(FC+'?'+qs({...locP([s]),hourly:vars.join(','),daily:'sunrise,sunset',models:MODELS.map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:1,forecast_days:8})),fetchMarine([s])]);
+      D={j:arr(j)[0],wv:wm.get(s.id)||null};detCache.set(key,D);
+    }catch(e){if(my===detSeq)setDState('詳しい予報を取得できませんでした（'+e.message+'）',true);return;}
+  }
+  if(my!==detSeq)return;
+  setDState('');det={s,D};renderDetail();
+}
+function renderDetail(){
+  if(!det)return;const s=det.s;
+  cur={...prep(det.D.j,s,model,det.D.wv),spot:s};
+  if(!cur.H.length||cur.H.every(h=>h.temp==null)){setDState('この予報モデルには、この場所のデータがありません。別のモデルを選んでください。',true);}
+  else setDState('');
+  renderDays();drawMG();renderCmp();
+}
+function renderDays(){
+  const s=cur.spot,mt=s.act==='mtn',sk=s.act==='ski',ky=s.act==='kayak';
+  $('#days').innerHTML=cur.days.map(d=>{
+    const rows=[['雨',d.rain==null?'—':(d.rain<0.05?'0':r1(d.rain))+'mm'],['雪',d.snow==null?'—':(d.snow<0.5?'0':r0(d.snow))+'cm']];
+    if(d.pp!=null)rows.push(['降水確率',r0(d.pp)+'%']);
+    if(mt)rows.push(['稜線の風',r0(d.ridge)+'m/s']);
+    else{rows.push(['風（最大）',r0(d.wind)+'m/s']);if(d.gust!=null)rows.push(['瞬間（最大）',r0(d.gust)+'m/s']);}
+    if((mt||sk)&&d.feel!=null)rows.push(['体感（最低）',r0(d.feel)+'℃']);
+    if((mt||sk)&&d.fl!=null)rows.push(['0℃高度',fmtE(Math.round(d.fl/10)*10)+'m']);
+    if(sk&&d.newSnow!=null)rows.push(['新雪（朝まで）',r0(d.newSnow)+'cm']);
+    if(ky&&d.wave!=null)rows.push(['波（最大）',r1(d.wave)+'m']);
+    const lv=d.j.lv;
+    return `<article class="day"><div class="dd w${d.wi}">${d.md}(${d.w})</div>
+      <div class="wxr"><svg class="wi" aria-hidden="true"><use href="#i-${d.wx.k}"/></svg><span>${d.wx.t}</span></div>
+      <div class="tmp"><b>${r0(d.tmax)}</b> / ${r0(d.tmin)}℃</div>
+      <dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      <div class="jd">${lv==null?'判定なし':badge(lv)+' '+LV[lv]}</div>
+      ${d.j.why.length?`<ul class="why">${d.j.why.map(w=>`<li class="${w.l<0?'lm':''}">${esc(w.t)}</li>`).join('')}</ul>`:'<ul class="why"><li>目立った注意点なし</li></ul>'}
+    </article>`;
+  }).join('');
+}
+function nice(lo,hi,cnt){if(hi-lo<1e-9)hi=lo+1;const raw=(hi-lo)/cnt,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(m=>m*p).find(x=>x>=raw-1e-12);
+  const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st,t=[];for(let v=a;v<=b+st/1e6;v+=st)t.push(Math.round(v*1e6)/1e6);return {lo:a,hi:b,t};}
+function drawMG(){
+  const box=$('#mg');if(!cur||!cur.H.length){box.innerHTML='';geo=null;return;}
+  const H=cur.H,n=H.length,s=cur.spot,A=ACT[s.act],nd=cur.days.length;
+  const W=Math.max(280,box.clientWidth),ml=40,mr=10,iw=W-ml-mr,bw=iw/n,pt=8,pb=6;
+  const X=i=>ml+i*bw,XC=i=>ml+(i+.5)*bw,f1=v=>(+v).toFixed(1);
+  geo={ml,bw,n,XC};
+  const nights=[];cur.days.forEach((d,k)=>{const z=cur.sun[d.d]||[6,17];nights.push([k*24,k*24+z[0]],[k*24+z[1],k*24+24]);});
+  const nowOk=cur.nowI!=null&&cur.nowI<n;
+  const frame=(h,yS,ticks)=>{let o='';
+    for(const [a,b] of nights){const x0=X(Math.max(0,a)),x1=X(Math.min(n,b));if(x1>x0)o+=`<rect x="${f1(x0)}" y="${pt}" width="${f1(x1-x0)}" height="${h-pt-pb}" class="night"/>`;}
+    for(const t of ticks){const y=f1(yS(t));o+=`<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" class="${t===0?'base':'grid'}"/><text x="${ml-6}" y="${f1(yS(t)+4)}" text-anchor="end" class="tick">${t}</text>`;}
+    for(let k=1;k<nd;k++)o+=`<line x1="${f1(X(k*24))}" x2="${f1(X(k*24))}" y1="${pt}" y2="${h-pb}" class="dayl"/>`;
+    if(nowOk)o+=`<line x1="${f1(X(cur.nowI))}" x2="${f1(X(cur.nowI))}" y1="${pt}" y2="${h-pb}" class="now"/>`;
+    return o;};
+  const line=(k,yS)=>{let d='',on=false;H.forEach((h,i)=>{const v=h[k];if(v==null){on=false;return;}d+=(on?'L':'M')+f1(XC(i))+' '+f1(yS(v));on=true;});return d;};
+  const svg=(h,body,label)=>`<svg width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" role="img" aria-label="${label}">${body}<line class="xh" x1="0" x2="0" y1="${pt}" y2="${h-pb}" visibility="hidden"/></svg>`;
+  const chart=(title,leg,sv)=>`<div class="ch"><div class="chh"><h4>${title}</h4>${leg||''}</div>${sv}</div>`;
+  const key=(cls,t)=>`<span class="key"><i class="sw ${cls}"></i>${t}</span>`;
+  const thr=(yS,v,t)=>{const y=f1(yS(v));return `<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" class="thr"/><text x="${W-mr-4}" y="${f1(yS(v)-5)}" text-anchor="end" class="thrl">${t}</text>`;};
+  let out='';
+  {let o='';const wide=bw*24>=80;
+    cur.days.forEach((d,k)=>{o+=`<text x="${f1(X(k*24+12))}" y="16" text-anchor="middle" class="dl w${d.wi}">${wide?`${d.md}(${d.w})`:`${d.md.split('/')[1]}${d.w}`}</text>`;if(k)o+=`<line x1="${f1(X(k*24))}" x2="${f1(X(k*24))}" y1="2" y2="24" class="dayl"/>`;});
+    out+=`<svg class="strip" width="${W}" height="24" viewBox="0 0 ${W} 24" aria-hidden="true">${o}</svg>`;}
+  {const v=H.map(h=>h.temp).filter(x=>x!=null);
+    if(v.length){let lo=Math.min(...v),hi=Math.max(...v);if(lo>0&&lo<5)lo=0;if(hi<0&&hi>-5)hi=0;
+      const k=nice(lo-1,hi+1,4),h=150,yS=x=>pt+(h-pt-pb)*(1-(x-k.lo)/(k.hi-k.lo));
+      out+=chart('気温（℃）','',svg(h,frame(h,yS,k.t)+`<path d="${line('temp',yS)}" class="ln tmp"/>`,'時間ごとの気温'));}}
+  {const B=bw<4?3:1,bins=[];
+    for(let i=0;i<n;i+=B){let r=0,sn=0;for(let j=i;j<Math.min(n,i+B);j++){r+=H[j].rain||0;sn+=H[j].snowW||0;}bins.push([i,r,sn]);}
+    const k=nice(0,Math.max(1,...bins.map(b=>b[1]+b[2])),3),h=130,yS=x=>pt+(h-pt-pb)*(1-x/k.hi),bwB=bw*B,cw=Math.min(24,Math.max(1,bwB-(bwB>6?2:1)));
+    let o='';
+    for(const [i,r,sn] of bins){const x0=f1(X(i)+(bwB-cw)/2),y0=yS(0);let top=y0;
+      if(r>=0.05){top=yS(r);o+=`<rect x="${x0}" y="${f1(top)}" width="${f1(cw)}" height="${f1(y0-top)}" class="rain"/>`;}
+      if(sn>=0.05){const t2=yS(r+sn),bot=r>=0.05?top-1:y0;o+=`<rect x="${x0}" y="${f1(t2)}" width="${f1(cw)}" height="${f1(Math.max(.6,bot-t2))}" class="snow"/>`;}}
+    out+=chart(`降水量（mm/${B===3?'3時間':'時間'}）`,key('rain','雨')+key('snow','雪（とけた水の量）'),svg(h,frame(h,yS,k.t)+o,'時間ごとの雨と雪の量'));}
+  {const mt=s.act==='mtn',k1=mt?'ridge':'wind',hasG=!mt&&H.some(h=>h.gust!=null);
+    const v=H.flatMap(h=>[h[k1],hasG?h.gust:null]).filter(x=>x!=null);
+    if(v.length){const k=nice(0,Math.max(A.thr*1.15,...v),3),h=130,yS=x=>pt+(h-pt-pb)*(1-x/k.hi);
+      let o=frame(h,yS,k.t)+thr(yS,A.thr,`注意の目安 ${A.thr}m/s（${A.thrK}）`)+`<path d="${line(k1,yS)}" class="ln wnd"/>`;
+      if(hasG)o+=`<path d="${line('gust',yS)}" class="ln wnd gst"/>`;
+      out+=chart(mt?'稜線の風（m/s）':'風速（m/s）',mt?'<span class="key">上空の風を山の標高に合わせて計算</span>':(hasG?key('wnd','平均')+key('wnd dash','瞬間'):''),svg(h,o,'時間ごとの風速'));}}
+  {const v=H.map(h=>h.wave).filter(x=>x!=null);
+    if(v.length){const k=nice(0,Math.max(1,...v),2),h=100,yS=x=>pt+(h-pt-pb)*(1-x/k.hi);
+      out+=chart('波の高さ（m）','',svg(h,frame(h,yS,k.t)+thr(yS,0.8,'注意の目安 0.8m')+`<path d="${line('wave',yS)}" class="ln wav"/>`,'時間ごとの波の高さ'));}}
+  {let o='';const per=bw*24,hs=per>=130?[6,12,18]:per>=64?[12]:[];
+    cur.days.forEach((d,k)=>hs.forEach(hh=>{o+=`<text x="${f1(X(k*24+hh))}" y="12" text-anchor="middle" class="tick">${hh}時</text>`;}));
+    if(nowOk)o+=`<text x="${f1(X(cur.nowI))}" y="26" text-anchor="middle" class="nowl">今</text>`;
+    out+=`<svg class="strip" width="${W}" height="30" viewBox="0 0 ${W} 30" aria-hidden="true">${o}</svg>`;}
+  box.innerHTML=out+'<div class="tip" id="tip" hidden></div>';
+}
+function showTip(e){
+  if(!cur||!geo)return;const box=$('#mg'),tip=$('#tip');if(!tip)return;
+  const r=box.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,i=Math.floor((px-geo.ml)/geo.bw);
+  if(i<0||i>=geo.n){hideTip();return;}
+  const h=cur.H[i],s=cur.spot,L=dlabel(h.d),x=geo.XC(i).toFixed(1);
+  box.querySelectorAll('.xh').forEach(l=>{l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('visibility','visible');});
+  const rows=[`<b>${L.md}(${L.w}) ${h.hr}時</b>　${hourWx(h)}`];
+  if(h.temp!=null)rows.push(`気温 ${r1(h.temp)}℃`+(h.feel!=null&&h.temp-h.feel>=2?`（体感 ${r0(h.feel)}℃）`:''));
+  const p=(h.rain||0)+(h.snowW||0);
+  rows.push(p<0.05?'降水なし':[h.rain>=0.05?`雨 ${r1(h.rain)}mm`:'',h.snowW>=0.05?`雪 ${r1(h.snowCm)}cm`:''].filter(Boolean).join('・'));
+  if(h.pp!=null)rows.push(`降水確率 ${r0(h.pp)}%`);
+  if(s.act==='mtn'){if(h.ridge!=null)rows.push(`稜線の風 ${r0(h.ridge)}m/s`);}
+  else if(h.wind!=null)rows.push(`風 ${r0(h.wind)}m/s`+(h.gust!=null?`（瞬間 ${r0(h.gust)}m/s）`:''));
+  if((s.act==='mtn'||s.act==='ski')&&h.fl!=null)rows.push(`0℃高度 ${fmtE(Math.round(h.fl/10)*10)}m`);
+  if(h.wave!=null)rows.push(`波 ${r1(h.wave)}m`);
+  tip.innerHTML=rows.map(t=>`<div>${t}</div>`).join('');tip.hidden=false;
+  const tw=tip.offsetWidth,th=tip.offsetHeight,bwid=box.clientWidth,bh=box.clientHeight;
+  let lx=px+14;if(lx+tw>bwid)lx=px-tw-14;if(lx<0)lx=Math.max(0,Math.min(bwid-tw,px-tw/2));
+  let ty=py-th-12;if(ty<0)ty=py+16;ty=Math.max(0,Math.min(ty,bh-th));
+  tip.style.left=lx+'px';tip.style.top=ty+'px';
+}
+function hideTip(){const tip=$('#tip');if(tip)tip.hidden=true;$('#mg').querySelectorAll('.xh').forEach(l=>l.setAttribute('visibility','hidden'));}
+const CMP={
+  pr:{get:d=>d.pr,steps:[0.5,2,5,10,20,40],sp:[3,10],f:v=>v<0.05?'0':r1(v),u:'mm/日'},
+  snow:{get:d=>d.snow,steps:[0.5,2,5,10,20,40],sp:[3,10],f:v=>v<0.5?'0':r0(v),u:'cm/日'},
+  wind:{get:(d,s)=>s.act==='mtn'?d.ridge:d.wind,steps:[3,6,9,12,15,20],sp:[3,6],f:r0,u:'m/s'},
+};
+function renderCmp(){
+  if(!cur||!det)return;const s=cur.spot,c=CMP[cmpM],dates=cur.days.map(d=>d.d);
+  const rows=MODELS.slice(1).map(m=>{const P=prep(det.D.j,s,m.id,det.D.wv),dm=new Map(P.days.map(d=>[d.d,d]));
+    return {m,v:dates.map(d=>{const x=dm.get(d);return x?num(c.get(x,s)):null;})};});
+  const unit=cmpM==='wind'&&s.act==='mtn'?'稜線の風・m/s':c.u;
+  let h=`<thead><tr><th scope="col">${unit}</th>${dates.map(d=>{const L=dlabel(d);return `<th scope="col" class="w${L.wi}">${L.md}(${L.w})</th>`;}).join('')}</tr></thead><tbody>`;
+  for(const r of rows){h+=`<tr><th scope="row">${r.m.label}</th>`+r.v.map(v=>{if(v==null)return '<td>—</td>';
+    const ix=c.steps.filter(t=>v>=t).length-1,st=ix<0?'':` style="background:${RAMP[ix]};color:${ix>=3?'#fff':'#191919'}"`;return `<td${st}>${c.f(v)}</td>`;}).join('')+'</tr>';}
+  h+='<tr class="agree"><th scope="row">予報の一致度</th>'+dates.map((d,k)=>{const vs=rows.map(r=>r.v[k]).filter(v=>v!=null);if(vs.length<2)return '<td>—</td>';
+    const sp=Math.max(...vs)-Math.min(...vs);return `<td>${sp<c.sp[0]?'高い':sp<c.sp[1]?'ふつう':'低い'}</td>`;}).join('')+'</tr>';
+  $('#cmp').innerHTML=h+'</tbody>';
+}
+
+/* ---------- 共有 ---------- */
+const b64e=s=>{const by=new TextEncoder().encode(s);let bin='';by.forEach(b=>{bin+=String.fromCharCode(b);});return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const b64d=s=>{const bin=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));};
+function shareURL(list){return location.href.split('#')[0]+'#add='+b64e(JSON.stringify(list.map(s=>[s.name,s.act,+(+s.lat).toFixed(4),+(+s.lon).toFixed(4),Math.round(s.elev)])));}
+function toast(msg,url){
+  const t=$('#toast');t.innerHTML='';const p=document.createElement('p');p.style.margin='0';p.textContent=msg;t.append(p);
+  if(url){const i=document.createElement('input');i.value=url;i.readOnly=true;i.setAttribute('aria-label','共有リンク');t.append(i);setTimeout(()=>{i.focus();i.select();},60);}
+  const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label','閉じる');x.textContent='×';x.onclick=()=>{t.hidden=true;};t.append(x);
+  t.hidden=false;clearTimeout(toast.tm);toast.tm=setTimeout(()=>{t.hidden=true;},url?20000:4000);
+}
+async function doShare(list,title){
+  if(!list.length){toast('共有するスポットがありません');return;}
+  if(location.protocol==='file:'){toast('このページはまだインターネットに公開されていないため、共有リンクは友だちの端末では開けません。公開してから使ってください。');return;}
+  const url=shareURL(list);
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(url);toast('共有リンクをコピーしました。LINEやメールに貼り付けて送れます。');}
+  catch(e){toast('下のリンクをコピーして送ってください。',url);}
+}
+let pending=[];
+function checkImport(){
+  const m=location.hash.match(/^#add=([A-Za-z0-9_-]+)$/);if(!m)return;
+  try{const raw=JSON.parse(b64d(m[1]));if(Array.isArray(raw))pending=raw.slice(0,50).map(a=>Array.isArray(a)?{name:String(a[0]||'').trim().slice(0,40),act:a[1],lat:+a[2],lon:+a[3],elev:+a[4]}:null).filter(s=>s&&s.name&&ACT[s.act]&&inRange(s));}catch(e){pending=[];}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  if(!pending.length){toast('共有リンクを読み取れませんでした');return;}
+  $('#impN').textContent=pending.length;$('#impL').textContent=pending.map(s=>s.name).join('、');$('#imp').hidden=false;
+}
+
+/* ---------- 追加・編集 ---------- */
+let editId=null,mapObj=null,mk=null;
+function setMk(ll){if(!mapObj)return;if(mk)mk.setLatLng(ll);else mk=L.circleMarker(ll,{radius:8,weight:3,color:'#ffffff',fillColor:'#d0383a',fillOpacity:1}).addTo(mapObj);}
+function initMap(ll){
+  if(!window.L){$('#map').hidden=true;$('#mapHint').hidden=true;return;}
+  if(!mapObj){mapObj=L.map('map',{scrollWheelZoom:false});
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(mapObj);
+    mapObj.on('click',e=>pick(e.latlng.lat,e.latlng.lng,null));}
+  requestAnimationFrame(()=>{mapObj.invalidateSize();if(ll){mapObj.setView(ll,12);setMk(ll);}else{mapObj.setView([36.2,138.2],5);if(mk){mk.remove();mk=null;}}});
+}
+async function elevOf(lat,lon){
+  try{const j=await getJSON(`https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${lon}&lat=${lat}&outtype=JSON`);const v=num(j&&j.elevation);if(v!=null)return v;}catch(e){}
+  try{const j=await getJSON(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);return num(j&&j.elevation&&j.elevation[0]);}catch(e){return null;}
+}
+async function pick(lat,lon,name){
+  const la=lat.toFixed(4),lo=lon.toFixed(4);$('#fLat').value=la;$('#fLon').value=lo;$('#fErr').textContent='';
+  const fn=$('#fName');if(name&&(!fn.value||fn.dataset.auto==='1')){fn.value=name;fn.dataset.auto='1';}
+  if(mapObj){setMk([lat,lon]);if(name)mapObj.setView([lat,lon],12);}
+  const fe=$('#fElev');fe.value='';fe.placeholder='標高を調べています…';
+  const e=await elevOf(la,lo);fe.placeholder='例：1500';
+  if(e!=null&&$('#fLat').value===la&&$('#fLon').value===lo&&!fe.value)fe.value=Math.round(e);
+}
+let muni=null;
+async function loadMuni(){
+  if(muni)return muni;
+  try{const r=await fetch('https://maps.gsi.go.jp/js/muni.js');const t=await r.text();const m=new Map();
+    for(const x of t.matchAll(/MUNI_ARRAY\["(\d+)"\]\s*=\s*'([^']*)'/g)){const p=x[2].split(',');if(p.length>=4)m.set(x[1],p[1]+p[3].replace(/[\s　]+/g,''));}
+    muni=m;}catch(e){muni=new Map();}
+  return muni;
+}
+async function search(){
+  const q=$('#q').value.trim(),ul=$('#qRes');if(!q)return;
+  ul.innerHTML='<li class="muted">検索中…</li>';
+  try{
+    const qv=[...new Set([q,q.replace(/ヶ/g,'ケ'),q.replace(/ケ/g,'ヶ')])];
+    const [mu,...res]=await Promise.all([loadMuni(),...qv.map(v=>getJSON('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(v)).catch(()=>[]))]);
+    const seen=new Set();let list=[];
+    res.flat().forEach((f,i)=>{const c=f&&f.geometry&&f.geometry.coordinates||[],p=f&&f.properties||{},t=String(p.title||''),lon=num(c[0]),lat=num(c[1]);
+      if(!t||lat==null||lon==null)return;const k=t+'|'+lat.toFixed(3)+'|'+lon.toFixed(3);if(seen.has(k))return;seen.add(k);
+      list.push({t,lat,lon,i,area:p.addressCode?(mu.get(String(p.addressCode))||''):''});});
+    const nq=s=>s.replace(/ケ/g,'ヶ'),Q=nq(q);
+    const sc=x=>{const t=nq(x.t);return t===Q?0:t.startsWith(Q)?1:t.endsWith(Q)?2:3;};
+    list=list.sort((a,b)=>sc(a)-sc(b)||a.i-b.i).slice(0,12);
+    ul.innerHTML='';
+    if(!list.length||sc(list[0])===3){const li=document.createElement('li');li.className='muted';
+      li.textContent=list.length?'ぴったりの名前が見つかりません。山は地図上の名前で探すと見つかりやすいです（例：木曽駒ヶ岳 → 駒ヶ岳）。地図をタップして選ぶこともできます。':'見つかりませんでした。別の名前で探すか、地図をタップしてください。';ul.append(li);}
+    for(const x of list){const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='qr';b.textContent=x.t+(x.area?'（'+x.area+'）':'');
+      b.onclick=()=>{ul.innerHTML='';pick(x.lat,x.lon,x.t);};li.append(b);ul.append(li);}
+  }catch(e){ul.innerHTML='<li class="muted">検索できませんでした。通信を確認してください。</li>';}
+}
+function openDlg(id){
+  editId=id||null;const s=id?spots.find(x=>x.id===id):null;
+  $('#dlgT').textContent=s?'スポットを編集':'スポットを追加';
+  const fn=$('#fName');fn.value=s?s.name:'';fn.dataset.auto=s?'0':'1';
+  $('#fAct').value=s?s.act:'mtn';$('#fLat').value=s?s.lat:'';$('#fLon').value=s?s.lon:'';$('#fElev').value=s?Math.round(s.elev):'';
+  $('#q').value='';$('#qRes').innerHTML='';$('#fErr').textContent='';
+  const del=$('#fDel');del.hidden=!s;del.textContent='削除';delete del.dataset.arm;
+  $('#dlg').showModal();initMap(s?[+s.lat,+s.lon]:null);
+}
+function refreshAll(){renderOverview();loadOverview();loadDetail();}
+
+/* ---------- 初期化 ---------- */
+$('#fAct').innerHTML=Object.entries(ACT).map(([k,a])=>`<option value="${k}">${a.label}</option>`).join('');
+$('#modelSel').innerHTML=MODELS.map(m=>`<option value="${m.id}">${m.label}</option>`).join('');
+$('#btnAdd').onclick=()=>openDlg(null);
+$('#btnShareAll').onclick=()=>doShare(spots,'アウトドア天気ボードのスポット');
+$('#btnReload').onclick=()=>{detCache.clear();loadOverview();loadDetail(true);};
+$('#dEdit').onclick=()=>openDlg(sel);
+$('#dShare').onclick=()=>{const s=spots.find(x=>x.id===sel);if(s)doShare([s],s.name+'の天気');};
+$('#modelSel').onchange=e=>{model=e.target.value;renderDetail();};
+document.querySelectorAll('.seg button').forEach(b=>{b.onclick=()=>{cmpM=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderCmp();};});
+$('#ovTable').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;
+  if(id!==sel){sel=id;save();renderOverview();loadDetail();}
+  $('#detail').scrollIntoView({block:'start'});});
+const mg=$('#mg');
+mg.addEventListener('pointermove',showTip);mg.addEventListener('pointerdown',showTip);
+mg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip();});
+document.addEventListener('pointerdown',e=>{if(!mg.contains(e.target))hideTip();});
+const ro=new ResizeObserver(()=>{if(cur)drawMG();});ro.observe(mg);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
+$('#qBtn').onclick=search;
+$('#fName').addEventListener('input',e=>{e.target.dataset.auto='0';});
+['#fLat','#fLon'].forEach(k=>$(k).addEventListener('change',()=>{const la=num(parseFloat($('#fLat').value)),lo=num(parseFloat($('#fLon').value));if(la!=null&&lo!=null&&mapObj){setMk([la,lo]);mapObj.setView([la,lo],12);}}));
+$('#fCancel').onclick=()=>$('#dlg').close();
+$('#fDel').onclick=()=>{const b=$('#fDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='もう一度押すと削除します';return;}
+  spots=spots.filter(x=>x.id!==editId);if(sel===editId)sel=spots[0]?spots[0].id:null;save();$('#dlg').close();refreshAll();toast('削除しました');};
+$('#frm').addEventListener('submit',e=>{e.preventDefault();
+  const name=$('#fName').value.trim(),act=$('#fAct').value,lat=num(parseFloat($('#fLat').value)),lon=num(parseFloat($('#fLon').value)),elev=num(parseFloat($('#fElev').value));
+  let err='';
+  if(!name)err='名前を入れてください。';
+  else if(lat==null||lon==null||lat<-90||lat>90||lon<-180||lon>180)err='場所を検索するか、地図をタップして選んでください。';
+  else if(elev==null||elev<-50||elev>9000)err='標高（m）を入れてください。';
+  if(err){$('#fErr').textContent=err;return;}
+  if(editId){const s=spots.find(x=>x.id===editId);if(s)Object.assign(s,{name,act,lat,lon,elev});}
+  else{const s={id:newId(),name,act,lat,lon,elev};spots.push(s);sel=s.id;}
+  save();$('#dlg').close();refreshAll();toast(editId?'保存しました':'追加しました');
+});
+$('#impAdd').onclick=()=>{let n=0;
+  if(spots.length&&spots.every(s=>/^p\d$/.test(s.id))){spots=[];sel=null;}
+  for(const p of pending){if(spots.some(s=>s.name===p.name&&Math.abs(s.lat-p.lat)<1e-3&&Math.abs(s.lon-p.lon)<1e-3))continue;spots.push({id:newId(),...p});n++;}
+  if(!sel&&spots[0])sel=spots[0].id;
+  pending=[];$('#imp').hidden=true;save();refreshAll();toast(n?`${n}件のスポットを追加しました`:'すでに登録済みのスポットでした');};
+$('#impNo').onclick=()=>{pending=[];$('#imp').hidden=true;};
+
+checkImport();
+renderOverview();
+loadOverview();
+loadDetail();
+})();
+</script>
+</body>
+</html>

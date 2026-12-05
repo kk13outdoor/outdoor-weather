@@ -541,6 +541,7 @@ body.mapfull .fab{display:none}
 .rg.g2 b{background:var(--bad);color:#fff}
 .rn{font-size:11px;line-height:1.4;color:var(--ink2);margin-top:3px}
 .agx{background:var(--bg2);border:1px solid var(--axis);color:var(--ink2)}
+.rcap{font-size:11px;color:var(--ink2);margin-top:4px;line-height:1.4}
 .ddr{margin:8px 0;padding:8px 10px;background:var(--bg2);border-radius:8px}
 .ddr .rh{justify-content:flex-start;gap:8px;font-size:14px;color:var(--ink)}
 .ddr .rgs{flex-direction:row;flex-wrap:wrap;gap:4px 18px;font-size:13px}
@@ -568,8 +569,9 @@ details.runs summary{min-height:36px;line-height:36px;font-size:13px}
 .nc li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .nc li b{font-size:14px}.nc li small{color:var(--ink2);margin-left:auto}
 .ck{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:0 6px;line-height:1.7}
-.ckv{background:#8c2f33}.ckk{background:#b4530f}.ckt{background:#23607a}
-.cam.ckv{background:#8c2f33}.cam.ckk{background:#b4530f}.cam.ckt{background:#23607a}
+.ckr{background:#3f4390}.ckn{background:#2f6b34}.ckv{background:#8c2f33}.ckk{background:#b4530f}.ckt{background:#23607a}
+.cam.ckr{background:#3f4390}.cam.ckn{background:#2f6b34}.cam.ckv{background:#8c2f33}.cam.ckk{background:#b4530f}.cam.ckt{background:#23607a}
+#nearCam h4{margin:14px 0 0;font-size:15px}
 .ncl{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 16px}
 .ncl .cl{display:inline-block;min-height:36px;line-height:36px;font-size:14px;font-weight:700}
 .camkeys{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -727,7 +729,7 @@ h2::before{content:"";flex:none;width:7px;height:1.05em;background:var(--accent)
       <p id="dState" class="state" role="status"></p>
       <p id="dUpd" class="upd"></p>
       <nav id="jump" class="jump" aria-label="この場所の情報へ移動">
-        <button type="button" data-j="hDays">日ごと</button><button type="button" data-j="mg">時間ごと</button><button type="button" data-j="thSec">登山口</button><button type="button" data-j="hCmp">一致度</button><button type="button" data-j="hSkill">当たり具合</button><button type="button" data-j="hPast">過去の天気</button><button type="button" data-j="hCam">カメラ</button>
+        <button type="button" data-j="hDays">日ごと</button><button type="button" data-j="mg">時間ごと</button><button type="button" data-j="thSec">登山口</button><button type="button" data-j="hCmp">一致度</button><button type="button" data-j="hSkill">当たり具合</button><button type="button" data-j="hPast">過去の天気</button><button type="button" data-j="hCam">道路・カメラ</button>
       </nav>
       <div id="snowNow" hidden></div>
 
@@ -769,7 +771,7 @@ h2::before{content:"";flex:none;width:7px;height:1.05em;background:var(--accent)
       </div>
       <div id="pastOut" aria-live="polite"></div>
 
-      <h3 id="hCam">近くのライブカメラ</h3>
+      <h3 id="hCam">道路の状況と近くのライブカメラ</h3>
       <div id="nearCam"></div>
     </div>
   </section>
@@ -820,7 +822,8 @@ h2::before{content:"";flex:none;width:7px;height:1.05em;background:var(--accent)
           <li>地名検索・標高：国土地理院。地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>。</li>
           <li>山頂と登山口の比較：標準の山には代表的な登山口を1か所入れてあります（「編集・削除」で変えられます）。冬は通行止めで入れない登山口もあるので、行く前に確認してください。</li>
           <li>追加画面の「主な場所」の位置と標高は目安です。キャンプ場の営業期間や、漕げる場所かどうかは、各施設・自治体で確認してください。</li>
-          <li>ライブカメラは外部のサイト（<a href="https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php" target="_blank" rel="noopener">気象庁の監視カメラ</a>、スキー場・ロープウェイの公式ページ、<a href="https://weathernews.jp/onebox/livecam/hokkaido/" target="_blank" rel="noopener">ウェザーニュース</a>、Windy、道路の各サイト）を開きます。映像が止まっていることもあるので、撮影時刻を確認してください。マークの位置はおおよそです。</li>
+          <li>ライブカメラは外部のサイト（<a href="https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php" target="_blank" rel="noopener">気象庁の監視カメラ</a>、<a href="https://www.sizenken.biodic.go.jp/" target="_blank" rel="noopener">環境省インターネット自然研究所</a>、スキー場・ロープウェイの公式ページ、<a href="https://weathernews.jp/onebox/livecam/hokkaido/" target="_blank" rel="noopener">ウェザーニュース</a>、STV、Windy、道路の各サイト）を開きます。映像が止まっていることもあるので、撮影時刻を確認してください。マークの位置はおおよそです。</li>
+          <li>道路の画像と通行規制は、国土交通省の<a href="https://www.road-info-prvs.mlit.go.jp/" target="_blank" rel="noopener">道路情報提供システム</a>を、場所を指定して開いています。載っていない道路もあります。出かける前に、通行止めを必ず確認してください。</li>
           <li>予報の当たり具合：Open-Meteoに残っている過去の予報（1・3・5日前のもの）を、その日にいちばん新しく計算した値とくらべています。現地の観測との比較ではありません。</li>
           <li>過去の天気：2022年以降は過去の予報の記録、それより前と「過去10年」は長期再解析データ（Open-Meteo）です。</li>
           <li>スポットはこの端末のブラウザに保存されます。ほかの人に伝わるのは、共有リンクを送ったときだけです。</li>
@@ -1063,7 +1066,20 @@ function fixSel(){if(isTmp(sel))return false;const vs=visible();if(!vs.some(s=>s
 const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* ---------- 通信 ---------- */
-async function getJSON(url){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),25000);try{const r=await fetch(url,{signal:ac.signal});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.reason)||('HTTP '+r.status));return j;}finally{clearTimeout(t);}}
+async function getJSON(url,ms){
+  const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms||25000);
+  try{const r=await fetch(url,{signal:ac.signal});const j=await r.json().catch(()=>null);if(!r.ok){const e=new Error((j&&j.reason)||('HTTP '+r.status));e.retry=r.status>=500;throw e;}return j;}
+  catch(x){
+    /* ブラウザの英語のエラーは、日本語の理由に置きかえる */
+    if(ac.signal.aborted||x.name==='TypeError'){const e=new Error(ac.signal.aborted?'応答がなく、時間切れになりました':'通信できませんでした');e.retry=true;throw e;}
+    throw x;
+  }finally{clearTimeout(t);}
+}
+/* 時間切れ・通信の失敗・相手側の一時的な不調は、1回だけ自動でやり直す。onRetry はやり直す直前に呼ぶ */
+async function getRetry(url,onRetry){
+  try{return await getJSON(url,12000);}
+  catch(e){if(!e.retry)throw e;if(onRetry)onRetry();await new Promise(r=>setTimeout(r,1000));return getJSON(url,25000);}
+}
 const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
 const locP=l=>({latitude:l.map(s=>s.lat).join(','),longitude:l.map(s=>s.lon).join(','),elevation:l.map(s=>Math.round(s.elev)).join(',')});
 async function fetchMarine(list){const ks=list.filter(s=>s.act==='kayak'&&s.water==='sea');const m=new Map();if(!ks.length)return m;
@@ -1386,7 +1402,7 @@ function popupHtml(s,x){
   let h=`<div class="pp"><b>${esc(s.name)}</b><div class="muted">${esc(actLabel(s,x&&x.d))}・${fmtE(s.elev)}m</div>`;
   const R=relData.get(s.id),rel=x&&R&&R.get(x.d);
   if(x)h+=`<div class="ppd">${x.md}(${x.w})　${x.wx.t}　${r0(x.tmax)}/${r0(x.tmin)}℃</div><div class="ppd">${x.j.lv==null?'判定なし':badge(x.j.lv)+' '+LV[x.j.lv]}</div><div class="muted">${esc(x.j.why.map(w=>w.t).join('、')||'目立った注意点なし')}</div>${rel?relHtml(rel,'ppd'):''}`;
-  return h+`<button type="button" class="btn ppb" data-go="${esc(s.id)}"${x?` data-d="${x.d}"`:''}>詳しい予報を見る</button><a class="cl" href="${windyCam(s.lat,s.lon,10)}" target="_blank" rel="noopener">近くのライブカメラ（Windy）</a></div>`;
+  return h+`<button type="button" class="btn ppb" data-go="${esc(s.id)}"${x?` data-d="${x.d}"`:''}>詳しい予報を見る</button><a class="cl" href="${windyCam(s.lat,s.lon,10)}" target="_blank" rel="noopener">近くのライブカメラ（Windy）</a><a class="cl" href="${roadURL(s.lat,s.lon,30)}" target="_blank" rel="noopener">周りの道路の画像（国の道路情報）</a></div>`;
 }
 /* ---------- ライブカメラ（外部の公開ページを開く） ---------- */
 const windyCam=(lat,lon,z)=>`https://www.windy.com/-Webcams/webcams?${(+lat).toFixed(3)},${(+lon).toFixed(3)},${z}`;
@@ -1432,19 +1448,50 @@ const WNCAMS=[
   ['弟子屈町川湯（藻琴山向き）',43.643,144.466,'doutou','7CDDE908C7B1'],['阿寒湖畔スキー場',43.424,144.084,'doutou','7CDDE9085DED'],
   ['鹿追町',43.109,142.988,'doutou','7CDDE90686CA'],['釧路市',43.001,144.380,'doutou','7CDDE90689DC'],
 ];
-const CAMKIND={v:'火山（気象庁）',k:'スキー場・ロープウェイ',t:'町・港・湖（ウェザーニュース）'};
+/* 山・湖・湿原の自然カメラ（環境省インターネット自然研究所）。[名前,緯度,経度,番号] 画像が止まっていた地点は入れていない */
+const NCAMS=[
+  ['大雪山旭岳（姿見駅から）',43.6628,142.8315,108],
+  ['摩周湖（第一展望台）',43.5536,144.5050,107],
+  ['屈斜路湖（美幌峠から）',43.6490,144.2495,118],
+  ['濤沸湖と斜里岳',43.9290,144.4090,113],
+  ['釧路湿原のタンチョウ（鶴居村）',43.2000,144.3250,73],
+  ['サロベツ湿原（幌延）',45.0320,141.7060,78],
+  ['クッチャロ湖（浜頓別）',45.1270,142.3450,88],
+];
+/* 主な峠・海沿いの道。位置は国土地理院の地名検索。[名前,緯度,経度,道路] */
+const PASSES=[
+  ['中山峠',42.8571,141.0978,'国道230号'],['稲穂峠',43.0551,140.6864,'国道5号'],['美笛峠',42.7083,141.1880,'国道276号'],
+  ['日勝峠',42.9713,142.7526,'国道274号'],['狩勝峠',43.1350,142.7651,'国道38号'],['三国峠',43.5772,143.1265,'国道273号'],
+  ['石北峠',43.6545,143.1643,'国道39号'],['北見峠',43.8820,143.0213,'国道333号'],['美幌峠',43.6485,144.2481,'国道243号'],
+  ['釧北峠',43.4627,144.0141,'国道240号'],['知床峠',44.0551,145.1048,'国道334号'],['根北峠',43.7630,144.7963,'国道244号'],
+  ['塩狩峠',43.9669,142.4486,'国道40号'],['霧立峠',44.2005,142.0588,'国道239号'],['雄冬岬（海沿い）',43.7185,141.3280,'国道231号'],
+];
+/* 国の「道路情報提供システム」を、場所を指定して開く。page 30=道路の画像、10=現在の通行規制 */
+const roadURL=(lat,lon,page,z)=>`https://www.road-info-prvs.mlit.go.jp/roadinfo/content.php?mode=${matchMedia('(max-width:640px)').matches?'sp':'pc'}&lang=jp&area=00&page=${page}&table=0&zoom=${z||11}&ido=${(+lat).toFixed(4)}&keido=${(+lon).toFixed(4)}`;
+const STVCAM='https://www.stv.jp/webcam/live/hokkaido.html';
+const CAMKIND={r:'道路・峠（国の道路情報）',v:'火山（気象庁）',n:'山・湖・湿原（環境省）',k:'スキー場・ロープウェイ',t:'町・港・湖（ウェザーニュース）'};
 const ALLCAMS=[
+  ...PASSES.map(p=>({k:'r',n:`${p[0]}　${p[3]}`,lat:p[1],lon:p[2],links:[['道路の画像',roadURL(p[1],p[2],30)],['通行規制',roadURL(p[1],p[2],10)]]})),
+  ...NCAMS.map(c=>({k:'n',n:c[0],lat:c[1],lon:c[2],links:[['画像を開く',`https://www.sizenken.biodic.go.jp/view_new.php?no=${c[3]}`]]})),
   ...VCAMS.map(v=>({k:'v',n:v[0],lat:v[1],lon:v[2],links:v[3].map(c=>[c[0],`${JMACAM}?VC=${c[1]}`])})),
   ...SKICAMS.map(c=>({k:'k',n:c[0],lat:c[1],lon:c[2],links:[['公式ページを開く',c[3]]]})),
   ...WNCAMS.map(c=>({k:'t',n:c[0],lat:c[1],lon:c[2],links:[['画像を開く',`https://weathernews.jp/onebox/livecam/hokkaido/${c[3]}/${c[4]}/`]]})),
 ];
-let camOn=false,camLayer=null;const camShow={v:true,k:true,t:true};
+let camOn=false,camLayer=null;const camShow={r:true,v:true,n:true,k:true,t:true};
 const camLinks=c=>c.links.map(l=>`<a class="cl" href="${l[1]}" target="_blank" rel="noopener">${l[0]}${c.k==='v'?' の画像を開く':''}</a>`).join('');
-function camPopup(c){return `<div class="pp"><b>${c.n}</b><div class="muted">${CAMKIND[c.k]}のカメラ${c.k==='t'?'（位置はおおよそ）':''}</div>${camLinks(c)}</div>`;}
-/* 詳しい予報の下：近いカメラを距離順に */
+function camPopup(c){return `<div class="pp"><b>${c.n}</b><div class="muted">${c.k==='r'?'国の道路情報。開いた地図のカメラのマークを押すと、路面の画像が出ます':`${CAMKIND[c.k]}のカメラ${c.k==='t'?'（位置はおおよそ）':''}`}</div>${camLinks(c)}</div>`;}
+/* 詳しい予報の下：道路の情報 */
+function roadBlock(s){
+  const near=PASSES.map(p=>({p,km:distKm(+s.lat,+s.lon,p[1],p[2])})).filter(o=>o.km<=70).sort((a,b)=>a.km-b.km).slice(0,3);
+  const row=(title,sub,lat,lon,z)=>`<li><span class="ck ckr">道路</span><b>${title}</b><small>${sub}</small><span class="ncl"><a class="cl" href="${roadURL(lat,lon,30,z)}" target="_blank" rel="noopener">道路の画像</a><a class="cl" href="${roadURL(lat,lon,10,z)}" target="_blank" rel="noopener">通行規制・冬の通行止め</a></span></li>`;
+  return `<h4>道路の状況（行き帰りの路面）</h4>
+    <ul class="nc">${row('この場所の周り','地図の中心がこの場所',s.lat,s.lon,11)}${near.map(({p,km})=>row(p[0],`${p[3]}・直線で約${r0(km)}km`,p[1],p[2],11)).join('')}</ul>
+    <p class="note">国の「道路情報提供システム」が開きます。地図のカメラのマークを押すと、画像が出ます。マークがない場所にはカメラがありません。峠は直線距離で近い順で、通る道とは限りません。</p>`;
+}
+/* 詳しい予報の下：道路の情報と、近いカメラを距離順に */
 function renderNearCam(s){
-  const list=ALLCAMS.map(c=>({c,km:distKm(+s.lat,+s.lon,c.lat,c.lon)})).filter(o=>o.km<=50).sort((a,b)=>a.km-b.km).slice(0,6);
-  $('#nearCam').innerHTML=`${list.length?`<ul class="nc">${list.map(({c,km})=>`<li><span class="ck ck${c.k}">${CAMKIND[c.k].replace(/（.*/,'')}</span><b>${c.n}</b><small>約${km<10?r1(km):r0(km)}km</small><span class="ncl">${camLinks(c)}</span></li>`).join('')}</ul>`:'<p class="note">50km以内に、登録しているカメラはありません。下の「周りのカメラを探す」を使ってください。</p>'}
+  const list=ALLCAMS.filter(c=>c.k!=='r').map(c=>({c,km:distKm(+s.lat,+s.lon,c.lat,c.lon)})).filter(o=>o.km<=50).sort((a,b)=>a.km-b.km).slice(0,8);
+  $('#nearCam').innerHTML=`${roadBlock(s)}<h4>現地の様子（50km以内のカメラ）</h4>${list.length?`<ul class="nc">${list.map(({c,km})=>`<li><span class="ck ck${c.k}">${CAMKIND[c.k].replace(/（.*/,'')}</span><b>${c.n}</b><small>約${km<10?r1(km):r0(km)}km</small><span class="ncl">${camLinks(c)}</span></li>`).join('')}</ul>`:'<p class="note">50km以内に、登録しているカメラはありません。下の「周りのカメラを探す」を使ってください。</p>'}
     <div class="ptbtns"><a class="btn" href="${windyCam(s.lat,s.lon,11)}" target="_blank" rel="noopener">周りのカメラを探す（Windy）</a><button type="button" class="btn" data-cammap="1">地図でカメラを見る</button></div>
     <p class="note">外部のサイトが開きます。映像が止まっていることもあるので、撮影時刻を確認してください。</p>`;
 }
@@ -1454,10 +1501,12 @@ function renderCamBox(){
   box.innerHTML=`<p>地図のカメラのマークを押すと開けます（全${ALLCAMS.length}か所）。表示する種類：</p>
     <div class="camkeys">${Object.entries(CAMKIND).map(([k,n])=>`<button type="button" class="akey" data-camk="${k}" aria-pressed="${camShow[k]}"><i class="cdot ck${k}"></i>${n.replace(/（.*/,'')} ${ALLCAMS.filter(x=>x.k===k).length}</button>`).join('')}</div>
     <div class="camlinks">
-      <a class="btn" href="${windyCam(c.lat,c.lng,z)}" target="_blank" rel="noopener">地図の周り（Windy）</a>
-      <a class="btn" href="https://northern-road.ceri.go.jp/navi/touge/index_touge.htm" target="_blank" rel="noopener">峠（北の道ナビ）</a>
-      <a class="btn" href="https://www.road-info-prvs.mlit.go.jp/" target="_blank" rel="noopener">国道の画像（国交省）</a>
+      <a class="btn" href="${roadURL(c.lat,c.lng,30,z)}" target="_blank" rel="noopener">地図の周りの道路画像</a>
+      <a class="btn" href="${roadURL(c.lat,c.lng,10,z)}" target="_blank" rel="noopener">地図の周りの通行規制</a>
       <a class="btn" href="https://www.driveplaza.com/traffic/camera/hokkaido.html" target="_blank" rel="noopener">高速道路（ドラぷら）</a>
+      <a class="btn" href="https://northern-road.ceri.go.jp/navi/touge/index_touge.htm" target="_blank" rel="noopener">峠（北の道ナビ）</a>
+      <a class="btn" href="${windyCam(c.lat,c.lng,z)}" target="_blank" rel="noopener">地図の周り（Windy）</a>
+      <a class="btn" href="${STVCAM}" target="_blank" rel="noopener">道内の街（STV）</a>
       <a class="btn" href="${riverMapURL(c.lat,c.lng)}" target="_blank" rel="noopener">川（防災情報の地図）</a>
     </div>`;
   box.hidden=false;
@@ -1466,7 +1515,7 @@ function drawCams(){
   if(!ovMap)return;
   if(!camLayer)camLayer=L.layerGroup();
   camLayer.clearLayers();
-  for(const c of ALLCAMS){if(!camShow[c.k])continue;L.marker([c.lat,c.lon],{icon:L.divIcon({className:'campin',html:CAMSVG.replace('class="cam"',`class="cam ck${c.k}"`),iconSize:[30,30],iconAnchor:[15,34],popupAnchor:[0,-34]}),title:c.n+' のライブカメラ',zIndexOffset:c.k==='t'?900:1000}).bindPopup(camPopup(c),{maxWidth:260}).addTo(camLayer);}
+  for(const c of ALLCAMS){if(!camShow[c.k])continue;L.marker([c.lat,c.lon],{icon:L.divIcon({className:'campin',html:CAMSVG.replace('class="cam"',`class="cam ck${c.k}"`),iconSize:[30,30],iconAnchor:[15,34],popupAnchor:[0,-34]}),title:c.n+' のライブカメラ',zIndexOffset:c.k==='t'?900:1000}).bindPopup(camPopup(c),{maxWidth:240,autoPanPaddingTopLeft:[54,10]}).addTo(camLayer);}
   if(camOn)camLayer.addTo(ovMap);else camLayer.remove();
   renderCamBox();
 }
@@ -1507,7 +1556,8 @@ function renderOvMap(){
     ovMap.on('popupclose',()=>{setTimeout(()=>{popOpen=false;},50);});
     ovMap.on('click',e=>{if(!popOpen)pickPoint(e.latlng.lat,e.latlng.lng);});
     ovMap.on('moveend',()=>{if(camOn)renderCamBox();});
-    if(!vs.length)ovMap.fitBounds(HOKKAIDO);
+    /* 先に北海道全体を出しておく（表示位置が決まる前にカメラのボタンを押してもエラーにならない） */
+    ovMap.fitBounds(HOKKAIDO);
   }
   ovLayer.clearLayers();
   const d=dates[mapDay];
@@ -1558,7 +1608,7 @@ function renderPt(){
   }else body=pt.err?`<p class="err">この地点の予報を取得できませんでした（${esc(pt.err)}）。もう一度地図を押してください。</p>`:'<p class="note">予報を取得中…</p>';
   box.innerHTML=`<div class="pth"><div><h3>${esc(pt.name)}</h3><p class="note">標高 約${fmtE(pt.elev)}m ・ 北緯 ${pt.lat.toFixed(4)} ・ 東経 ${pt.lon.toFixed(4)}</p></div>
     <label>判定の種類（変えられます）<select id="ptKind">${Object.entries(PTK).map(([k,v])=>`<option value="${k}"${k===pt.kind?' selected':''}>${v[0]}</option>`).join('')}</select></label></div>${body}
-    <div class="ptbtns">${pt.data?'<button type="button" class="btn primary" data-pt="open">詳しい予報（グラフ）を見る</button>':''}<button type="button" class="btn" data-pt="add">一覧に追加</button><a class="btn" href="${windyCam(pt.lat,pt.lon,11)}" target="_blank" rel="noopener">近くのライブカメラ</a><button type="button" class="btn" data-pt="close">閉じる</button></div>`;
+    <div class="ptbtns">${pt.data?'<button type="button" class="btn primary" data-pt="open">詳しい予報（グラフ）を見る</button>':''}<button type="button" class="btn" data-pt="add">一覧に追加</button><a class="btn" href="${windyCam(pt.lat,pt.lon,11)}" target="_blank" rel="noopener">近くのライブカメラ</a><a class="btn" href="${roadURL(pt.lat,pt.lon,30)}" target="_blank" rel="noopener">周りの道路の画像</a><a class="btn" href="${roadURL(pt.lat,pt.lon,10)}" target="_blank" rel="noopener">周りの通行規制</a><button type="button" class="btn" data-pt="close">閉じる</button></div>`;
   box.hidden=false;
 }
 function setView(v){
@@ -1720,7 +1770,7 @@ async function renderSnow(){
   const ml=(MODELS.find(m=>m.id===model)||MODELS[0]).sh||'おまかせ';
   let h=`<h3>いまの積雪と降雪</h3><div class="scroll"><table class="snt"><thead><tr><th scope="col" rowspan="2" class="pl">場所</th><th scope="col" rowspan="2">積雪<small>いま</small></th><th scope="colgroup" colspan="3" class="grp">降雪<small>（その間に降り積もった量）</small></th></tr><tr><th scope="col">6時間</th><th scope="col">12時間</th><th scope="col">24時間</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   h+=rampLegend('降雪の色',SNOW_STEPS,'cm');
-  h+=`<p class="note" style="margin-top:6px">${obs.length?'実測は、ふもとにある観測所の値です。山の上はもっと多いのがふつうです。':'40km以内に積雪を測るアメダスがないため、推定だけを出しています。'}推定は予報モデル（${esc(ml)}）の目安で、山の上では大きくずれることがあります${ms&&ms.lo!=null?`（いまの積雪はモデルによって${cm(ms.lo)}〜${cm(ms.hi)}cmと幅があります）`:''}。</p>`;
+  h+=`<p class="note" style="margin-top:6px">${obs.length?'実測は、ふもとにある観測所の値です。山の上はもっと多いのがふつうです。':'40km以内に積雪を測るアメダスがないため、推定だけを出しています。'}推定は予報モデル（${esc(ml)}）の目安で、山の上では大きくずれることがあります${ms&&ms.lo!=null?`（いまの積雪はモデルによって違い、${cm(ms.lo)}〜${cm(ms.hi)}cmです）`:''}。</p>`;
   box.innerHTML=h;box.hidden=false;
 }
 /* 量の色分け（比較表と同じ青の濃さ）。steps＝色が変わる境目 */
@@ -1959,21 +2009,23 @@ function renderCmp(){
   let h=`<thead><tr><th scope="col" class="u">${unit}</th>${dates.map(d=>{const I=dayInfo(d);return `<th scope="col" class="w${I.wc} ${I.cls}">${dayHead(d,true)}</th>`;}).join('')}</tr></thead><tbody>`;
   for(const r of rows){h+=`<tr><th scope="row">${r.m.sh}<small>${r.m.sub}</small></th>`+r.v.map(v=>v==null?'<td class="na">欠測</td>':`<td${tint(v,c.steps)}>${c.f(v)}</td>`).join('')+'</tr>';}
   const rg=dates.map((d,k)=>rangeOf(rows.map(r=>r.v[k]),rows.length));
-  h+='<tr class="range"><th scope="row">予報の幅</th>'+rg.map(r=>`<td>${rng(r,c.r,'')}${r.n&&!r.full?`<small>${r.n}モデル</small>`:''}</td>`).join('')+'</tr>';
+  h+='<tr class="range"><th scope="row">最小〜<br>最大</th>'+rg.map(r=>`<td>${rng(r,c.r,'')}${r.n&&!r.full?`<small>${r.n}モデル</small>`:''}</td>`).join('')+'</tr>';
   /* 一致度：4つのモデルがそろった日だけ。差（最大−最小）で 高い＝緑、ふつう＝黄、低い＝赤 */
   h+='<tr class="agree"><th scope="row">モデル間<br>の一致度</th>'+rg.map(r=>{if(!r.full)return '<td class="na">—</td>';const a=gradeOf(r.hi-r.lo,c.sp);return `<td><span class="ag ag${a}">${AGL[a]}</span></td>`;}).join('')+'</tr>';
   $('#cmp').innerHTML=h+'</tbody>';
   const nm={pr:'降水量の色',snow:'降雪量の色',wind:'風の色'}[cmpM];
   $('#cmpLeg').innerHTML=rampLegend(nm,c.steps,cmpM==='wind'?'m/s':cmpM==='snow'?'cm':'mm',cmpM==='wind'?'強い':'多い')
     +`<div class="rleg agl"><span class="rl">一致度（最大と最小の差）：</span><span class="li"><span class="ag ag0">高い</span>${c.sp[0]}未満</span><span class="li"><span class="ag ag1">ふつう</span>${c.sp[0]}以上</span><span class="li"><span class="ag ag2">低い</span>${c.sp[1]}以上</span></div>`
+    +'<p class="note" style="margin-top:6px">「最小〜最大」は、4つの予報のうち、いちばん小さい数字といちばん大きい数字です。たとえば「2〜8」は、少なく見る予報が2、多く見る予報が8という意味です。この2つが離れているほど、一致度が下がります。</p>'
     +(cmpM==='wind'?`<p class="note">風は、判定に使う時間帯（${wh[0]}時〜${wh[1]>23?'翌朝'+(wh[1]-24):wh[1]}時）の最大です。</p>`:'');
 }
-/* 一致度の表示：言葉と、予報の幅（数字）。差が大きい項目は強調する */
+/* 一致度の表示：言葉と、予報の最小〜最大（数字）。差が大きい項目は強調する */
 function relHtml(x,cls){
+  const cap=`<div class="rcap">${x.miss.length?'そろっている予報':'4つの予報'}の最小〜最大</div>`;
   const head=x.lv==null?'<span class="ag agx">出せません</span>':`<span class="ag ag${x.lv}">${AGL[x.lv]}</span>`;
   const rs=relRanges(x).map(r=>`<span class="rg${r.g?' g'+r.g:''}">${r.t}${r.g===2?'<b>差が大きい</b>':r.g===1?'<b>少し差</b>':''}</span>`);
-  if(cls==='ppd')return `<div class="ppd">モデル間の一致度 ${head}<div class="rgs">${rs.slice(0,2).join('')}</div>${x.lv==null?`<div class="muted">${x.why}</div>`:''}</div>`;
-  return `<div class="${cls}"><div class="rh">モデル間の一致度${head}</div><div class="rgs">${(cls==='relr'?rs.slice(0,2):rs).join('')}</div>${x.lv==null?`<div class="rn">${x.why}</div>`:x.far?'<div class="rn">5日以上先は、そろっていても外れやすくなります</div>':''}</div>`;
+  if(cls==='ppd')return `<div class="ppd">モデル間の一致度 ${head}${cap}<div class="rgs">${rs.slice(0,2).join('')}</div>${x.lv==null?`<div class="muted">${x.why}</div>`:''}</div>`;
+  return `<div class="${cls}"><div class="rh">モデル間の一致度${head}</div>${cap}<div class="rgs">${(cls==='relr'?rs.slice(0,2):rs).join('')}</div>${x.lv==null?`<div class="rn">${x.why}</div>`:x.far?'<div class="rn">5日以上先は、そろっていても外れやすくなります</div>':''}</div>`;
 }
 
 /* ---------- 予報の当たり具合（過去60日の答え合わせ） ---------- */
@@ -2028,7 +2080,7 @@ async function loadSkill(s){
     let res=skillCache.get(key);
     if(!res){
       const vars=['temperature_2m','precipitation','wind_speed_10m'].flatMap(v=>[v,...LEADS.map(L=>`${v}_previous_day${L}`)]);
-      const j=arr(await getJSON(PREV+'?'+qs({...locP([s]),hourly:vars.join(','),models:MODELS.slice(1).map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:60,forecast_days:0})))[0];
+      const j=arr(await getRetry(PREV+'?'+qs({...locP([s]),hourly:vars.join(','),models:MODELS.slice(1).map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:60,forecast_days:0}),()=>{if(my===skillSeq)box.innerHTML='<p class="note">時間がかかっているため、もう一度取りに行っています…</p>';}))[0];
       res=calcSkill(j);skillCache.set(key,res);
     }
     if(my!==skillSeq)return;skill={key,res};renderSkill();renderDayDet();
@@ -2071,7 +2123,7 @@ async function showPastDay(){
   const modern=d>='2022-01-08',from=addDays(d,-8);
   const vars=modern?['temperature_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m','wind_gusts_10m',...(s.act==='mtn'?PLV:[])]:['temperature_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m','wind_gusts_10m'];
   try{
-    const [j0,wm]=await Promise.all([getJSON((modern?HIST:ARCH)+'?'+qs({...locP([s]),hourly:vars.join(','),daily:'sunrise,sunset',start_date:from,end_date:d,timezone:'auto',wind_speed_unit:'ms'})),
+    const [j0,wm]=await Promise.all([getRetry((modern?HIST:ARCH)+'?'+qs({...locP([s]),hourly:vars.join(','),daily:'sunrise,sunset',start_date:from,end_date:d,timezone:'auto',wind_speed_unit:'ms'}),()=>{if(my===pastSeq)box.innerHTML='<p class="note">時間がかかっているため、もう一度取りに行っています…</p>';}),
       s.act==='kayak'&&s.water==='sea'&&d>=addDays(todayStr(),-60)?getJSON(MR+'?'+qs({latitude:s.lat,longitude:s.lon,hourly:'wave_height',timezone:'auto',start_date:from,end_date:d})).catch(()=>null):null]);
     if(my!==pastSeq)return;
     const j=arr(j0)[0],all=hoursOf(j.hourly||{},null,s,wm?arr(wm)[0].hourly:null),i=all.findIndex(h=>h.d===d);
@@ -2089,7 +2141,7 @@ async function showPastDay(){
       <div class="scroll"><table class="tht"><thead><tr><th scope="col">日付</th><th scope="col">天気</th>${judged?'<th scope="col">判定</th>':''}<th scope="col">気温℃</th><th scope="col">${wn}<br>m/s</th><th scope="col">雨mm</th><th scope="col">雪cm</th></tr></thead><tbody>${wk}</tbody></table></div>
       <details class="runs"><summary>この日の1時間ごとを見る</summary><div class="scroll"><table class="tht"><thead><tr><th scope="col">時刻</th><th scope="col">天気</th><th scope="col">気温℃</th><th scope="col">${wn}<br>m/s</th><th scope="col">雨mm</th><th scope="col">雪cm</th></tr></thead><tbody>${hr}</tbody></table></div></details>
       <p class="note">${modern?'予報モデルが当時のデータから計算した値（過去の予報の記録）':'世界の長期再解析データ（当時の観測をもとに、後から計算した値）'}です。現地の観測値ではなく、山の上ではずれが大きくなります。${s.act==='kayak'&&s.water==='sea'&&!wm?'波は直近2か月の分だけ出せます。':''}正式な観測は<a href="https://www.data.jma.go.jp/stats/etrn/index.php" target="_blank" rel="noopener">気象庁の過去の気象データ</a>で確認できます。</p></div>`;
-  }catch(e){if(my===pastSeq)box.innerHTML=`<p class="err">過去の天気を取得できませんでした（${esc(e.message)}）。</p>`;}
+  }catch(e){if(my===pastSeq)box.innerHTML=`<p class="err">過去の天気を取得できませんでした（${esc(e.message)}）。少し待ってから、もう一度「この日の天気」を押してください。</p>`;}
 }
 const quant=(a,q)=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),p=(s.length-1)*q,i=Math.floor(p);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(p-i);};
 async function showClim(){
@@ -2099,7 +2151,7 @@ async function showClim(){
   let y=+todayStr().slice(0,4);while(addDays(`${y}-${md}`,3)>limit)y--;
   const years=Array.from({length:10},(_,k)=>y-k);
   try{
-    const res=await Promise.all(years.map(async yy=>{const c=`${yy}-${md}`;const j=arr(await getJSON(ARCH+'?'+qs({...locP([s]),daily:'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max',start_date:addDays(c,-3),end_date:addDays(c,3),timezone:'auto',wind_speed_unit:'ms'})))[0];return {yy,d:j.daily};}));
+    const res=await Promise.all(years.map(async yy=>{const c=`${yy}-${md}`;const j=arr(await getRetry(ARCH+'?'+qs({...locP([s]),daily:'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max',start_date:addDays(c,-3),end_date:addDays(c,3),timezone:'auto',wind_speed_unit:'ms'}),()=>{if(my===pastSeq)box.innerHTML='<p class="note">時間がかかっているため、もう一度取りに行っています…</p>';}))[0];return {yy,d:j.daily};}));
     if(my!==pastSeq)return;
     const col=(r,k)=>(r.d[k]||[]).filter(v=>v!=null),all=k=>res.flatMap(r=>col(r,k));
     const hi=all('temperature_2m_max'),lo=all('temperature_2m_min'),pr=all('precipitation_sum'),sn=all('snowfall_sum'),wd=all('wind_speed_10m_max');
@@ -2107,7 +2159,7 @@ async function showClim(){
     const share=(a,t)=>a.length?a.filter(v=>v>=t).length/a.length:null;
     const L=dlabel(`${y}-${md}`),label=`${L.md}の前後3日`;
     const stat=(t,main,sub)=>`<div class="sbx"><div class="sl">${t}</div><div class="sv">${main}</div><div class="ss">${sub}</div></div>`;
-    const temp=a=>`${r0(quant(a,.5))}<small>℃</small>`,span=a=>`たいてい ${r0(quant(a,.1))}〜${r0(quant(a,.9))}℃（記録の幅 ${r0(Math.min(...a))}〜${r0(Math.max(...a))}℃）`;
+    const temp=a=>`${r0(quant(a,.5))}<small>℃</small>`,span=a=>`たいてい ${r0(quant(a,.1))}〜${r0(quant(a,.9))}℃（いちばん低い日は${r0(Math.min(...a))}℃、高い日は${r0(Math.max(...a))}℃）`;
     const days=p=>p==null?'—':`10日に約${Math.round(p*10)}日`;
     /* いまの予報がこの時期なら、過去の中央値とくらべる */
     let now='';

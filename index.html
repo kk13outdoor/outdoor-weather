@@ -16,7 +16,7 @@
   --bg:#ffffff;--bg2:#f1f3ee;--ink:#18241f;--ink2:#546159;--line:#dde2d8;--axis:#b2bbae;
   --hdr:#17302b;--pri:#1d6b57;--pritx:#ffffff;--accent:#d65a12;--sel:#e4f1ea;
   --rain:#257de0;--snow:#00b894;--temp:#f47230;--wind:#6a4ce2;--wave:#00b894;
-  --raintx:#1b64be;--snowtx:#00765d;
+  --raintx:#1b64be;--snowtx:#00765d;--depth:#7d8ee6;--depthtx:#4353b0;
   --night:rgba(34,48,59,.07);--good:#127a24;--warn:#fbb315;--bad:#d0383a;--sat:#1f6fd6;--sun:#c92f31;
   color-scheme:light;
 }
@@ -24,7 +24,7 @@
   --bg:#121715;--bg2:#1a211e;--ink:#e8eee9;--ink2:#9daba3;--line:#2a342f;--axis:#49564f;
   --hdr:#0c1513;--pri:#58c3a2;--pritx:#07201a;--accent:#e9782f;--sel:#173029;
   --rain:#338ced;--snow:#00a888;--temp:#e76624;--wind:#9887ef;--wave:#00a888;
-  --raintx:#7ab4f5;--snowtx:#45d0ae;
+  --raintx:#7ab4f5;--snowtx:#45d0ae;--depth:#8c9cf0;--depthtx:#b4c0fa;
   --night:rgba(255,255,255,.05);--sat:#6aabf1;--sun:#f07172;
   color-scheme:dark;}}
 *{box-sizing:border-box;min-width:0}
@@ -286,6 +286,12 @@ body.mapfull .fab{display:none}
 .snownow span{background:var(--bg2);border-radius:8px;padding:2px 10px;white-space:nowrap}
 .snownow b{font-size:16px;color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums}
 .snowl{font-size:12px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.sdbg{fill:var(--depth);opacity:.16}
+.sdv{font-size:12px;font-weight:700;fill:var(--depthtx);font-variant-numeric:tabular-nums}
+.dpa{fill:var(--depth);opacity:.3}
+.dpl{fill:none;stroke:var(--depth);stroke-width:1.5;stroke-linejoin:round}
+.dtick{font-size:11px;font-weight:700;fill:var(--depthtx);font-variant-numeric:tabular-nums}
+.sw.depth{background:var(--depth);opacity:.6}
 /* 地図で選んだ地点 */
 .ptbox{margin-top:10px;background:var(--bg2);border:3px solid var(--pri);border-radius:12px;padding:12px}
 .pth{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between}
@@ -547,8 +553,6 @@ body.mapfull .fab{display:none}
 .ddr .rgs{flex-direction:row;flex-wrap:wrap;gap:4px 18px;font-size:13px}
 .skl{margin:6px 0;font-size:13px}
 .cmp td.na{color:var(--ink2);font-size:12px}
-.cmp tr.range td{font-size:13px;font-weight:700}
-.cmp tr.range small{display:block;font-size:10px;font-weight:400;color:var(--ink2)}
 /* ---------- 当たり具合・過去の天気 ---------- */
 details.runs{margin-top:8px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 details.runs summary{min-height:36px;line-height:36px;font-size:13px}
@@ -622,7 +626,6 @@ h2::before{content:"";flex:none;width:7px;height:1.05em;background:var(--accent)
   .pbox .sv{font-size:22px}
   .cmp thead th .dtag{font-size:9px;padding:0 2px;margin-right:auto}
   .cmp thead th b{font-size:11px}
-  .cmp tr.range td{font-size:11px;letter-spacing:-.04em}
   .camkeys .akey{min-height:38px;font-size:12px}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -1096,8 +1099,11 @@ function hoursOf(h,m,s,wv){
   const T=g('temperature_2m'),P=g('precipitation'),W=g('wind_speed_10m'),WD=g('wind_direction_10m'),G=g('wind_gusts_10m'),C=g('weather_code'),PP=g('precipitation_probability'),FL=g('freezing_level_height');
   const L=s.act==='mtn'?PL.map(p=>[g(`geopotential_height_${p}hPa`),g(`wind_speed_${p}hPa`),g(`wind_direction_${p}hPa`)]):[];
   const wm=wv&&wv.time?new Map(wv.time.map((t,i)=>[t,num(wv.wave_height[i])])):null;
+  /* 積雪深（m→cm）。選んだモデルに無いときは「おまかせ」の値を使い、sdAlt で区別する */
+  let SD=g('snow_depth'),sdAlt=false;
+  if(m&&m!=='best_match'&&!SD.some(v=>v!=null)){SD=h.snow_depth_best_match||[];sdAlt=true;}
   return (h.time||[]).map((ts,i)=>{
-    const temp=num(T[i]),pr=num(P[i]),wind=num(W[i]),wdir=num(WD[i]);
+    const temp=num(T[i]),pr=num(P[i]),wind=num(W[i]),wdir=num(WD[i]),sd=num(SD[i]);
     const sf=temp==null?0:temp<=0?1:temp>=2?0:(2-temp)/2;
     let ridge=null,rdir=null;
     if(L.length){const pts=L.map(([z,w,dd])=>[num(z[i]),num(w[i]),num(dd[i])]).filter(q=>q[0]!=null&&q[1]!=null).sort((a,b)=>a[0]-b[0]);ridge=interp(pts,s.elev,wind);
@@ -1105,7 +1111,7 @@ function hoursOf(h,m,s,wv){
       if(pts.length&&s.elev>=pts[0][0]){let b=pts[0];for(const q of pts)if(Math.abs(q[0]-s.elev)<Math.abs(b[0]-s.elev))b=q;rdir=b[2];}else rdir=wdir;}
     return {ts,d:ts.slice(0,10),hr:+ts.slice(11,13),temp,pr,rain:pr==null?null:pr*(1-sf),snowW:pr==null?null:pr*sf,snowCm:pr==null?null:pr*sf*0.7,
       wind,wdir,gust:num(G[i]),ridge,rdir,code:num(C[i]),pp:num(PP[i]),fl:num(FL[i]),feel:temp==null?null:chill(temp,s.act==='mtn'?ridge:wind),
-      wave:wm?(wm.get(ts)??null):null};
+      depth:sd==null?null:sd*100,depthAlt:sdAlt,wave:wm?(wm.get(ts)??null):null};
   });
 }
 /* s：スポット、w：判定する時間帯、x：{winter 雪山の季節か, newSnow 新雪cm, rain48 前2日の雨mm} */
@@ -1913,7 +1919,9 @@ function nice(lo,hi,cnt){if(hi-lo<1e-9)hi=lo+1;const raw=(hi-lo)/cnt,p=10**Math.
 function drawMG(){
   const box=$('#mg');if(!cur||!cur.H.length){box.innerHTML='';geo=null;return;}
   const H=cur.H,n=H.length,s=cur.spot,TH=thrOf(s),nd=cur.days.length;
-  const W=Math.max(280,box.clientWidth),ml=40,mr=10,iw=W-ml-mr,bw=iw/n,pt=8,pb=6;
+  /* 積雪があるときは、右側に積雪の深さの目盛りを置くので、全部のグラフの右余白を広げる（時間の位置をそろえるため） */
+  const dMax=Math.max(0,...H.map(h=>h.depth||0)),showD=dMax>=0.5;
+  const W=Math.max(280,box.clientWidth),ml=40,mr=showD?34:10,iw=W-ml-mr,bw=iw/n,pt=8,pb=6;
   const X=i=>ml+i*bw,XC=i=>ml+(i+.5)*bw,f1=v=>(+v).toFixed(1);
   geo={ml,bw,n,XC};
   const nights=[];cur.days.forEach((d,k)=>{const z=cur.sun[d.d]||[6,17];nights.push([k*24,k*24+z[0]],[k*24+z[1],k*24+24]);});
@@ -1941,20 +1949,36 @@ function drawMG(){
     const B=bw<4?3:1,bins=[],per=B===3?'3時間':'時間';
     for(let i=0;i<n;i+=B){let r=0,sn=0;for(let j=i;j<Math.min(n,i+B);j++){r+=H[j].rain||0;sn+=H[j].snowCm||0;}bins.push([i,r,sn]);}
     const bwB=bw*B,cw=Math.min(24,Math.max(1,bwB-(bwB>6?2:1)));
-    const bars=(idx,cls,min)=>{const k=nice(0,Math.max(min,...bins.map(b=>b[idx])),3),h=110,yS=x=>pt+(h-pt-pb)*(1-x/k.hi);let o='';
+    /* 積雪の深さ：薄い色の面を棒の後ろに重ねる。目盛りは右側で、左の目盛り線と同じ高さに数字を置く */
+    const depthArea=(h,yS,k)=>{const m=k.t.length-1,step=[1,2,5,10,15,20,25,30,40,50,60,75,100,150,200,300].find(q=>q*m>=dMax*1.2)||Math.ceil(dMax*1.2/m),hi=step*m,yD=v=>pt+(h-pt-pb)*(1-v/hi),y0=f1(yD(0));
+      let area='',top='',seg=[];
+      const flush=()=>{if(seg.length){const p=seg.map(i=>f1(XC(i))+' '+f1(yD(H[i].depth))).join('L');area+=`M${f1(XC(seg[0]))} ${y0}L${p}L${f1(XC(seg[seg.length-1]))} ${y0}Z`;top+='M'+p;seg=[];}};
+      H.forEach((q,i)=>{if(q.depth==null)flush();else seg.push(i);});flush();
+      let ax=`<text x="${W-2}" y="${h}" text-anchor="end" class="dtick">cm</text>`;
+      k.t.forEach(t=>{ax+=`<text x="${W-mr+5}" y="${f1(yS(t)+4)}" class="dtick">${Math.round(t/k.hi*hi)}</text>`;});
+      return {under:`<path d="${area}" class="dpa"/><path d="${top}" class="dpl"/>`,axis:ax};};
+    const bars=(idx,cls,min)=>{const k=nice(0,Math.max(min,...bins.map(b=>b[idx])),3),d=cls==='snow'&&showD,h=d?140:110,yS=x=>pt+(h-pt-pb)*(1-x/k.hi);let o='';
       for(const b of bins){const v=b[idx];if(v<0.05)continue;const top=yS(v),y0=yS(0);o+=`<rect x="${f1(X(b[0])+(bwB-cw)/2)}" y="${f1(top)}" width="${f1(cw)}" height="${f1(Math.max(.6,y0-top))}" class="${cls}"/>`;}
-      return svg(h,frame(h,yS,k.t)+o,cls==='rain'?'時間ごとの雨の量':'時間ごとの雪の量');};
+      const D=d?depthArea(h,yS,k):{under:'',axis:''};
+      return svg(h,frame(h,yS,k.t)+D.under+o+D.axis,cls==='rain'?'時間ごとの雨の量':d?'時間ごとの雪の量と積雪の深さ':'時間ごとの雪の量');};
     out+=chart(`雨（mm/${per}）`,'',bars(1,'rain',1));
     /* いまの降雪：この1時間・今日0時から・直近24時間（予報モデル）と、近くのアメダスの実測 */
     const iNow=nowOk?Math.floor(cur.nowI):null,cmv=v=>v==null?'—':v<0.05?'0':v<10?r1(v):r0(v);
     const nowCm=iNow!=null&&H[iNow]?H[iNow].snowCm:null,today=iNow!=null?sumN(H.slice(0,iNow+1),'snowCm'):null;
     const sm=det?snowSums(det.D.j,s,model):null,p24=sm?sm.p[2]:null;
     const ob=snowObs&&snowObs.id===s.id?snowObs.o:null;
-    if(bins.some(b=>b[2]>=0.05)||p24>=0.05||(ob&&ob.s24>0)||isWinter()){
+    /* 積雪の深さを数字でも読めるように、時刻をそろえた行を下に置く */
+    const hasD=H.some(h=>h.depth!=null);
+    const depthRow=()=>{if(!hasD)return '';const need=String(Math.round(Math.max(...H.map(h=>h.depth||0)))).length*7+6,st=[3,6,12,24].find(q=>bw*q>=Math.max(need,bw*24>=80?30:need))||24,off=st===24?12:0;let o='';
+      for(let i=off||st;i<n;i+=st){const v=H[i].depth;o+=`<text x="${f1(XC(i))}" y="17" text-anchor="middle" class="sdv">${v==null?'—':r0(v)}</text>`;}
+      return `<svg class="strip sdrow" width="${W}" height="26" viewBox="0 0 ${W} 26" role="img" aria-label="時間ごとの積雪深（cm）"><rect x="${ml}" y="2" width="${f1(iw)}" height="22" rx="4" class="sdbg"/><text x="${ml-4}" y="17" text-anchor="end" class="tick">積雪</text>${o}<line class="xh" x1="0" x2="0" y1="2" y2="24" visibility="hidden"/></svg>`;};
+    if(bins.some(b=>b[2]>=0.05)||p24>=0.05||(ob&&ob.s24>0)||H.some(h=>h.depth>=0.5)||isWinter()){
       let info=`<div class="snownow"><span>いまの降雪<b>${cmv(nowCm)}</b>cm/時</span><span>今日0時から<b>${cmv(today)}</b>cm</span><span>直近24時間<b>${cmv(p24)}</b>cm</span>${ob&&ob.s24!=null?`<span>実測 ${esc(ob.n)}（直近24時間）<b>${ob.s24}</b>cm</span>`:''}</div>`;
       let sv=bars(2,'snow',2);
       if(nowOk){const x=X(cur.nowI),left=x>W-90;sv=sv.replace('<line class="xh"',`<text x="${f1(x+(left?-5:5))}" y="${pt+12}" text-anchor="${left?'end':'start'}" class="snowl">いま ${cmv(nowCm)}cm/時</text><line class="xh"`);}
-      out+=chart(`雪（cm/${per}）`,'<span class="key">積もる雪の深さの目安（「実測」以外は予報の推定）</span>',info+sv);}}
+      const alt=hasD&&H[0].depthAlt?'（このモデルに値がないため「おまかせ」の値）':'';
+      const leg=key('snow','降る雪の量（左の目盛り）')+(showD?key('depth',`積もっている深さ（右の目盛り）${alt}`):'')+'<span class="key">「実測」以外は予報の推定</span>';
+      out+=chart(`雪（cm/${per}）`,leg,info+sv+depthRow());}}
   {const mt=s.act==='mtn',k1=mt?'ridge':'wind',k2=mt?'wind':'gust',has2=H.some(h=>h[k2]!=null);
     const v=H.flatMap(h=>[h[k1],has2?h[k2]:null]).filter(x=>x!=null);
     if(v.length){const k=nice(0,Math.max(TH.v*1.15,...v),3),h=130,yS=x=>pt+(h-pt-pb)*(1-x/k.hi);
@@ -1985,6 +2009,7 @@ function showTip(e){
   if(h.temp!=null)rows.push(`気温 ${r1(h.temp)}℃`+(h.feel!=null&&h.temp-h.feel>=2?`（体感 ${r0(h.feel)}℃）`:''));
   const p=(h.rain||0)+(h.snowW||0);
   rows.push(p<0.05?'降水なし':[h.rain>=0.05?`雨 ${r1(h.rain)}mm`:'',h.snowW>=0.05?`雪 ${r1(h.snowCm)}cm`:''].filter(Boolean).join('・'));
+  if(h.depth!=null&&(h.depth>=0.5||isWinter(h.d)))rows.push(`積雪の深さ 約${r0(h.depth)}cm（推定）`);
   if(h.pp!=null)rows.push(`降水確率 ${r0(h.pp)}%`);
   if(s.act==='mtn'){if(h.ridge!=null)rows.push(`稜線の風 ${dir16(h.rdir)} ${r0(h.ridge)}m/s`);if(h.wind!=null)rows.push(`地上の風 ${dir16(h.wdir)} ${r0(h.wind)}m/s`);}
   else if(h.wind!=null)rows.push(`風 ${dir16(h.wdir)} ${r0(h.wind)}m/s`+(h.gust!=null?`（瞬間 ${r0(h.gust)}m/s）`:''));
@@ -2009,14 +2034,13 @@ function renderCmp(){
   let h=`<thead><tr><th scope="col" class="u">${unit}</th>${dates.map(d=>{const I=dayInfo(d);return `<th scope="col" class="w${I.wc} ${I.cls}">${dayHead(d,true)}</th>`;}).join('')}</tr></thead><tbody>`;
   for(const r of rows){h+=`<tr><th scope="row">${r.m.sh}<small>${r.m.sub}</small></th>`+r.v.map(v=>v==null?'<td class="na">欠測</td>':`<td${tint(v,c.steps)}>${c.f(v)}</td>`).join('')+'</tr>';}
   const rg=dates.map((d,k)=>rangeOf(rows.map(r=>r.v[k]),rows.length));
-  h+='<tr class="range"><th scope="row">最小〜<br>最大</th>'+rg.map(r=>`<td>${rng(r,c.r,'')}${r.n&&!r.full?`<small>${r.n}モデル</small>`:''}</td>`).join('')+'</tr>';
   /* 一致度：4つのモデルがそろった日だけ。差（最大−最小）で 高い＝緑、ふつう＝黄、低い＝赤 */
   h+='<tr class="agree"><th scope="row">モデル間<br>の一致度</th>'+rg.map(r=>{if(!r.full)return '<td class="na">—</td>';const a=gradeOf(r.hi-r.lo,c.sp);return `<td><span class="ag ag${a}">${AGL[a]}</span></td>`;}).join('')+'</tr>';
   $('#cmp').innerHTML=h+'</tbody>';
   const nm={pr:'降水量の色',snow:'降雪量の色',wind:'風の色'}[cmpM];
   $('#cmpLeg').innerHTML=rampLegend(nm,c.steps,cmpM==='wind'?'m/s':cmpM==='snow'?'cm':'mm',cmpM==='wind'?'強い':'多い')
     +`<div class="rleg agl"><span class="rl">一致度（最大と最小の差）：</span><span class="li"><span class="ag ag0">高い</span>${c.sp[0]}未満</span><span class="li"><span class="ag ag1">ふつう</span>${c.sp[0]}以上</span><span class="li"><span class="ag ag2">低い</span>${c.sp[1]}以上</span></div>`
-    +'<p class="note" style="margin-top:6px">「最小〜最大」は、4つの予報のうち、いちばん小さい数字といちばん大きい数字です。たとえば「2〜8」は、少なく見る予報が2、多く見る予報が8という意味です。この2つが離れているほど、一致度が下がります。</p>'
+    +'<p class="note" style="margin-top:6px">4つの予報の数字が離れているほど、一致度が下がります。欠測がある日は、一致度を出しません。</p>'
     +(cmpM==='wind'?`<p class="note">風は、判定に使う時間帯（${wh[0]}時〜${wh[1]>23?'翌朝'+(wh[1]-24):wh[1]}時）の最大です。</p>`:'');
 }
 /* 一致度の表示：言葉と、予報の最小〜最大（数字）。差が大きい項目は強調する */

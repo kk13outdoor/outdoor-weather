@@ -1,0 +1,104 @@
+/* シェル: ☰メニューと、ページの切り替え。
+   ページを増やすときは PAGES に1行足す。
+   - 作ってあるページ: js に書いたファイルを、初めて開いたときに読み込む
+     （そのファイルは window.NaturePages['ページid']={mount(el){…}} を登録する）
+   - needs: そのページが先に必要とするページ（例：SPOTS は WEATHER の判定を使う）
+   - 準備中のページ: soon:true にして plan に予定を書く */
+(()=>{'use strict';
+const $=s=>document.querySelector(s);
+const V=window.NV?'?v='+window.NV:'';
+const PAGES=[
+  {id:'weather',name:'Nature WEATHER',desc:'山・海・川の7日間予報を比べる'},
+  {id:'mtdata',name:'Nature Mt.DATA',desc:'北海道の山のデータベース。傾向から山を選べる',js:'js/mtdata.js'},
+  {id:'spots',name:'Nature SPOTS',desc:'出発地からの移動時間と天気で、行き先の候補を探す',js:'js/spots.js',needs:'weather'},
+];
+const byId=id=>PAGES.find(p=>p.id===id)||PAGES[0];
+const url=id=>location.pathname+(id==='weather'?'':'?p='+id);
+const cur=()=>byId(new URLSearchParams(location.search).get('p')).id;
+const secs={},ready={};
+
+function section(id){
+  if(secs[id])return secs[id];
+  if(id==='weather')return secs[id]=$('#pg-weather');
+  const s=document.createElement('section');s.className='pg';s.id='pg-'+id;s.hidden=true;
+  $('#pages').append(s);return secs[id]=s;
+}
+function loadScript(src){
+  return new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src+V;s.onload=ok;s.onerror=()=>ng(new Error(src));document.head.append(s);});
+}
+function placeholder(p,el){
+  el.innerHTML='<div class="band ph"><div class="wrap"><h1></h1><p class="lead"></p>'
+    +'<h3>このページで、できるようにする予定のこと</h3><ul></ul>'
+    +'<p class="note">いま作っているところです。できあがるまで、☰メニューから他のページをお使いください。</p>'
+    +'<p style="margin-top:18px"><a class="btn primary" href="'+url('weather')+'" data-p="weather">Nature WEATHER を開く</a></p></div></div>';
+  el.querySelector('h1').textContent=p.name;
+  el.querySelector('.lead').textContent=p.desc;
+  const ul=el.querySelector('ul');for(const t of p.plan||[]){const li=document.createElement('li');li.textContent=t;ul.append(li);}
+}
+function ensure(p){
+  if(ready[p.id])return ready[p.id];
+  if(p.id==='weather')return ready[p.id]=loadScript('js/weather.js');
+  if(p.soon){placeholder(p,section(p.id));return ready[p.id]=Promise.resolve();}
+  return ready[p.id]=(p.needs?ensure(byId(p.needs)):Promise.resolve())
+    .then(()=>loadScript(p.js))
+    .then(()=>{const m=(window.NaturePages||{})[p.id];if(m&&m.mount)m.mount(section(p.id));});
+}
+async function show(id,push){
+  const p=byId(id);
+  for(const q of PAGES)section(q.id).hidden=q.id!==p.id;
+  document.title=p.name;$('#navCur').textContent=p.name;
+  document.querySelectorAll('.nitem').forEach(a=>{if(a.dataset.p===p.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  closeNav(false);
+  if(push){history.pushState(null,'',url(p.id));window.scrollTo(0,0);}
+  try{await ensure(p);}catch(e){ready[p.id]=null;const s=section(p.id);if(!s.textContent.trim())s.innerHTML='<div class="band"><div class="wrap"><p class="note">このページを読み込めませんでした。通信を確かめて、再読み込みしてください。</p></div></div>';return;}
+  if(p.id==='weather')window.dispatchEvent(new Event('resize'));/* 地図の大きさを合わせ直す */
+  const m=(window.NaturePages||{})[p.id];if(m&&m.show)m.show();
+}
+
+/* ☰メニュー */
+let lastBtn=null;
+function openNav(btn){
+  lastBtn=btn||$('#navBtn');
+  $('#navScrim').hidden=false;$('#navDrawer').hidden=false;
+  $('#navBtn').setAttribute('aria-expanded','true');
+  const a=$('.nitem[aria-current="page"]')||$('.nitem');if(a)a.focus();
+}
+function closeNav(focus){
+  if($('#navDrawer').hidden)return;
+  $('#navScrim').hidden=true;$('#navDrawer').hidden=true;
+  $('#navBtn').setAttribute('aria-expanded','false');
+  if(focus&&lastBtn)lastBtn.focus();
+}
+function build(){
+  const ul=$('#navList');
+  for(const p of PAGES){
+    const li=document.createElement('li'),a=document.createElement('a');
+    a.className='nitem';a.href=url(p.id);a.dataset.p=p.id;
+    const b=document.createElement('b');b.textContent=p.name;
+    if(p.soon){const t=document.createElement('i');t.className='soon';t.style.fontStyle='normal';t.textContent='準備中';b.append(t);}
+    const d=document.createElement('span');d.textContent=p.desc;
+    a.append(b,d);li.append(a);ul.append(li);
+  }
+}
+build();
+$('#navBtn').onclick=()=>openNav($('#navBtn'));
+$('#navFab').onclick=()=>openNav($('#navFab'));
+$('#navClose').onclick=()=>closeNav(true);
+$('#navScrim').onclick=()=>closeNav(true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#navDrawer').hidden)closeNav(true);});
+/* ページ内のリンク（data-p）は、再読み込みせずに切り替える */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[data-p]');
+  if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();show(a.dataset.p,true);
+});
+window.addEventListener('popstate',()=>show(cur(),false));
+/* 上の帯が見えなくなったら、左下に☰ボタンを出す */
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{for(const e of es)$('#navFab').hidden=e.isIntersecting;}).observe($('#nbar'));}
+else $('#navFab').hidden=false;
+
+/* 他のページから使う窓口：ready=そのページの準備ができるまで待つ、go=そのページへ切り替える */
+window.NatureNav={ready:id=>ensure(byId(id)),go:id=>show(id,true)};
+
+show(cur(),false);
+})();

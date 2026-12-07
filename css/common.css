@@ -1,0 +1,32 @@
+:root{
+  --bg:#ffffff;--bg2:#f4f7fb;--ink:#0f2740;--ink2:#4a617a;--line:#dce5ef;--axis:#adbfd3;
+  --hdr:#3a78b8;--hdrlead:#eef3f9;--pri:#2b66a8;--pritx:#ffffff;--accent:#d9600f;--sel:#e3edf8;
+  --rain:#257de0;--snow:#00b894;--temp:#f47230;--wind:#6a4ce2;--wave:#00b894;
+  --raintx:#1b64be;--snowtx:#00765d;--depth:#7d8ee6;--depthtx:#4353b0;
+  --night:rgba(34,48,59,.07);--good:#127a24;--warn:#fbb315;--bad:#d0383a;--sat:#1f6fd6;--sun:#c92f31;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c1624;--bg2:#12202f;--ink:#e6eef8;--ink2:#9db3c9;--line:#22364b;--axis:#46607a;
+  --hdr:#0f3d73;--hdrlead:#cfe3f8;--pri:#5eaaf5;--pritx:#06182b;--accent:#ee8a35;--sel:#12304f;
+  --rain:#338ced;--snow:#00a888;--temp:#e76624;--wind:#9887ef;--wave:#00a888;
+  --raintx:#7ab4f5;--snowtx:#45d0ae;--depth:#8c9cf0;--depthtx:#b4c0fa;
+  --night:rgba(255,255,255,.05);--sat:#6aabf1;--sun:#f07172;
+  color-scheme:dark;}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,4vw,48px) max(4vw,14px)}
+.alt{background:var(--bg2)}
+h1,h2,h3,h4{line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,28px)}
+h3{font-size:18px;margin:32px 0 6px}
+p{margin:0}
+.note,.meta,.muted{color:var(--ink2);font-size:14px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--axis)}
+.btn.primary{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}

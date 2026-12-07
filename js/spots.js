@@ -182,7 +182,8 @@ function mount(el){
   function card(x,rank){
     const d=(wx.get(x.m.id)||[])[S.day];if(!d)return '';
     const lv=d.j.lv,why=d.j.why.slice(0,3).map(w=>w.t).join('、')||'目立った注意点なし';
-    const ns=d.winter&&d.newSnow!=null&&d.newSnow>=1?`<span>新雪 約${Math.round(d.newSnow)}cm</span>`:'';
+    /* 降雪は WEATHER の「雪」と同じ、朝9時までの24時間の量 */
+    const ns=d.winter&&d.pw&&d.pw.n24>=1?`<span>降雪 約${Math.round(d.pw.n24)}cm</span>`:'';
     const top=rank<=3;
     const ph=top&&x.m.img?`<img class="spph" src="${esc(window.NatureUI.imgSrc(x.m.img,500))}" alt="${esc(x.m.name)}の写真" loading="lazy" decoding="async">`:'';
     return `<article class="spcard${top?' sptp r'+rank:''}">

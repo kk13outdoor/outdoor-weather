@@ -30,3 +30,26 @@ p{margin:0}
 .btn:hover{border-color:var(--axis)}
 .btn.primary{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
+
+/* 隠しポップアップ（store.js の NatureTip）。押せる文字は見た目を変えず、PCでマウスを重ねたときだけ点線の下線 */
+[data-tip]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[data-tip]:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:4px}
+@media (hover:hover){[data-tip]:not(button):hover{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1px}}
+.ntip{position:fixed;z-index:1000;left:0;top:0;width:min(420px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;padding:12px 14px 10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:13px;line-height:1.55;text-align:left;font-weight:400}
+.ntip[hidden]{display:none}
+.ntip .tiph{margin:0 0 8px;font-size:15px;font-weight:800;color:var(--ink)}
+.ntip .tiph small{font-size:12px;font-weight:400;color:var(--ink2);margin-left:4px}
+.ntip .tipul{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.ntip .tipul ul{margin:4px 0;padding-left:1.1em}
+.ntip .tipn{margin:8px 0 0;font-size:12px;color:var(--ink2)}
+.ntip .tipd{margin:8px 0 0}
+.ntip .tipbd{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px}
+.ntip .tipbd span{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
+.ntip .tipdl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.ntip .tipdl div{min-width:0}
+.ntip .tipdl dt{font-size:11px;color:var(--ink2)}
+.ntip .tipdl dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.ntip .tipb{margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+.ntip .tipb .btn{min-height:38px;font-size:14px;padding:0 14px}
+.ntip a{color:var(--pri)}
+.ntip .tipb a.btn{color:var(--ink)}

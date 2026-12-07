@@ -6,11 +6,11 @@
 <meta name="description" content="北海道のアウトドア（登山・バックカントリー・カヤック・キャンプ）のための、天気と行き先探しのページ">
 <title>Nature WEATHER</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<!-- ファイルを直したら、下のcss・script・NV の「20261208b」を同じ新しい文字に変える（古い表示が残らないように） -->
-<link rel="stylesheet" href="css/common.css?v=20261208b">
-<link rel="stylesheet" href="css/shell.css?v=20261208b">
-<link rel="stylesheet" href="css/weather.css?v=20261208b">
-<link rel="stylesheet" href="css/pages.css?v=20261208b">
+<!-- ファイルを直したら、下のcss・script・NV の「20261208m」を同じ新しい文字に変える（古い表示が残らないように） -->
+<link rel="stylesheet" href="css/common.css?v=20261208m">
+<link rel="stylesheet" href="css/shell.css?v=20261208m">
+<link rel="stylesheet" href="css/weather.css?v=20261208m">
+<link rel="stylesheet" href="css/pages.css?v=20261208m">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -21,6 +21,8 @@
     <symbol id="i-fog" viewBox="0 0 32 32"><path d="M8.5 17h15.5a5 5 0 0 0 .6-9.9A7 7 0 0 0 10.2 6.6 5.3 5.3 0 0 0 8.5 17z" fill="#a9b4bc"/><path d="M5 21.5h22M8 26h16" stroke="#8d99a2" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-rain" viewBox="0 0 32 32"><path d="M8.5 19h15.5a5.3 5.3 0 0 0 .7-10.5A7.3 7.3 0 0 0 10.2 7.8 5.6 5.6 0 0 0 8.5 19z" fill="#8f9ba4"/><path d="M11 22.5l-1.6 4M17 22.5l-1.6 4M23 22.5l-1.6 4" stroke="#257de0" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-snow" viewBox="0 0 32 32"><path d="M8.5 19h15.5a5.3 5.3 0 0 0 .7-10.5A7.3 7.3 0 0 0 10.2 7.8 5.6 5.6 0 0 0 8.5 19z" fill="#a9b4bc"/><g fill="#2aa7c9"><circle cx="10.5" cy="24" r="2"/><circle cx="16.5" cy="27" r="2"/><circle cx="22.5" cy="24" r="2"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 32 32"><path d="M17.5 5.5a10.5 10.5 0 1 0 9 15.9A8.5 8.5 0 0 1 17.5 5.5z" fill="#f2c14e"/><path d="M25 4l1 2.6 2.6 1-2.6 1L25 11.2l-1-2.6-2.6-1 2.6-1zM7 5l.7 1.8 1.8.7-1.8.7L7 10l-.7-1.8-1.8-.7 1.8-.7z" fill="#8fb3e8"/></symbol>
+    <symbol id="i-nightc" viewBox="0 0 32 32"><path d="M15 3.5a8.5 8.5 0 1 0 8 11.6A7 7 0 0 1 15 3.5z" fill="#f2c14e"/><path d="M10 27h14.5a5 5 0 0 0 .7-9.9A6.6 6.6 0 0 0 11.6 16.5 5.3 5.3 0 0 0 10 27z" fill="#a9b4bc"/></symbol>
     <symbol id="i-thunder" viewBox="0 0 32 32"><path d="M8.5 18h15.5a5.3 5.3 0 0 0 .7-10.5A7.3 7.3 0 0 0 10.2 6.8 5.6 5.6 0 0 0 8.5 18z" fill="#7d8a94"/><path d="M17.5 18.5l-4.5 6.5h4l-2 5.5 6-8h-4l2-4z" fill="#f2a600"/></symbol>
   </defs>
 </svg>
@@ -42,7 +44,6 @@
 <header class="top band">
   <div class="wrap">
     <h1>Nature WEATHER</h1>
-    <p class="lead">よく行く山・キャンプ場・海・湖・川を、雨・雪・風・気温でまとめて7日先まで比べる</p>
     <div class="acts">
       <button type="button" id="btnAdd" class="btn primary"><span>＋ スポット<span class="lg">を</span>追加</span></button>
       <button type="button" id="btnShareAll" class="btn"><span><span class="lg">一覧を友だちに</span>共有</span></button>
@@ -66,7 +67,7 @@
     <div class="wrap">
       <div class="sec-h">
         <h2>週間一覧</h2>
-        <p class="note">マスを押すとその日の1時間ごと、名前を押すと詳しい予報が出ます</p>
+        <p id="updInfo" class="upd" hidden></p>
       </div>
       <div class="filterbar">
         <div id="viewSeg" class="seg sseg" role="group" aria-label="表示する種類">
@@ -75,30 +76,24 @@
           <button type="button" data-v="town" aria-pressed="false">街</button>
           <button type="button" data-v="all" aria-pressed="false">全て</button>
         </div>
-        <label class="inl">並び順 <select id="sortSel" aria-label="週間一覧の並び順"></select></label>
+        <div id="spanSeg" class="seg sseg" role="group" aria-label="表示する日数">
+          <button type="button" data-n="7" aria-pressed="true">7日</button>
+          <button type="button" data-n="14" aria-pressed="false">14日</button>
+        </div>
+        <div id="modeSeg" class="seg sseg" role="group" aria-label="マスに出す内容">
+          <button type="button" data-m="wx" aria-pressed="true">天気</button>
+          <button type="button" data-m="star" aria-pressed="false">星空</button>
+          <button type="button" data-m="pow" aria-pressed="false">雪</button>
+        </div>
         <button type="button" id="btnReorder" class="btn" aria-pressed="false">並び替え・削除</button>
+        <label class="inl">並び順 <select id="sortSel" aria-label="週間一覧の並び順"></select></label>
         <span id="viewNote" class="note"></span>
       </div>
       <div id="quick" class="quick" hidden></div>
-      <p id="updInfo" class="upd" hidden></p>
-      <p id="reorderNote" class="note" hidden>▲▼ で順番を入れかえ、「削除」で一覧から消せます（消した直後なら「元に戻す」で戻せます）。終わったら「完了」を押してください。順番は保存され、共有リンクにも反映されます。</p>
+      <p id="reorderNote" class="note" hidden>▲▼で順番を入れかえ、「削除」で一覧から消せます。終わったら「完了」。</p>
       <div class="scroll"><table id="ovTable" class="ov"></table></div>
-      <p id="ovEmpty" class="note" hidden>スポットがありません。「＋ スポットを追加」から登録してください。</p>
-      <div class="legend-row">
-        <span><span class="bd b0">◎</span> 行きやすい</span>
-        <span><span class="bd b1">△</span> 注意</span>
-        <span><span class="bd b2">×</span> 厳しい</span>
-        <span>（アクティビティごとの目安。基準はページ下にあります）</span>
-      </div>
-      <div class="legend-row">
-        <span>◎△×の右の印＝<b>モデル間の一致度</b>（当たる確率ではありません）：</span>
-        <span><i class="rdot rd0"></i> 高い</span>
-        <span><i class="rdot rd1"></i> ふつう</span>
-        <span><i class="rdot rd2"></i> 低い</span>
-        <span>印なし＝データ不足</span>
-      </div>
-      <p class="sample">マスは上から、天気と判定 → 主な理由（黄＝注意、赤＝厳しい） → 最高/最低気温 → 風（山は稜線の風。赤字は注意の目安以上。矢印は風が吹いていく向き） → 雨・雪の量 → 波（海だけ）の順です。</p>
-      <p id="sampleNote" class="sample" hidden>標準で北海道のスポット（登山12か所・水辺5か所・街1か所）が入っています。自分の場所は「＋ スポットを追加」で登録、いらないスポットは「並び替え・削除」で消せます。</p>
+      <p id="ovEmpty" class="note" hidden>スポットがありません。「＋ スポット追加」から登録してください。</p>
+      <p id="sampleNote" class="sample" hidden>標準の北海道のスポットが入っています。「＋ スポット追加」で登録、「並び替え・削除」で整理できます。</p>
     </div>
   </section>
 
@@ -116,12 +111,12 @@
         </div>
       </div>
       <div class="dbtns">
-        <button type="button" id="dEdit" class="btn">編集・削除</button>
-        <button type="button" id="dShare" class="btn">このスポットを共有</button>
-        <a id="dRiver" class="btn primary" target="_blank" rel="noopener" hidden>水位を見る（川の防災情報）</a>
-        <a id="dRiverMap" class="btn" target="_blank" rel="noopener" hidden>近くの水位観測所（地図）</a>
-        <a id="dWindy" class="btn" target="_blank" rel="noopener">Windyで見る</a>
-        <a class="btn" href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener">気象庁 雨雲の動き</a>
+        <button type="button" id="dEdit" class="btn">編集<span class="lg">・削除</span></button>
+        <button type="button" id="dShare" class="btn"><span class="lg">このスポットを</span>共有</button>
+        <a id="dWindy" class="btn" target="_blank" rel="noopener">Windy<span class="lg">で見る</span></a>
+        <a class="btn" href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener"><span class="lg">気象庁の</span>雨雲<span class="lg">の動き</span></a>
+        <a id="dRiver" class="btn primary wide" target="_blank" rel="noopener" hidden>水位を見る<span class="lg">（川の防災情報）</span></a>
+        <a id="dRiverMap" class="btn wide" target="_blank" rel="noopener" hidden>近くの水位観測所<span class="lg">（地図）</span></a>
       </div>
       <p id="dRiverNote" class="note rnote" hidden></p>
       <p id="dState" class="state" role="status"></p>
@@ -132,7 +127,6 @@
       <div id="snowNow" hidden></div>
 
       <h3 id="hDays">日ごとのまとめ</h3>
-      <p class="note">日付のカードを押すと、その日の1時間ごとの予報が下に出ます。</p>
       <div id="days" class="days"></div>
       <div id="dayDet" class="daydet" hidden></div>
 
@@ -142,11 +136,9 @@
       </div>
 
       <h3>時間ごとの予報</h3>
-      <p class="note">グラフをなぞる（タップする）と、その時間の詳しい値が出ます。灰色の帯は夜です。</p>
       <div id="mg" class="mg"></div>
 
       <h3 id="hCmp">予報モデルの比較</h3>
-      <p class="note">世界の4つの予報を並べています。<b>一致度は「モデルどうしが似ているか」で、当たる確率ではありません。</b>4つがそろって外れることもあります。実際の当たり具合は、下の「予報の当たり具合」で確認できます。</p>
       <p id="runInfo" class="upd"></p>
       <div id="cmpSeg" class="seg" role="group" aria-label="比べる項目">
         <button type="button" data-m="pr" aria-pressed="true">降水量</button>
@@ -156,12 +148,10 @@
       <div class="scroll"><table id="cmp" class="cmp"></table></div>
       <div id="cmpLeg"></div>
 
-      <h3 id="hSkill">予報の当たり具合（この場所の過去60日）</h3>
-      <p class="note">「何日か前に出ていた予報」が、その日になってどれくらい合っていたかを数えます。</p>
+      <h3 id="hSkill">予報の当たり具合（過去60日）</h3>
       <div id="skill"></div>
 
-      <h3 id="hPast">過去の天気を調べる</h3>
-      <p class="note">この場所の過去の天気と、同じ時期の過去10年の傾向を調べられます。</p>
+      <h3 id="hPast">過去の天気</h3>
       <div class="pastctl">
         <label class="inl">日付 <input id="pDate" type="date"></label>
         <button type="button" id="pDay" class="btn primary">この日の天気</button>
@@ -177,7 +167,7 @@
   <section class="band" id="mapSec">
     <div class="wrap">
       <h2>地図で見る</h2>
-      <p class="note">マークを押すと、その日の判定と「詳しい予報を見る」ボタンが出ます。<b>マークのない場所を押すと、その地点の天気が下に出ます。</b>拡大するとスポットの名前も出ます。<span class="tch">地図は2本指で動かせます（全画面表示中は1本指）。</span></p>
+      <p class="note tch">地図は2本指で動かせます（全画面表示中は1本指）</p>
       <div id="mapWrap" class="mapwrap">
         <div class="mapctl">
           <label class="inl">日付 <select id="mapDay" aria-label="地図に出す日付"></select></label>
@@ -194,10 +184,43 @@
   <section class="band alt" id="about">
     <div class="wrap">
       <details>
+        <summary>画面の見方・使い方</summary>
+        <ul class="legend">
+          <li><b>小窓の説明</b>：見出し（週間一覧・日ごとのまとめなど）、詳しい予報の山の名前や「雪山」などの札、早見の◎△×の数、雪崩のレベルを押すと、その場で説明や山の情報が小窓で出ます。小窓の外を触るか、画面を動かすと閉じます。</li>
+          <li><b>週間一覧</b>：名前を押すと詳しい予報、マスを押すとその日の1時間ごとの予報が出ます。</li>
+          <li>判定：<span class="bd b0">◎</span> 行きやすい　<span class="bd b1">△</span> 注意　<span class="bd b2">×</span> 厳しい（アクティビティごとの目安。基準は下の「◎△× の判定基準」）。</li>
+          <li>◎△×の右の印＝モデル間の一致度：<i class="rdot rd0"></i> 高い　<i class="rdot rd1"></i> ふつう　<i class="rdot rd2"></i> 低い　印なし＝データ不足。<b>当たる確率ではありません</b>（4つの予報がそろって外れることもあります）。</li>
+          <li>マスの中は上から：天気と判定 → 主な理由（黄＝注意、赤＝厳しい。「風」＝風がやや強い、「強風」＝風が強い） → 最高/最低気温 → 風（山は稜線の風。赤字は注意の目安以上。矢印は風が吹いていく向き） → 雨・雪の量 → 波（海だけ）。</li>
+          <li><b>7日／14日</b>：14日にすると2週間先まで出ます。8日目より先は外れやすく、モデル間の一致度の印も出ません。詳しい予報（グラフなど）は7日先までです。</li>
+          <li><b>星空</b>：マスがその日の夜の星空指数（0〜100）になります。夜（日の入りの1.5時間後〜翌朝の日の出の1.5時間前）の雲の少なさを、いちばん晴れる3時間と夜全体の平均で見て、月が明るいほど（満月に近いほど）、湿度が高いほど下げた目安です。<span class="bd b0">◎</span> 70以上＝よく見える　<span class="bd b1">△</span> 40〜69＝まあまあ　<span class="bd b2">×</span> 40未満＝見えにくい。マスの中は上から：判定 → 指数 → いちばん晴れる3時間の雲量 → 月齢（0と30ごろが新月、15ごろが満月。赤字は月が明るい夜） → いちばん晴れる3時間の始まりの時刻。月の出・月の入りの時刻は考えていません。</li>
+          <li><b>雪</b>：1つのマスに、その日の朝9時までの降雪（新しく降る雪の量）と、雪崩の目安を並べて出します。マスの中は上から：雪のマーク・新雪の判定（◎△×）・雪崩のマーク → 24時間の降雪 → 48時間（48h）の降雪 → 雪崩のレベル（1〜5と名前） → 雪崩の主な要因（要因がない日や、雪崩の対象外のスポットは雪の質。降っていたときの気温で −8℃以下＝軽い、−3℃以下＝ふつう、それより高い＝重い）。上の早見の枠には、新雪のいい場所と、雪崩の目安が「警戒」以上の場所が出ます。「雪崩」の行の「? 1〜5の意味」を押すと、5段階の意味が小窓で出ます。</li>
+          <li><b>新雪の判定</b>：パウダーを滑る前提で、<b>新雪は多いほど良い</b>として判定します（24時間の降雪に、その前の24時間の分を半分足した量）：<span class="bd b0">◎</span> 15cm以上＝いい雪　<span class="bd b1">△</span> 5cm以上＝まあまあ　<span class="bd b2">×</span> 5cm未満＝少ない。雨がまじった日だけ1段下げます。並び順「いい雪の順」もこの量で並べます。雪の量は降水量からの換算（1mm＝約0.7cm）で、実際は雪質や地形で大きく変わります。</li>
+          <li><b>雪崩の目安</b>：<a href="https://nadare.jp/snow/avalanche_information.html" target="_blank" rel="noopener">日本雪崩ネットワーク（JAN）の雪崩危険度区分</a>の5段階（1 低い・2 留意・3 警戒・4 高い・5 極めて高い）の名前と色を借りて、<b>予報の気象だけから出した目安</b>です。雪のある季節（11〜4月）の山だけに出します。次の要因の点数を足して決めます（合計 0点＝1、1〜2点＝2、3〜4点＝3、5〜6点＝4、7点以上＝5）。
+            <ul>
+              <li>大雪・降雪：朝9時までの24時間の降雪 10cm以上＝1点、20cm以上＝2点、30cm以上＝3点</li>
+              <li>積雪増：48時間で30cm以上＝1点、72時間で50cm以上＝2点</li>
+              <li>吹溜（吹きだまり）：48時間に5cm以上の降雪があり、稜線の風が10m/s以上＝1点、15m/s以上（降雪10cm以上）＝2点</li>
+              <li>強雪：1時間に3cm以上の強い降り方＝1点</li>
+              <li>雨：前日10時〜当日15時の雨 1mm以上＝1点、10mm以上＝2点</li>
+              <li>昇温：日中（9〜15時）0℃以上で前日より6℃以上高い＝1点、5℃以上＝2点</li>
+            </ul>
+            マスでは要因を短い言葉（大雪・降雪・積雪増・吹溜・強雪・雨・昇温）で2つまで出します（PCではマスにマウスを重ねると全部の要因が出ます）。<b>JANが発表する雪崩情報（専門家が現地の積雪を調べた評価）とは別物です。</b>積雪の中の弱い層や、実際に起きた雪崩はこの目安には入りません。山に入る前は、<a href="https://data.nadare.jp/avalanche_informations" target="_blank" rel="noopener">JANの雪崩情報</a>（北海道はニセコ・羊蹄・余市・尻別、大雪・十勝）と気象庁のなだれ注意報を必ず確認してください。</li>
+          <li><b>詳しい予報</b>：日付のカードを押すと、その日の1時間ごとの表が出ます。表の色つきの行は◎△×の判定に使う時間帯です。</li>
+          <li>時間ごとのグラフ：なぞる（タップする）と、その時間の値が出ます。灰色の帯は夜です。</li>
+          <li><b>いまの積雪と降雪</b>：「実測」は近くのアメダス（ふもと）の値で、山の上はもっと多いのがふつうです。「推定」は予報モデルの値で、山の上では大きくずれることがあります。48・72時間先はとくに変わりやすい予想です。降雪は色が濃いほど多い量です。</li>
+          <li><b>山頂と登山口</b>：差＝山頂から登山口を引いた値。山頂は稜線（上空）の風、登山口は地面近くの風です。谷や林の中ではもっと弱いことがあります。</li>
+          <li><b>予報モデルの比較</b>：世界の4つの予報を並べ、数字が離れているほど一致度が下がります。欠測がある日は一致度を出しません。日付のカードの一致度の下の数字は、4つの予報の最小〜最大です（「少し差」「差が大きい」はそのばらつき）。</li>
+          <li><b>予報の当たり具合</b>：何日か前の予報が、その日の最新の計算とどれくらい合っていたか。的中＝雨や雪が「降る・降らない」が合った日の割合。見逃し＝降った日のうち予報になかった割合。空振り＝降らなかった日のうち降る予報だった割合。ずれ＝最高気温と最大風速の平均の差。雨・雪は1日1mm以上を「降った」と数え、風は地上10mの値です。現地の観測との比較ではないので、実際のずれはこれより大きいことがあります。</li>
+          <li><b>地図</b>：マークを押すとその日の判定と「詳しい予報を見る」ボタン。マークのない場所を押すと、その地点の天気が出ます。拡大するとスポットの名前も出ます。</li>
+          <li><b>道路・カメラ</b>：国の「道路情報提供システム」や外部のサイトが開きます。開いた地図のカメラのマークを押すと画像が出ます。峠は直線距離で近い順で、通る道とは限りません。映像が止まっていることもあるので、撮影時刻を確認してください。</li>
+        </ul>
+        <div id="helpLeg"></div>
+      </details>
+      <details>
         <summary>◎△× の判定基準</summary>
         <ul>
           <li><b>登山（5〜10月）</b>（5〜15時で判定）：稜線の風 10m/s以上で△、15m/s以上で×。降水 1mm以上で△、10mm以上で×。雷は×。気温・体感温度は判定に入れず、参考として表示します。</li>
-          <li><b>雪山：登山・山スキー・バックカントリー（11〜4月）</b>（5〜15時）：稜線の風 10〜20m/sで△、21m/s以上で×。雪（約1cm以上）や雨（1mm以上）が降れば△、大雨・大雪（水にして10mm以上）で×。前日15時〜当日15時の新雪 15cm以上で△、30cm以上で×（雪崩のおそれ）。雷は×。気温・体感温度は判定に入れず、参考として表示します。</li>
+          <li><b>雪山：登山・山スキー・バックカントリー（11〜4月）</b>（5〜15時）：稜線の風 10〜20m/sで△、21m/s以上で×。雪（約1cm以上）や雨（1mm以上）が降れば△、大雨・大雪（水にして10mm以上）で×。雪崩の目安（「雪」の表示と同じ5段階）が 3 警戒で△、4 高い以上で×。雷は×。気温・体感温度は判定に入れず、参考として表示します。</li>
           <li><b>キャンプ</b>（12時〜翌朝9時）：雨 1mm以上で△、10mm以上で×。瞬間風速 10m/s以上で△、15m/s以上で×。最低気温 0℃以下で△。雷は×。</li>
           <li><b>街</b>（9〜18時）：雨 1mm以上で△、10mm以上で×。瞬間風速 10m/s以上で△、15m/s以上で×。雷は×。</li>
           <li><b>カヤック（海）</b>（6〜16時）：平均風速 4m/s以上で△、7m/s以上で×。瞬間風速 8m/s以上で△、12m/s以上で×。波 0.5m以上で△、1.0m以上で×。雨 1mm以上で△。雷は×。</li>
@@ -289,10 +312,10 @@
 <div id="toast" role="status" hidden></div>
 <noscript><p style="padding:16px">このページを使うには JavaScript を有効にしてください。</p></noscript>
 
-<script>window.NV='20261208b';</script>
+<script>window.NV='20261208m';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/store.js?v=20261208b"></script>
-<script src="js/detail.js?v=20261208b"></script>
-<script src="js/shell.js?v=20261208b"></script>
+<script src="js/store.js?v=20261208m"></script>
+<script src="js/detail.js?v=20261208m"></script>
+<script src="js/shell.js?v=20261208m"></script>
 </body>
 </html>

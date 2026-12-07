@@ -31,6 +31,62 @@ window.NatureUtil=(()=>{
   return {esc,fmtE,yamapURL,yamapMtURL,mapURL,gmapNavURL,fmtMin};
 })();
 
+/* 隠しポップアップ（小窓）。見た目はそのままの文字や札に data-tip="名前" を付けると、押したときに小窓が出る。
+   中身は NatureTip.reg('名前', 要素=>HTML) で登録しておく（HTMLを返す関数。null なら出さない）。
+   閉じる：小窓の外を触る・スクロール（縦も横も）・画面の大きさが変わる・Esc・同じ所をもう一度押す。 */
+window.NatureTip=(()=>{
+  const fns={};let box=null,anc=null;
+  function el(){
+    if(box)return box;
+    box=document.createElement('div');box.className='ntip';box.id='ntip';box.setAttribute('role','dialog');box.hidden=true;
+    document.body.append(box);return box;
+  }
+  function place(){
+    if(!box||box.hidden||!anc)return;
+    const r=anc.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,m=8;
+    box.style.left='0px';box.style.top='0px';box.style.maxHeight='';
+    const w=box.offsetWidth;let h=box.offsetHeight;
+    const below=vh-r.bottom-m*2,above=r.top-m*2,up=h>below&&above>below;
+    const room=Math.max(140,up?above:below);if(h>room){box.style.maxHeight=room+'px';h=room;}
+    box.style.left=Math.max(m,Math.min(r.left,vw-w-m))+'px';
+    box.style.top=(up?r.top-h-6:r.bottom+6)+'px';
+  }
+  function close(){if(!box||box.hidden)return;box.hidden=true;if(anc)anc.setAttribute('aria-expanded','false');anc=null;}
+  function open(a,html){
+    const b=el();if(anc&&anc!==a)anc.setAttribute('aria-expanded','false');
+    anc=a;b.innerHTML=html;b.hidden=false;b.scrollTop=0;a.setAttribute('aria-expanded','true');
+    if(a.getAttribute('aria-label'))b.setAttribute('aria-label',a.getAttribute('aria-label'));else b.setAttribute('aria-label',a.textContent.trim().slice(0,40));
+    place();
+  }
+  function toggle(a){
+    if(anc===a&&box&&!box.hidden){close();return;}
+    const f=fns[a.dataset.tip];if(!f)return;
+    let h=null;try{h=f(a);}catch(e){h=null;}
+    if(h)open(a,h);else close();
+  }
+  const inBox=t=>box&&t&&t.nodeType===1&&box.contains(t);
+  document.addEventListener('click',e=>{
+    const a=e.target.closest&&e.target.closest('[data-tip]');
+    /* 先に受け取って止める（カードやマスの「押すと開く」動きより、小窓を優先する） */
+    if(a&&!inBox(a)&&fns[a.dataset.tip]){e.preventDefault();e.stopPropagation();toggle(a);return;}
+    /* 小窓の中のボタンに data-tipx を付けると、押したあと小窓を閉じる */
+    if(inBox(e.target)&&e.target.closest('[data-tipx]'))setTimeout(close,0);
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&box&&!box.hidden){const a=anc;close();if(a&&a.focus)a.focus();return;}
+    if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-tip]:not(button):not(a)')){e.preventDefault();toggle(e.target);}
+  });
+  document.addEventListener('pointerdown',e=>{if(box&&!box.hidden&&!inBox(e.target)&&!(anc&&anc.contains(e.target)))close();},true);
+  document.addEventListener('scroll',e=>{if(box&&!box.hidden&&!inBox(e.target))close();},true);
+  document.addEventListener('touchmove',e=>{if(box&&!box.hidden&&!inBox(e.target))close();},{capture:true,passive:true});
+  window.addEventListener('resize',close);
+  /* 見た目を変えずに、押せる（キーボードでも選べる）ようにする */
+  function mark(a,key){if(!a)return;a.dataset.tip=key;if(!/^(BUTTON|A)$/.test(a.tagName))a.tabIndex=0;a.setAttribute('aria-expanded','false');}
+  /* 中身を後から差し替える（データの読み込みを待ったときなど）。その要素の小窓が開いたままのときだけ */
+  function refresh(a){if(anc===a&&box&&!box.hidden){const f=fns[a.dataset.tip];let h=null;try{h=f&&f(a);}catch(e){}if(h){box.innerHTML=h;place();}}}
+  return {reg:(k,f)=>{fns[k]=f;},mark,close,open,refresh,isOpen:()=>!!box&&!box.hidden};
+})();
+
 /* 出発地。初めは「秀岳荘 白石店」（お店の位置）。
    変えた場所は、この端末のブラウザの中（localStorage）にだけ、約1km四方に丸めて保存する。公開ファイルには入れない。
    Nature SPOTS と Nature Mt.DATA が同じ出発地を使う。 */

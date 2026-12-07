@@ -12,6 +12,7 @@
 .top .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:#fff}
 .top .btn.primary{background:#fff;border-color:#fff;color:#22303b}
 .status{margin-top:8px;font-size:14px;color:var(--hdrlead,#c9d3da);min-height:1.6em}
+.status:empty{display:none}
 .status.err{color:#ffb4b4}
 .ridge{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:clamp(22px,3.6vw,40px);display:block}
 .ridge path{fill:var(--bg)}
@@ -49,6 +50,7 @@
 .dctl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
 select,input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .dbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.dbtns .btn{gap:0}
 .state{margin-top:10px;font-size:14px;color:var(--ink2);min-height:1.6em}
 .state.err{color:var(--bad)}
 .days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(176px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px;margin-top:6px}
@@ -170,6 +172,11 @@ details:last-child{border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:700;min-height:32px}
 details ul{margin:8px 0 0;padding-left:1.3em;font-size:14px;color:var(--ink2)}
 details li{margin:4px 0}
+details ul.legend li{margin:6px 0;line-height:1.7}
+details ul.legend .bd{min-width:22px;height:20px;font-size:12px;padding:0 5px;vertical-align:1px}
+details ul.legend .rdot{vertical-align:-1px;margin-left:4px}
+#helpLeg{margin:4px 0 0}
+.sec-h .upd{margin:0}
 a{color:var(--pri)}
 /* dialog */
 dialog{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;background:var(--bg);color:var(--ink)}
@@ -306,20 +313,24 @@ body.mapfull .fab{display:none}
 .ss{font-size:12px;color:var(--ink2);margin-top:6px}
 .sl b{color:var(--ink)}
 .svl{font-size:13px;font-weight:600;color:var(--ink2);margin-left:8px}
-.snt{border-collapse:separate;border-spacing:0;width:100%;max-width:720px;margin-top:8px;background:var(--bg);font-variant-numeric:tabular-nums}
-.snt th,.snt td{padding:8px 6px;border-bottom:1px solid var(--line)}
-.snt thead th{font-size:12px;font-weight:600;color:var(--ink2);text-align:center;white-space:nowrap;padding-top:6px;padding-bottom:4px;line-height:1.3}
-.snt thead th.pl{text-align:left}
-.snt thead th.grp{border-bottom:1px solid var(--axis)}
-.snt thead th small{display:block;font-weight:400;font-size:11px}
-.snt tbody th{text-align:left;font-weight:400;line-height:1.3}
-.snt tbody th b{display:block;font-size:14px}
-.snt tbody th small{display:block;font-size:11px;color:var(--ink2);margin-top:1px}
+/* いまの積雪と降雪：行＝時間、列＝場所（スマホでも横にはみ出さない） */
+.snt{border-collapse:separate;border-spacing:0;width:100%;max-width:520px;table-layout:fixed;margin-top:8px;background:var(--bg);font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.snt col.lb{width:74px}
+.snt th,.snt td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.snt tr:last-child>*{border-bottom:0}
+.snt thead th{vertical-align:bottom;text-align:center;font-weight:400;line-height:1.3;padding:8px 4px 6px;border-bottom:2px solid var(--axis)}
+.snt thead th b{display:block;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.snt thead th small{display:block;font-size:11px;color:var(--ink2);white-space:nowrap}
+.snt thead .chip{margin:0 0 3px}
+.snt thead th.est .chip{background:var(--pri);border-color:var(--pri);color:var(--pritx,#fff)}
+.snt tbody th{text-align:left;font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap;padding-left:10px}
 .snt td{text-align:center;font-weight:700;font-size:16px;white-space:nowrap;border-left:2px solid var(--bg)}
 .snt td small{font-size:11px;font-weight:600;margin-left:1px}
-.snt td.sd{font-size:17px}
+.snt tr.now td{font-size:20px}
 .snt td.na{color:var(--ink2);font-weight:400}
-.snt tr.gh th{background:var(--bg2);color:var(--ink);font-size:13px;font-weight:700;padding:6px 8px}
+.snt td.nx{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--line) 7px 8px)}
+.snt tr.gh th{background:var(--bg2);color:var(--ink);font-size:12px;font-weight:700;padding:4px 10px;text-align:left}
+.snote{font-size:12px;color:var(--ink2);margin-top:6px}
 .chip{display:inline-block;font-size:11px;font-weight:700;line-height:1.5;padding:0 8px;margin-right:6px;border-radius:999px;border:1px solid currentColor;vertical-align:1px}
 /* 色の見本（濃いほど多い） */
 .rleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 4px;font-size:12px;color:var(--ink2);margin-top:8px}
@@ -362,14 +373,17 @@ body.mapfull .fab{display:none}
   .spb small .al{display:none}
   .spb small .as{display:inline}
   #dMeta .ll{display:none}
-  .dbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .dbtns .btn{padding:4px 8px;font-size:14px;white-space:normal;text-align:center;line-height:1.25}
+  .dbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  .dbtns .btn{min-height:40px;padding:2px 4px;font-size:14px;white-space:normal;text-align:center;line-height:1.25}
+  .dbtns .lg{display:none}
+  .dbtns .wide{grid-column:span 2}
+  .dhead{gap:8px}
+  .dctl{flex-direction:row;align-items:center;gap:8px;flex:1 1 100%}
+  .dctl select{flex:1;min-height:40px}
   .hrs .hwt{display:none}
-  .snt th,.snt td{padding:7px 3px}
-  .snt td{font-size:15px}
-  .snt td.sd{font-size:15px}
-  .snt td small{font-size:10px}
-  .snt tbody th b{font-size:13px}
+  .snt col.lb{width:64px}
+  .snt tbody th{padding-left:8px;font-size:12px}
+  .snt tr.now td{font-size:18px}
   .ov{min-width:580px}
   .ov thead th{font-size:12px;padding:6px 2px}
   .ov .sp{width:100px;min-width:100px}
@@ -416,6 +430,11 @@ body.mapfull .fab{display:none}
   #frm .fields input,#frm .fields select{width:100%}
   .dlgin{padding:14px}
   .dbar{margin:12px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .thtop{flex-wrap:nowrap;gap:6px}
+  .thtop .inl{flex:1;gap:6px}
+  .thtop select{flex:1;min-height:40px;padding:0 8px}
+  .thtop .btn{min-height:40px;padding:0 10px;font-size:13px}
+  .thsum{font-size:14px}
   .tht{font-size:13px}
   .tht th,.tht td{padding:6px 2px}
   .tht thead th{font-size:11px}
@@ -437,11 +456,12 @@ body.mapfull .fab{display:none}
   .hrs th,.hrs td{padding:5px 4px}
 }
 /* ---------- 週間一覧のマス：どのマスも同じ高さの段に数字を置く ---------- */
-.cell{grid-template-rows:26px 36px repeat(3,19px);grid-auto-rows:19px;align-content:start;gap:0;min-height:130px}
+/* 理由の札は横1行（2段にすると縦に長くなるため） */
+.cell{grid-template-rows:26px 19px repeat(3,19px);grid-auto-rows:19px;align-content:start;gap:0;min-height:108px}
 .cell .top-row{gap:3px}
 .cell .rv{width:22px;justify-content:flex-start}
-.rsn{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:1px;margin:0;height:36px}
-.rsn small{font-size:9px;margin-left:2px;font-weight:400}
+.rsn{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:2px;margin:0;height:19px;overflow:hidden}
+.rsn small{font-size:9px;margin-left:1px;font-weight:400}
 .vl{display:block;font-size:12px;line-height:19px;white-space:nowrap;color:var(--ink2);font-variant-numeric:tabular-nums}
 .vl b{font-size:13.5px;color:var(--ink);margin:0 1px}
 .vl i{font-style:normal;font-size:10px}
@@ -553,10 +573,15 @@ h2::before{content:"";flex:none;width:7px;height:1.05em;background:var(--accent)
 #detail #snowNow h3{margin-top:22px}
 .fab{background:var(--hdr)}
 @media (max-width:600px){
-  .top h1{font-size:21px}
-  .cell{grid-template-rows:24px 34px repeat(3,18px);grid-auto-rows:18px;min-height:124px;padding:4px 0}
+  /* スマホは上のメニューの帯にページ名が出ているので、大見出しは省いてボタンだけにする */
+  .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .top .acts{margin-top:2px}
+  .spb .amt b{display:block}
+  #spanSeg button,#modeSeg button{min-width:52px}
+  #viewNote{display:none}
+  .cell{grid-template-rows:24px 18px repeat(3,18px);grid-auto-rows:18px;min-height:100px;padding:4px 0}
   .cell .rv{width:10px}
-  .rsn{height:34px}
+  .rsn{height:18px;gap:1px}
   .rsn span{line-height:1.45}
   .vl{font-size:11px;line-height:18px;letter-spacing:-.02em}
   .vl b{font-size:12.5px;margin:0}
@@ -587,6 +612,10 @@ h2::before{content:"";flex:none;width:7px;height:1.05em;background:var(--accent)
   .cmp thead th .dtag{font-size:9px;padding:0 2px;margin-right:auto}
   .cmp thead th b{font-size:11px}
   .camkeys .akey{min-height:38px;font-size:12px}
+  .nc{gap:6px}
+  .nc li{padding:6px 10px}
+  .ncl .cl{min-height:34px;line-height:34px}
+  #about details ul{font-size:13px}
 }
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
@@ -606,6 +635,37 @@ h2::before{content:"";flex:none;width:7px;height:1.05em;background:var(--accent)
 .lstul input{width:20px;height:20px;flex:0 0 auto}
 .lstul small{color:var(--ink2)}
 .lstadd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+/* 14日表示：1マスの幅を7日のときと同じに保つ */
+.ov.d14{min-width:1500px}
+/* 星空表示のマス */
+.sx{display:block;font-size:11px;line-height:19px;color:var(--ink2);white-space:nowrap}
+.sx b{font-size:15px;margin-left:2px;color:var(--ink)}
+.vl.mb b{color:var(--bad)}
+.sx i{font-style:normal;font-size:10px}
+/* 雪崩のマーク（ひし形）とレベル */
+.avi{width:26px;height:26px;flex:none;display:inline-block;vertical-align:middle}
+.avi.sm{width:18px;height:18px}
+.avn{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:5px;font-size:13px;font-weight:800}
+.av1{background:#52b848;color:#0b2a07}.av2{background:#ffe500;color:#2b2500}.av3{background:#f7941d;color:#2b1500}.av4{background:#e5232a;color:#fff}.av5{background:#1d1d1d;color:#fff;box-shadow:inset 0 0 0 2px #e5232a}
+.avt{font-weight:700;color:var(--ink)}
+.vl.avf{font-size:10.5px;color:var(--ink);font-weight:700}
+.vl.avl{display:flex;align-items:center;justify-content:center;gap:2px}
+.vl.avl .avn{min-width:15px;height:15px;font-size:10.5px;border-radius:3px}
+.vl.avl b{font-size:11.5px}
+.qav{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.cnt .avi.sm{margin-left:6px}
+.qs .avi.sm{margin-left:2px}
+/* 早見の「雪崩」の行：「1〜5の意味」ボタン（小窓は common.css の .ntip） */
+.avhd{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.avq{font:inherit;font-size:12px;color:var(--pri);background:transparent;border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}
+.avq::before{content:"? ";font-weight:800}
+.avq[aria-expanded="true"]{background:var(--pri);color:var(--pritx);border-color:var(--pri)}
+.avlv{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.avlv li{display:grid;grid-template-columns:18px 6.2em 1fr;gap:8px;align-items:start;font-size:13px;line-height:1.45}
+.avlv li b{white-space:nowrap}
+@media (max-width:600px){.avlv li{grid-template-columns:16px 1fr;gap:2px 8px}.avlv li span{grid-column:2}}
+@media (max-width:600px){.avi{width:22px;height:22px}.avi.sm{width:16px;height:16px}.avn{min-width:18px;height:18px;font-size:12px}}
+@media (max-width:600px){.ov.d14{min-width:1080px}.sx{line-height:18px}.sx b{font-size:14px}}
 /* 降雪・降雨の量で並べているときの量の表示 */
 .spb .amt{display:block;margin-top:1px;color:var(--ink2)}
 .spb .amt b{font-size:13px}.spb .amt.on b{color:var(--accent)}

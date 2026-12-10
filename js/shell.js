@@ -9,6 +9,7 @@ const $=s=>document.querySelector(s);
 const V=window.NV?'?v='+window.NV:'';
 const PAGES=[
   {id:'weather',name:'Nature WEATHER',desc:'山・海・川の7日間予報を比べる'},
+  {id:'forecast',name:'Nature FORECAST',desc:'山域ごとの気象解析レポート（気圧配置・寒気・風・降雪）',js:'js/forecast.js'},
   {id:'mtdata',name:'Nature Mt.DATA',desc:'北海道の山のデータベース。傾向から山を選べる',js:'js/mtdata.js'},
   {id:'spots',name:'Nature SPOTS',desc:'出発地からの移動時間と天気で、行き先の候補を探す',js:'js/spots.js',needs:'weather'},
 ];

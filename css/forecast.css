@@ -1,0 +1,136 @@
+/* Nature FORECAST（js/forecast.js）。色は common.css の変数を使う */
+.frctl .wrap{display:grid;gap:14px}
+.frctl h4{font-size:13px;color:var(--ink2);margin:0 0 6px;font-weight:700}
+.frrow{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
+.frrow2{gap:10px 16px;align-items:center}
+.frrow2 select{min-height:40px;font:inherit;font-size:15px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:70vw}
+.frseg{margin:0;flex-wrap:wrap}
+.frchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.frchips button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.frchips button b{font-size:15px}
+.frchips button small{font-size:11.5px;color:var(--ink2);line-height:1.35}
+.frchips button:hover{border-color:var(--axis)}
+.frchips button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
+.frchips button[aria-pressed=true] small{color:var(--pritx);opacity:.85}
+
+.frhead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+.frhead .upd{margin:0}
+.frload{display:flex;gap:10px;align-items:center;padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--ink2);background:var(--bg)}
+.frspin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--pri);animation:frsp 1s linear infinite;flex:none}
+@keyframes frsp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.frspin{animation:none}}
+.frerr{padding:14px 16px;border-radius:12px;border:1px solid var(--bad);background:var(--bg);color:var(--ink)}
+.frwarn{margin:0 0 8px;padding:8px 12px;border-left:4px solid var(--warn);background:var(--bg);font-size:14px}
+.frsum{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0 12px}
+.frsum h3{margin:0 0 6px;font-size:16px}
+.frsum ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.frjump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.frjump button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.frs{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin:0 0 14px;scroll-margin-top:12px}
+.frs>h3{margin:0 0 10px;font-size:18px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.frb{font-size:15px;line-height:1.75}
+.frb p{margin:0 0 10px}
+.frb h4{font-size:15px;margin:14px 0 4px;color:var(--ink)}
+.frb ul{margin:0 0 10px;padding-left:1.2em;display:grid;gap:5px}
+.frb small{color:var(--ink2)}
+.frb a{color:var(--pri)}
+.frn{font-size:13px!important;color:var(--ink2);line-height:1.6}
+.frpts{display:flex;flex-wrap:wrap;gap:6px}
+.frpts span{padding:3px 10px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:13px}
+.frpts small{color:var(--ink2)}
+.frdays{list-style:none;padding:0!important;gap:10px!important}
+.frdays>li{padding:8px 0 8px 12px;border-left:3px solid var(--line)}
+.frdays ul{margin:6px 0 0}
+.frlv{display:inline-block;padding:0 8px;border-radius:6px;font-size:12.5px;font-weight:700;line-height:1.7;color:#fff;white-space:nowrap}
+.frlv.l0{background:var(--good)}.frlv.l1{background:var(--warn);color:#2a1d00}.frlv.l2{background:var(--bad)}
+.frref{font-size:11px;padding:0 6px;border:1px solid var(--axis);border-radius:6px;color:var(--ink2)}
+.frh{display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;font-size:11.5px;font-weight:700;line-height:1.7;white-space:nowrap}
+.frh.h1{background:var(--sel);color:var(--ink)}.frh.h2{background:var(--warn);color:#2a1d00}.frh.h3{background:var(--bad);color:#fff}
+.frag{font-weight:700}.frag.a0{color:var(--good)}.frag.a1{color:var(--ink2)}.frag.a2{color:var(--bad)}
+@media (prefers-color-scheme:dark){.frag.a0{color:#5fd07a}}
+.frt{border-collapse:collapse;font-size:13.5px;margin:4px 0 6px;min-width:100%}
+.frt th,.frt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;white-space:nowrap}
+.frt thead th{font-size:12px;color:var(--ink2);font-weight:700;background:var(--bg2)}
+.frt tbody th{font-weight:700}
+.frt tr.on th,.frt tr.on td{background:var(--sel)}
+.frt small{display:block;font-size:10.5px;color:var(--ink2);font-weight:400}
+.frcmp td{text-align:center;min-width:4.6em}
+.frcmp td small{display:block;margin-top:2px}
+.frcmp td.s1{background:rgba(251,179,21,.16)}
+.frcmp td.s2{background:rgba(208,56,58,.2)}
+.frblk td{text-align:center;min-width:3.4em}
+.frblk tbody th{position:sticky;left:0;background:var(--bg)}
+.frov{margin:6px 0 4px}
+.frov summary{cursor:pointer;font-weight:700;font-size:14px}
+.frov blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--axis);background:var(--bg2);font-size:14px}
+.frov-h{font-size:12px;color:var(--ink2);margin:0 0 4px!important}
+.frobs{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg2)}
+.frobs h4{margin-top:0!important}
+.frav{margin:12px 0;padding:10px 14px;border:1px solid var(--warn);border-radius:10px}
+.frav h4{margin-top:0!important}
+.frofc{font-size:14px}
+
+.frchart{margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}
+.frctop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.frctop .btn{min-height:40px;padding:0 14px}
+.frmap{isolation:isolate}
+/* 全画面：天気図の部品ごと画面いっぱいに（小窓 .ntip の z-index 1000 より下、☰ボタンより上） */
+html.frnoscroll,html.frnoscroll body{overflow:hidden}
+.frchart.frfull{position:fixed;inset:0;z-index:990;margin:0;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border:0;background:var(--bg);display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.frfull #frCm:not([hidden]),.frfull #frCj:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+.frfull .frcbar{margin:0}
+.frfull .frmap{flex:1;height:auto;min-height:200px}
+.frfull .frleg{margin:2px 0}
+.frfull .frstep{max-height:24vh;overflow:auto;margin:0;font-size:13.5px}
+.frfull #frCm>.frn,.frfull #frCj>.frn{display:none}
+.frfull .frjma{flex:1;min-height:0;margin:6px 0 0;display:flex;flex-direction:column}
+.frfull .frjma img{flex:1;min-height:0;width:100%;object-fit:contain;max-width:none}
+@media (max-width:640px){.frctop .lg{display:none}.frfull .frstep{max-height:20vh}}
+.frcbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 8px}
+.frcbar .btn{min-height:40px;padding:0 12px}
+.frcbar select{min-height:40px;font:inherit;font-size:15px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.frchk{font-size:14px}
+.frmap{height:460px;border-radius:10px;border:1px solid var(--line);background:#e9eef3}
+.frlab{font-size:11.5px;color:#10263f;font-weight:800;text-align:center;background:rgba(255,255,255,.85);border-radius:4px;line-height:14px}
+.frhl{text-align:center;line-height:1;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.frhl b{display:block;font-size:17px}
+.frhl small{font-size:10.5px;color:#22303b;font-weight:700}
+.frleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin:6px 0}
+.frleg i{display:inline-block;width:22px;height:0;margin-right:5px;vertical-align:middle;border-top:2px solid var(--ink)}
+.frleg i.l6{border-top:2px dashed #6aa9e9}.frleg i.l12{border-top:2px dashed #2b66a8}.frleg i.l18{border-top:2px dashed #6a4ce2}
+.frstep{font-size:14.5px;line-height:1.75;background:var(--bg2);border-radius:10px;padding:10px 12px;margin:6px 0}
+.frjma{margin:10px 0 4px}
+.frjma img{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+.frjma figcaption{font-size:13px;color:var(--ink2);margin-top:4px}
+#frAbout .legend{font-size:14px}
+/* 用語の説明：押すと小窓（store.js の NatureTip）。押せることがわかるよう、うすい点線の下線だけ付ける */
+.frgl{text-decoration:underline dotted;text-decoration-color:var(--axis);text-decoration-thickness:1.5px;text-underline-offset:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.frgl[aria-expanded=true]{background:var(--sel);border-radius:3px}
+/* 用語の小窓の図解（fcore.js の FIG） */
+.ntip .tipfig{margin:2px 0 8px;padding:6px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.ntip .tipfig svg{display:block;width:100%;max-width:320px;height:auto;margin:0 auto;font-family:inherit}
+
+@media (max-width:640px){
+  .frchips{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .frchips button{min-height:48px;padding:6px 9px}
+  .frchips button b{font-size:14px}
+  .frchips button small{display:none}
+  .frrow{gap:10px}
+  .frseg button{padding:0 10px;font-size:13.5px}
+  /* スマホ：期間は4つ横並び、テーマは2列×2段にして、ボタンが中途半端に折り返さないように */
+  .frrow>.frg{width:100%}
+  .frhead h2{font-size:20px;text-wrap:pretty}
+  #frPer{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  #frPer button{padding:0 4px}
+  #frTh{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  #frTh button:nth-child(odd){border-left:0}
+  #frTh button:nth-child(n+3){border-top:1px solid var(--line)}
+  .frrow2 .inl{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;font-size:13px;color:var(--ink2)}
+  .frrow2 select{max-width:none;width:100%}
+  .frrow2 .btn{width:100%}
+  .frs{padding:12px 12px 14px;border-radius:10px}
+  .frb{font-size:14.5px}
+  .frmap{height:340px}
+  .frt{font-size:12.5px}
+  .frt th,.frt td{padding:5px 6px}
+}

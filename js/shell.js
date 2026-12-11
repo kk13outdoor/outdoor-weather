@@ -2,7 +2,7 @@
    ページを増やすときは PAGES に1行足す。
    - 作ってあるページ: js に書いたファイルを、初めて開いたときに読み込む
      （そのファイルは window.NaturePages['ページid']={mount(el){…}} を登録する）
-   - needs: そのページが先に必要とするページ（例：SPOTS は WEATHER の判定を使う）
+   - needs: そのページが先に必要とするページ
    - 準備中のページ: soon:true にして plan に予定を書く */
 (()=>{'use strict';
 const $=s=>document.querySelector(s);
@@ -11,7 +11,7 @@ const PAGES=[
   {id:'weather',name:'Nature WEATHER',desc:'山・海・川の7日間予報を比べる'},
   {id:'forecast',name:'Nature FORECAST',desc:'山域ごとの気象解析レポート（気圧配置・寒気・風・降雪）',js:'js/forecast.js'},
   {id:'mtdata',name:'Nature Mt.DATA',desc:'北海道の山のデータベース。傾向から山を選べる',js:'js/mtdata.js'},
-  {id:'spots',name:'Nature SPOTS',desc:'出発地からの移動時間と天気で、行き先の候補を探す',js:'js/spots.js',needs:'weather'},
+  {id:'scope',name:'Nature SCOPE',desc:'宇宙・上空・地上・大地・星空から、いまの北海道をのぞく',js:'js/scope.js'},
 ];
 const byId=id=>PAGES.find(p=>p.id===id)||PAGES[0];
 const url=id=>location.pathname+(id==='weather'?'':'?p='+id);

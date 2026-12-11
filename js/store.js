@@ -89,7 +89,7 @@ window.NatureTip=(()=>{
 
 /* 出発地。初めは「秀岳荘 白石店」（お店の位置）。
    変えた場所は、この端末のブラウザの中（localStorage）にだけ、約1km四方に丸めて保存する。公開ファイルには入れない。
-   Nature SPOTS と Nature Mt.DATA が同じ出発地を使う。 */
+   Nature Mt.DATA が使う（変更も Mt.DATA のページで行う）。 */
 window.NatureHome=(()=>{
   const K='nature.home.v1';
   const DEFAULT={lat:43.05198,lon:141.40424,label:'秀岳荘 白石店（札幌市白石区）'};

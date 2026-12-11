@@ -1,6 +1,6 @@
 /* Nature Mt.DATA：北海道の山のデータベース（data/mountains.json を読んで一覧にする）
    メイン機能は「山を選ぶ」：出発地からの移動時間・登山時間・標高・標高差・難しさ・特徴を組み合わせて、山を絞り込む。
-   出発地は Nature SPOTS と共通（初めは秀岳荘 白石店）。移動時間の計算は store.js の NatureDrive。 */
+   出発地はこのページで変えられる（初めは秀岳荘 白石店）。移動時間の計算は store.js の NatureDrive。 */
 (()=>{'use strict';
 const U=window.NatureUtil,esc=U.esc;
 window.NaturePages=window.NaturePages||{};
@@ -94,7 +94,7 @@ function mount(el){
       <li>赤色立体地図は、国土地理院が全国で公開している地理院タイル（赤色立体地図はアジア航測株式会社の登録商標・特許技術）を表示しています。</li>
       <li>バッジは、日本百名山・日本二百名山・日本三百名山・新日本百名山・花の百名山・新・花の百名山・一等三角点百名山・北海道百名山（山と溪谷社、初版と新版の108座）・北海道の山カタログ（156座）・国土地理院の主な山（「日本の主な山岳標高」の北海道分127座）・札幌50峰（さっぽろ文庫）・日本百低山（山と溪谷2024年11月号の北海道4座）の印です。Wikipedia や各ページの一覧を元に付けています。</li>
       <li>山名・よみ・一部の標高は OpenStreetMap（© OpenStreetMap contributors, ODbL）のデータも使っています。よみは、わかる山だけ載せています。</li>
-      <li>出発地からの移動時間は、道案内の無料サービス（OSRM）の道のりを、下道の平均 約45km/h で割った目安です。登山口までの林道・渋滞・冬の通行止めは入っていません。島の山（利尻山・礼文岳）は、フェリーで渡るため対象外です。</li>
+      <li>出発地からの移動時間は、道案内の無料サービス（OSRM）の道のりを、下道の平均 約45km/h で割った目安です。登山口までの林道・渋滞・冬の通行止めは入っていません。島の山（利尻山・礼文岳）は、フェリーで渡るため対象外です。移動時間の計算のため、出発地と登山口の位置を OSRM に送ります。</li>
       <li>駐車場の広さ・冬の閉鎖・林道の通行止め・入山規制は、時期で変わります。<b>出発前に、必ず自治体・管理者・最新の情報で確認してください。</b></li>
     </ul>
   </div>
@@ -104,9 +104,60 @@ function mount(el){
   const st={q:'',sort:'area',th:false,det:false,sel:{},tags:new Set(),bd:new Set(),shown:24};
 
   /* ---------- 出発地の表示と、移動時間の計算 ---------- */
+  const GSI_ADDR='https://msearch.gsi.go.jp/address-search/AddressSearch?q=';
+  let found=[];
   function homeBox(msg){
-    const h=window.NatureHome.get();
-    $('#pkHome').innerHTML=`<span class="pkhl">出発地</span><b>${esc(h.label)}</b><span class="muted">${window.NatureHome.isCustom()?'（変更済み）':'（初めの設定）'}</span><a class="pkhc" href="${location.pathname}?p=spots" data-p="spots">出発地を変える（Nature SPOTS）</a><span class="muted pkhm">${esc(msg||'')}</span>`;
+    const h=window.NatureHome.get(),box=$('#pkHome');
+    if(!box.querySelector('.pkhs'))box.innerHTML='<span class="pkhs"></span><span class="muted pkhm" role="status"></span><div class="sphome pkhe" hidden></div>';
+    const open=!box.querySelector('.pkhe').hidden;
+    box.querySelector('.pkhs').innerHTML=`<span class="pkhl">出発地</span><b>${esc(h.label)}</b><span class="muted">${window.NatureHome.isCustom()?'（変更済み）':'（初めの設定）'}</span><button type="button" class="pkhc" id="hChg" aria-expanded="${open}">出発地を変える</button>`;
+    box.querySelector('.pkhm').textContent=msg||'';
+    box.querySelector('#hChg').onclick=()=>editHome(box.querySelector('.pkhe').hidden);
+  }
+  /* 出発地の変更欄を開く・閉じる */
+  function editHome(open){
+    const b=$('#pkHome .pkhe');
+    b.hidden=!open;$('#hChg').setAttribute('aria-expanded',String(open));
+    if(!open){b.innerHTML='';return;}
+    b.innerHTML=`<div class="row"><input id="hQ" type="search" placeholder="例：札幌駅、北広島市、苫小牧" aria-label="出発地の地名" autocomplete="off" enterkeyhint="search"><button type="button" class="btn primary" id="hGo">探す</button><button type="button" class="btn" id="hGeo">いまの場所を使う</button></div>
+<p class="note" id="hMsg" role="status"></p>
+<ul class="spres" id="hRes"></ul>
+<p><button type="button" class="btn" id="hCan">変更をやめる</button> ${window.NatureHome.isCustom()?'<button type="button" class="btn" id="hDef">秀岳荘 白石店にもどす</button>':''}</p>
+<p class="spprv">変えた出発地は、<b>この端末のブラウザ内だけ</b>に、<b>約1km四方に丸めて</b>保存します。</p>`;
+    const q=$('#hQ'),say=t=>{const p=$('#hMsg');if(p)p.textContent=t;};
+    const go=async()=>{
+      const v=q.value.trim();if(!v){say('地名を入れてください。');return;}
+      say('探しています…');
+      try{
+        const r=await fetch(GSI_ADDR+encodeURIComponent(v)).then(x=>x.json());
+        const seen=new Set();found=[];
+        for(const f of r||[]){const [lo,la]=f.geometry.coordinates,t=f.properties.title;
+          if(la<24||la>46||lo<122||lo>146||seen.has(t))continue;seen.add(t);found.push({label:t,lat:la,lon:lo});if(found.length>=6)break;}
+        const list=$('#hRes');if(!list)return;
+        list.innerHTML=found.map((x,i)=>`<li><button type="button" data-i="${i}">${esc(x.label)}</button></li>`).join('');
+        say(found.length?'出発地を選んでください。':'見つかりませんでした。別の言い方（市町村名・駅名など）で試してください。');
+      }catch(e){say('検索できませんでした。通信を確かめてください。');}
+    };
+    $('#hGo').onclick=go;
+    q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+    $('#hRes').onclick=e=>{const bt=e.target.closest('[data-i]');if(bt&&found[+bt.dataset.i])setHome(found[+bt.dataset.i]);};
+    $('#hGeo').onclick=()=>{
+      if(!navigator.geolocation){say('この端末では、いまの場所を調べられません。地名で探してください。');return;}
+      say('いまの場所を調べています…（許可の確認が出たら「許可」を押してください）');
+      navigator.geolocation.getCurrentPosition(p=>setHome({lat:p.coords.latitude,lon:p.coords.longitude,label:'いまの場所の近く'}),
+        ()=>say('いまの場所を調べられませんでした。地名で探してください。'),{timeout:15000,maximumAge:600000});
+    };
+    $('#hCan').onclick=()=>editHome(false);
+    const d=$('#hDef');if(d)d.onclick=()=>setHome(null);
+    q.focus();
+  }
+  /* h=null は初めの出発地にもどす */
+  function setHome(h){
+    if(h)window.NatureHome.set(h);else window.NatureHome.reset();
+    editHome(false);
+    ctx.drive=new Map();driveState='idle';driveKey='';
+    if(all.length)calcDrive();else homeBox();
+    filters();render();
   }
   async function calcDrive(){
     const key=window.NatureDrive.key();

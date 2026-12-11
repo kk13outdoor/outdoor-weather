@@ -1,0 +1,965 @@
+/* Nature SCOPE：宇宙・上空・地上・大地・星空・絶景の6つの高さから、いまの北海道をのぞくページ。
+   - 宇宙：NASA GIBS の衛星写真（日付を動かす・何年前と比べる・雪を強調・夜の明かり）
+   - 上空：気象庁 ひまわり（日本域）の雲の早回し＋雨雲レーダー（ナウキャスト）
+   - 地上：気象庁 アメダスの最新値（気温・積雪・降雪・風・雨）とランキング、ライブカメラへのリンク
+   - 大地：気象庁 噴火警報（北海道の火山）と、最近の地震
+   - 星空：今夜の星図（astronomy-engine）、ISSの見える時刻（satellite.js＋CelesTrak）、オーロラ（NOAA）、流星群
+   - 絶景：Open-Meteo の予報から、雲海・ダイヤモンドダスト・霧氷・朝焼け・夕焼け・星空の「チャンス」を規則で判定
+   どれも無料・APIキーなし。取得に失敗したものは「取れなかった」と出し、古い値を新しく見せない。 */
+(()=>{'use strict';
+window.NaturePages=window.NaturePages||{};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const JMA='https://www.jma.go.jp/bosai/';
+const GIBS='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
+const GSI_STD='https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png';
+const GSI_ATTR='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
+const HB=[[41.35,139.3],[45.55,145.85]];   /* 北海道が入る範囲 */
+const LIBS={astro:['https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js','Astronomy'],
+  sat:['https://cdnjs.cloudflare.com/ajax/libs/satellite.js/5.0.0/satellite.min.js','satellite']};
+const WD='日月火水木金土';
+const pad=n=>String(n).padStart(2,'0');
+const J=d=>new Date(d.getTime()+9*36e5);   /* 日本時間の数字を getUTC* で読むため */
+const hm=d=>{const j=J(d);return pad(j.getUTCHours())+':'+pad(j.getUTCMinutes());};
+const md=d=>{const j=J(d);return `${j.getUTCMonth()+1}/${j.getUTCDate()}(${WD[j.getUTCDay()]})`;};
+const ymd=d=>{const j=J(d);return `${j.getUTCFullYear()}-${pad(j.getUTCMonth()+1)}-${pad(j.getUTCDate())}`;};
+const jdate=s=>new Date(s+'T12:00:00+09:00');
+const tUTC=s=>new Date(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8,10),+s.slice(10,12)));
+const f1=v=>(Math.round(v*10)/10).toFixed(1).replace('-','−');
+const r0=v=>String(Math.round(v)).replace('-','−');
+async function getJSON(u,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||20000);
+  try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}}
+async function getText(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}
+const libP={};
+function lib(k){const [src,g]=LIBS[k];if(window[g])return Promise.resolve();
+  return libP[k]||(libP[k]=new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{libP[k]=null;ng(new Error(k));};document.head.append(s);}));}
+const LS={get(k,maxAge){try{const o=JSON.parse(localStorage.getItem(k));if(o&&(!maxAge||Date.now()-o.t<maxAge))return o.v;}catch(e){}return null;},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),v}));}catch(e){}}};
+const memo={};   /* そのページを開いている間だけ覚える（同じデータを何度も取らない） */
+async function once(k,ms,f){const m=memo[k];if(m&&Date.now()-m.t<ms)return m.p;const p=f();memo[k]={t:Date.now(),p};p.catch(()=>{if(memo[k]&&memo[k].p===p)delete memo[k];});return p;}
+
+/* ---------- アイコン（線だけの簡単な絵） ---------- */
+const IC={
+  sat:'<path d="M4 20l4-4M9.5 6.5l8 8M7 9l3-3 8 8-3 3zM3 13l3-3 3 3-3 3zM15 3l3-3 3 3-3 3z" transform="translate(0 1)"/>',
+  cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',
+  ground:'<path d="M3 20h18M5 20l5-9 3 5 2-3 4 7"/><circle cx="17" cy="6" r="2"/>',
+  earth:'<path d="M3 19l6-12 3 6 2-3 7 9z"/><path d="M8 4l1 2M12 3v2M16 4l-1 2"/>',
+  sky:'<path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z"/><path d="M6 5l.5 1.5L8 7l-1.5.5L6 9l-.5-1.5L4 7l1.5-.5z"/>',
+  view:'<path d="M2 17c3-2 5-2 8 0s5 2 8 0 3-1 4-1"/><path d="M5 13l4-6 3 4 2-2 4 4"/><circle cx="18" cy="5" r="1.6"/>'
+};
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const MODES=[
+  {k:'sat',t:'宇宙',s:'衛星写真'},
+  {k:'cloud',t:'上空',s:'雲と雨雲'},
+  {k:'ground',t:'地上',s:'いまの現地'},
+  {k:'earth',t:'大地',s:'火山と地震'},
+  {k:'sky',t:'星空',s:'夜空と宇宙'},
+  {k:'view',t:'絶景',s:'チャンス予報'},
+];
+
+function mount(el){
+  el.innerHTML=`
+<header class="phd band"><div class="wrap">
+  <h1>Nature SCOPE</h1>
+  <p class="lead">宇宙・上空・地上・大地・星空から、いまの北海道をのぞく。</p>
+  <div class="sctoday" id="scToday" aria-live="polite"><span class="sctl0">今日の話題を集めています…</span></div>
+</div></header>
+<section class="band scnext"><div class="wrap">
+  <h2 class="scnh">これから36時間の見どころ</h2>
+  <ol class="sctimeline" id="scLine"><li class="sctl0">計算しています…</li></ol>
+</div></section>
+<section class="band scband"><div class="wrap">
+  <div class="scmodes" role="tablist" aria-label="見る高さ">${MODES.map(m=>`<button type="button" role="tab" class="scmode" data-m="${m.k}" aria-selected="false">${ico(m.k)}<b>${m.t}</b><small>${m.s}</small></button>`).join('')}</div>
+  <div class="scstage">
+    <div class="scmapw" id="scMapW">
+      <div class="scmap" id="scMap" aria-label="地図"></div>
+      <div class="scmap sccmp" id="scMap2" hidden aria-label="比べる地図"></div>
+      <div class="scmlab" id="scLab1" hidden></div><div class="scmlab r" id="scLab2" hidden></div>
+      <div class="sctb" id="scTb" hidden>
+        <button type="button" class="scplay" id="scPlay" aria-label="再生">▶</button>
+        <input type="range" id="scRange" min="0" max="0" value="0" aria-label="時刻">
+        <span class="sctlab" id="scTLab"></span>
+      </div>
+      <p class="scmsg" id="scMsg" role="status" hidden></p>
+      <button type="button" class="scfs" id="scFs" aria-pressed="false">全画面</button>
+      <div class="scfsm" id="scFsM">${MODES.map(m=>`<button type="button" data-m="${m.k}">${m.t}</button>`).join('')}</div>
+    </div>
+    <p class="sctouch" id="scTouch" hidden>地図は2本指で拡大・移動。指1本で動かすときは「全画面」を押してください。</p>
+    <div class="scleg" id="scLeg"></div>
+  </div>
+  <div class="scpanel" id="scPanel"></div>
+  <details class="sclog" id="scLog"><summary><b>発見ノート</b><span id="scLogN" class="sclogn"></span></summary><div id="scLogB"></div></details>
+</div></section>
+<section class="band alt"><div class="wrap">
+  <details class="scabout"><summary>画面の見方・データの出どころ</summary>
+  <ul>
+    <li><b>宇宙</b>：NASA の衛星画像（GIBS / Worldview）。2018年からは NOAA-20 の VIIRS、それより前は Terra の MODIS。1日1〜2回の撮影で、1つの点が約250m（夜の明かりは約750m）。雲があると地面は見えません。「雪と氷を強調」は、雪や氷が水色、雲が白に写る色の組み合わせです。</li>
+    <li><b>上空</b>：気象庁 ひまわり9号の日本域の画像（赤外＝夜も見える、見た目の色＝昼だけ、雲頂強調＝雲の高さを強調）と、雨雲レーダー（降水ナウキャストの実況）。</li>
+    <li><b>地上</b>：気象庁 アメダスの最新の観測値（10分ごと）。ランキングは北海道内の観測点だけ。ライブカメラは各サイトのページを開きます。</li>
+    <li><b>大地</b>：気象庁の噴火警報・予報と、地震の情報（震源・震度に関する情報）。北海道とその周りの海だけを表示しています。<b>防災の判断は、必ず気象庁や自治体の発表で確かめてください。</b></li>
+    <li><b>星空</b>：星と惑星の位置は astronomy-engine で計算。ISS（国際宇宙ステーション）の軌道は CelesTrak の軌道要素から satellite.js で計算した目安です（数分ずれることがあります）。見える通過＝空が暗く、ISSに日が当たっていて、高さ10度以上。オーロラは NOAA 宇宙天気予報センターの Kp 指数（地磁気の乱れ。0〜9）。北海道で見える目安は Kp7 以上で、北の空の低いところが写真で赤く写る程度です。</li>
+    <li><b>これから36時間の見どころ</b>：日の出・日の入りとISS・流星群は「星空」で選んだ場所の計算、チャンスは「絶景」の判定が「チャンスあり」以上のものです。<b>地図の「全画面」</b>では下のボタンで見る高さを切り替え、時刻のつまみは←→キーでも動きます（Escで閉じる）。</li>
+    <li><b>星が見える％</b>（星空）：15の地域の代表地点の雲の予報から、(1−低い雲)×(1−中くらいの雲)×(1−高い雲の半分) を時間ごとに出し、気象庁・欧州（ECMWF）・米国（GFS）の3モデルで平均した目安です。信頼度は3モデルの差で決め、予報は3夜先までです。</li>
+    <li><b>絶景</b>：Open-Meteo の予報（気温・湿度・雲の量・風・視程）から、このページが決めた規則で「チャンス」を出しています。見られることを保証するものではありません。
+      雲海＝明け方に霧や低い雲が多く・風が弱く・上空の雲が少ない。ダイヤモンドダスト＝明け方に−10℃以下・風が弱く・晴れ。霧氷＝明け方に−5℃以下・湿度90%以上。朝焼け・夕焼け＝日の出・日の入りのころに中・上空の雲がほどよくあり、低い雲が少ない。星空＝夜（21〜2時）の雲が少ない（月が明るいと1段下げる）。</li>
+  </ul></details>
+</div></section>`;
+  const $=s=>el.querySelector(s);
+  const st={mode:LS.get('nature.scope.mode')||'sat'};
+  if(!MODES.some(m=>m.k===st.mode))st.mode='sat';
+  const msg=(t,err)=>{const p=$('#scMsg');p.hidden=!t;p.textContent=t||'';p.classList.toggle('err',!!err);};
+
+  /* ---------- 地図 ---------- */
+  const map=L.map($('#scMap'),{zoomControl:true,minZoom:2,maxZoom:12,worldCopyJump:true,zoomSnap:.5});
+  map.fitBounds(HB);
+  const base=L.tileLayer(GSI_STD,{maxZoom:18,attribution:GSI_ATTR,opacity:.55});
+  let map2=null,syncing=false;
+  const sync=(a,b)=>a.on('move',()=>{if(syncing||!b)return;syncing=true;b.setView(a.getCenter(),a.getZoom(),{animate:false});syncing=false;});
+  function ensureMap2(){
+    if(map2)return map2;
+    map2=L.map($('#scMap2'),{zoomControl:false,attributionControl:false,minZoom:2,maxZoom:12,zoomSnap:.5});
+    map2.setView(map.getCenter(),map.getZoom());
+    if(window.matchMedia('(pointer:coarse)').matches&&!$('#scMapW').classList.contains('scfull'))map2.dragging.disable();
+    sync(map,map2);sync(map2,map);return map2;
+  }
+  const resize=()=>{map.invalidateSize();if(map2)map2.invalidateSize();};
+
+  /* ---------- 時刻のつまみ（宇宙・上空で使う） ---------- */
+  const TB={n:0,i:0,timer:null,fn:null,lab:null,speed:700,
+    set(n,i,lab,fn,speed){this.stop();this.n=n;this.lab=lab;this.fn=fn;this.speed=speed||700;
+      const r=$('#scRange');r.max=String(Math.max(0,n-1));$('#scTb').hidden=n<2;this.go(i);},
+    go(i){this.i=Math.max(0,Math.min(this.n-1,i));$('#scRange').value=String(this.i);$('#scTLab').textContent=this.lab?this.lab(this.i):'';if(this.fn)this.fn(this.i);},
+    play(){if(this.timer){this.stop();return;}$('#scPlay').textContent='❚❚';$('#scPlay').setAttribute('aria-label','止める');
+      if(this.i>=this.n-1)this.go(0);
+      this.timer=setInterval(()=>{if(this.i>=this.n-1){this.go(0);}else this.go(this.i+1);},this.speed);},
+    stop(){if(this.timer)clearInterval(this.timer);this.timer=null;$('#scPlay').textContent='▶';$('#scPlay').setAttribute('aria-label','再生');},
+    hide(){this.stop();this.fn=null;$('#scTb').hidden=true;}
+  };
+  $('#scPlay').onclick=()=>TB.play();
+  $('#scRange').oninput=e=>{TB.stop();TB.go(+e.target.value);};
+
+  /* =====================================================================
+     宇宙：衛星写真
+     ===================================================================== */
+  const SATP={
+    true:{t:'見た目の色',id:d=>d>='2018-01-05'?'VIIRS_NOAA20_CorrectedReflectance_TrueColor':'MODIS_Terra_CorrectedReflectance_TrueColor',lv:9,ext:'jpg',min:'2000-03-01'},
+    snow:{t:'雪と氷を強調',id:d=>d>='2018-01-05'?'VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1':'MODIS_Terra_CorrectedReflectance_Bands721',lv:9,ext:'jpg',min:'2000-03-01'},
+    night:{t:'夜の明かり',id:()=>'VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance',lv:8,ext:'png',min:'2018-01-05'},
+  };
+  const satName=(p,d)=>p==='night'||d>='2018-01-05'?'NOAA-20（VIIRS）':'Terra（MODIS）';
+  const gibs=(p,d)=>{const P=SATP[p];return L.tileLayer(`${GIBS}${P.id(d)}/default/${d}/GoogleMapsCompatible_Level${P.lv}/{z}/{y}/{x}.${P.ext}`,
+    {maxNativeZoom:P.lv,maxZoom:12,attribution:'衛星画像：<a href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener">NASA Worldview / GIBS</a>'});};
+  /* 新しい日の画像は、北海道の上を通る昼すぎ（13時半ごろ）＋処理の時間のあとに出る。17時までは前の日を最新とする */
+  /* 夜の明かりは夜中（日本時間1時半ごろ）の撮影で、世界時では前の日の日付になる。さらに処理を待つため、もう1日前を最新とする */
+  const latestSatDay=p=>{const j=J(new Date());const d=new Date(Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate()));if(j.getUTCHours()<17)d.setUTCDate(d.getUTCDate()-1);if(p==='night')d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);};
+  const addDays=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+  const yearsAgo=(s,n)=>{let [y,m,d]=s.split('-').map(Number);y-=n;if(m===2&&d===29)d=28;return `${y}-${pad(m)}-${pad(d)}`;};
+  const fmtDay=s=>{const d=new Date(s+'T00:00:00Z');return `${d.getUTCFullYear()}年${d.getUTCMonth()+1}月${d.getUTCDate()}日(${WD[d.getUTCDay()]})`;};
+  const SPOTS=[['北海道全体',null],['流氷（オホーツク海）',[44.5,144.3],7],['大雪山・十勝岳',[43.55,142.75],9],['知床半島',[44.1,145.1],9],['石狩湾と札幌',[43.2,141.2],9],['羊蹄山・ニセコ',[42.85,140.8],10],['道南・駒ヶ岳',[42.0,140.7],9],['日高山脈',[42.75,142.75],8.5],['釧路湿原と阿寒',[43.3,144.2],8.5]];
+  const SAT={p:'true',day:null,cmp:false,cmpY:1,lay:null,lay2:null,
+    on(){
+      if(!this.day)this.day=latestSatDay(this.p);
+      map.removeLayer(base);
+      this.panel();this.frames();this.draw();
+    },
+    off(){if(this.lay){map.removeLayer(this.lay);this.lay=null;}this.setCmp(false,true);TB.hide();map.addLayer(base);},
+    frames(){/* つまみ＝選んだ日の前の30日 */
+      if(this.day>latestSatDay(this.p))this.day=latestSatDay(this.p);
+      const end=this.day,days=[];for(let k=29;k>=0;k--)days.push(addDays(end,-k));
+      this.days=days;TB.set(days.length,days.length-1,i=>fmtDay(days[i]),i=>{this.day=days[i];this.draw(true);},1100);
+    },
+    draw(fromTB){
+      const d=this.day,P=SATP[this.p];
+      if(d<P.min){msg(`${P.t}の画像は ${P.min.slice(0,4)}年からです。`,true);return;}
+      msg('');
+      const old=this.lay;this.lay=gibs(this.p,d).addTo(map);
+      if(old){const rm=()=>map.removeLayer(old);this.lay.once('load',rm);setTimeout(rm,5000);}
+      const l1=$('#scLab1');l1.hidden=false;l1.textContent=`${fmtDay(d)}　${satName(this.p,d)}`;
+      if(this.cmp)this.drawCmp();
+      if(!fromTB)$('#scDay').value=d;
+      const nt=$('#scSatNote');if(nt)nt.textContent=this.p==='night'?'夜の明かり：夜中（1時半ごろ）の撮影。街の明かり・イカ釣り漁船の光・月明かりの雲や雪が写ります。':'昼すぎ（13時半ごろ）の撮影。白いところは雲か雪。「雪と氷を強調」にすると、雪・氷は水色、雲は白っぽく分かれます。';
+    },
+    drawCmp(){
+      const m2=ensureMap2(),d2=yearsAgo(this.day,this.cmpY);
+      if(this.lay2)m2.removeLayer(this.lay2);
+      this.lay2=gibs(this.p,d2).addTo(m2);
+      const l2=$('#scLab2');l2.hidden=false;l2.textContent=`${this.cmpY}年前　${fmtDay(d2)}`;
+    },
+    setCmp(on,quiet){
+      this.cmp=on;$('#scMapW').classList.toggle('cmp',on);$('#scMap2').hidden=!on;$('#scLab2').hidden=!on;
+      if(!on){if(this.lay2&&map2){map2.removeLayer(this.lay2);}this.lay2=null;}
+      setTimeout(()=>{resize();if(on){map2.setView(map.getCenter(),map.getZoom(),{animate:false});}},30);
+      if(on&&!quiet)this.drawCmp();
+      const b=$('#scCmp');if(b)b.setAttribute('aria-pressed',String(on));
+    },
+    panel(){
+      $('#scLeg').innerHTML=`<span class="muted">画像：NASA。曇りの日は雲しか写りません。2本指（PCはホイール）で拡大できます。</span>`;
+      $('#scPanel').innerHTML=`
+<div class="scrow">
+  <div class="scgrp"><h3>写し方</h3><div class="scseg" id="scSatP">${Object.entries(SATP).map(([k,P])=>`<button type="button" data-p="${k}" aria-pressed="${k===this.p}">${P.t}</button>`).join('')}</div>
+    <p class="note" id="scSatNote"></p></div>
+  <div class="scgrp"><h3>日付（タイムマシン）</h3>
+    <div class="scline"><input type="date" id="scDay" min="2000-03-01" max="${latestSatDay(this.p)}" value="${this.day}"><button type="button" class="btn" id="scLatest">最新</button></div>
+    <div class="scseg" id="scAgo">${[1,5,10,20].map(n=>`<button type="button" data-y="${n}">${n}年前の同じ日</button>`).join('')}</div>
+  </div>
+  <div class="scgrp"><h3>比べる</h3>
+    <div class="scline"><button type="button" class="btn" id="scCmp" aria-pressed="${this.cmp}">左右に並べて比べる</button>
+    <select id="scCmpY" aria-label="比べる年">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}"${n===this.cmpY?' selected':''}>${n}年前と</option>`).join('')}</select></div>
+    <p class="note">左が選んだ日、右がその何年前の同じ日。地図は一緒に動きます。</p></div>
+</div>
+<h3 class="sch3">見どころへ飛ぶ</h3>
+<div class="scchips" id="scSpots">${SPOTS.map((s,i)=>`<button type="button" class="scchip" data-i="${i}">${esc(s[0])}</button>`).join('')}</div>`;
+      $('#scSatP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;this.p=b.dataset.p;
+        if(this.day<SATP[this.p].min)this.day=latestSatDay(this.p);
+        $('#scSatP').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));this.frames();};
+      $('#scDay').onchange=e=>{const v=e.target.value;if(!v)return;this.day=v>latestSatDay(this.p)?latestSatDay(this.p):v;this.frames();};
+      $('#scLatest').onclick=()=>{this.day=latestSatDay(this.p);this.frames();};
+      $('#scAgo').onclick=e=>{const b=e.target.closest('[data-y]');if(!b)return;this.day=yearsAgo(latestSatDay(this.p),+b.dataset.y);this.frames();};
+      $('#scCmp').onclick=()=>this.setCmp(!this.cmp);
+      $('#scCmpY').onchange=e=>{this.cmpY=+e.target.value;if(this.cmp)this.drawCmp();else this.setCmp(true);};
+      $('#scSpots').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const s=SPOTS[+b.dataset.i];if(s[1])map.flyTo(s[1],s[2],{duration:1.2});else map.flyToBounds(HB,{duration:1.2});};
+    }
+  };
+
+  /* =====================================================================
+     上空：ひまわり＋雨雲レーダー
+     ===================================================================== */
+  const HIMA=JMA+'himawari/data/satimg/';
+  const HP={'B13/TBB':'赤外（夜も見える）','REP/ETC':'見た目の色（昼だけ）','SND/ETC':'雲頂強調（高い雲）'};
+  const CLD={p:'B13/TBB',range:'3h',radar:true,frames:[],lays:[],
+    async on(){
+      this.panel();
+      map.fitBounds([[38.5,131],[48.5,152]]);
+      await this.load();
+    },
+    off(){this.clear();TB.hide();$('#scLab1').hidden=true;},
+    clear(){for(const l of this.lays)if(l){map.removeLayer(l.h);if(l.r)map.removeLayer(l.r);}this.lays=[];},
+    async load(){
+      msg('ひまわりの画像の一覧を読み込んでいます…');
+      let hs,rs;
+      try{[hs,rs]=await Promise.all([
+        once('hima',3*60e3,()=>getJSON(HIMA+'targetTimes_jp.json')),
+        once('nowc',3*60e3,()=>getJSON(JMA+'jmatile/data/nowc/targetTimes_N1.json').catch(()=>[]))]);}
+      catch(e){msg('ひまわりの画像の一覧を読み込めませんでした。時間をおいて、もう一度開いてください。',true);return;}
+      if(cur!==this)return;
+      msg('');
+      const list=hs.slice().sort((a,b)=>a.validtime<b.validtime?-1:1);
+      let fr;
+      if(this.range==='3h'){fr=list.filter(x=>+x.validtime.slice(10,12)%10===0).slice(-19);}
+      else{fr=list.filter(x=>x.validtime.slice(10,12)==='00').slice(-25);}
+      const rad=(rs||[]).filter(x=>x.basetime===x.validtime&&(x.elements||[]).includes('hrpns')).map(x=>({...x,t:tUTC(x.validtime).getTime()})).sort((a,b)=>a.t-b.t);
+      this.frames=fr.map(x=>{const t=tUTC(x.validtime);let r=null;
+        for(const y of rad)if(y.t<=t.getTime()&&t.getTime()-y.t<=10*60e3)r=y;
+        return {b:x.basetime,v:x.validtime,t,r};});
+      this.clear();this.lays=new Array(this.frames.length).fill(null);
+      if(!this.frames.length){msg('ひまわりの画像がありません。',true);return;}
+      TB.set(this.frames.length,this.frames.length-1,i=>{const f=this.frames[i];return `${md(f.t)} ${hm(f.t)}${this.radar&&!f.r?'（雨雲なし）':''}`;},i=>this.show(i),this.range==='3h'?450:600);
+    },
+    layer(i){
+      if(this.lays[i])return this.lays[i];
+      const f=this.frames[i];
+      const h=L.tileLayer(`${HIMA}${f.b}/jp/${f.v}/${this.p}/{z}/{x}/{y}.jpg`,{minNativeZoom:4,maxNativeZoom:6,maxZoom:12,opacity:0,attribution:'衛星画像：<a href="https://www.jma.go.jp/bosai/map.html#contents=himawari" target="_blank" rel="noopener">気象庁</a>'}).addTo(map);
+      let r=null;
+      if(this.radar&&f.r)r=L.tileLayer(`${JMA}jmatile/data/nowc/${f.r.basetime}/none/${f.r.validtime}/surf/hrpns/{z}/{x}/{y}.png`,{minNativeZoom:4,maxNativeZoom:10,maxZoom:12,opacity:0,attribution:'雨雲：気象庁'}).addTo(map);
+      return this.lays[i]={h,r};
+    },
+    show(i){
+      for(let k=1;k<=2;k++)if(i+k<this.frames.length)this.layer(i+k);   /* 次のコマを先に読み込んでおく */
+      const L0=this.layer(i);
+      this.lays.forEach((l,k)=>{if(!l)return;const on=k===i;l.h.setOpacity(on?.75:0);if(l.r)l.r.setOpacity(on?.85:0);});
+      const lb=$('#scLab1');lb.hidden=false;lb.textContent=`ひまわり ${HP[this.p]}　${md(this.frames[i].t)} ${hm(this.frames[i].t)}`;
+      void L0;
+    },
+    panel(){
+      $('#scLeg').innerHTML=this.radar?`<span class="scramp"><i style="background:#f2f2ff"></i>1<i style="background:#a0d2ff"></i>5<i style="background:#218cff"></i>10<i style="background:#0041ff"></i>20<i style="background:#faf500"></i>30<i style="background:#ff9900"></i>50<i style="background:#ff2800"></i>80<i style="background:#b40068"></i> mm/時</span><span class="muted">雨雲レーダーは過去3時間まで</span>`:'<span class="muted">白いほど高く冷たい雲（赤外）</span>';
+      $('#scPanel').innerHTML=`
+<div class="scrow">
+  <div class="scgrp"><h3>雲の写し方</h3><div class="scseg" id="scHP">${Object.entries(HP).map(([k,t])=>`<button type="button" data-p="${k}" aria-pressed="${k===this.p}">${t}</button>`).join('')}</div></div>
+  <div class="scgrp"><h3>早回しの長さ</h3><div class="scseg" id="scHR"><button type="button" data-r="3h" aria-pressed="${this.range==='3h'}">3時間（10分ごと）</button><button type="button" data-r="24h" aria-pressed="${this.range==='24h'}">24時間（1時間ごと）</button></div></div>
+  <div class="scgrp"><h3>重ねる</h3><label class="scchk"><input type="checkbox" id="scRad"${this.radar?' checked':''}> 雨雲・雪雲レーダー</label></div>
+</div>
+<p class="note">▶で早回し。冬型の日は、日本海に筋のような雪雲が並び、北海道の日本海側に流れこむ様子が見えます。</p>`;
+      $('#scHP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;this.p=b.dataset.p;this.panel();this.load();};
+      $('#scHR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;this.range=b.dataset.r;this.panel();this.load();};
+      $('#scRad').onchange=e=>{this.radar=e.target.checked;this.panel();this.load();};
+    }
+  };
+
+  /* =====================================================================
+     地上：アメダス＋ライブカメラ
+     ===================================================================== */
+  const isHK=id=>{const p=+String(id).slice(0,2);return p>=11&&p<=24;};   /* 北海道のアメダス番号は11〜24で始まる */
+  const sc=(v,st)=>{for(const [x,c] of st)if(v<=x)return c;return st[st.length-1][1];};
+  const EL={
+    temp:{t:'気温',u:'℃',f:f1,c:v=>sc(v,[[-20,'#3b1f8f'],[-15,'#2a4bd7'],[-10,'#2f86e8'],[-5,'#5fb6f0'],[0,'#a6dcf5'],[5,'#e8f2c2'],[10,'#ffe082'],[20,'#ffb04c'],[99,'#e5402a']])},
+    snow:{t:'積雪の深さ',u:'cm',f:r0,c:v=>sc(v,[[0,'#cfd8e0'],[10,'#d8ecfa'],[30,'#9fd0f2'],[50,'#5fa8e8'],[100,'#2f6fd0'],[150,'#3a3fb8'],[999,'#6b2fa8']]),skip0:true},
+    snow24h:{t:'24時間の降雪',u:'cm',f:r0,c:v=>sc(v,[[0,'#cfd8e0'],[5,'#d8ecfa'],[10,'#9fd0f2'],[20,'#5fa8e8'],[30,'#2f6fd0'],[50,'#3a3fb8'],[999,'#6b2fa8']]),skip0:true},
+    wind:{t:'風速（10分平均）',u:'m/s',f:f1,c:v=>sc(v,[[3,'#e3f2e1'],[5,'#c5e8a8'],[8,'#ffe082'],[10,'#ffb04c'],[15,'#f26b3a'],[99,'#c62828']])},
+    precipitation1h:{t:'1時間の降水',u:'mm',f:f1,c:v=>sc(v,[[0,'#cfd8e0'],[1,'#d8ecfa'],[5,'#9fd0f2'],[10,'#218cff'],[20,'#faf500'],[30,'#ff9900'],[999,'#ff2800']]),skip0:true},
+  };
+  const WNCAMS=[['稚内市',45.385,141.712,'douhoku','410003018'],['留萌市港町',43.943,141.637,'douhoku','7CDDE907A38A'],['小樽市',43.205,140.968,'douou','7CDDE906428E'],['倶知安町',42.896,140.753,'douou','7CDDE9068774'],['夕張市',42.986,142.007,'douou','7CDDE908B6B7'],['上川町',43.866,142.807,'douhoku','410003019'],['美瑛町',43.587,142.468,'douhoku','7CDDE906EEC2'],['富良野市',43.347,142.403,'douhoku','7CDDE9068968'],['苫小牧市',42.680,141.697,'dounan','7CDDE907B89A'],['函館市（東向き）',41.761,140.718,'dounan','410003023'],['紋別市',44.357,143.347,'doutou','7CDDE9080B29'],['斜里町',43.893,144.649,'doutou','7CDDE906F81A'],['阿寒湖畔スキー場',43.424,144.084,'doutou','7CDDE9085DED'],['釧路市',43.001,144.380,'doutou','7CDDE90689DC']];
+  const NCAMS=[['大雪山旭岳（姿見駅から）',43.6628,142.8315,108],['摩周湖（第一展望台）',43.5536,144.5050,107],['屈斜路湖（美幌峠から）',43.6490,144.2495,118],['濤沸湖と斜里岳',43.9290,144.4090,113],['釧路湿原のタンチョウ（鶴居村）',43.2000,144.3250,73],['サロベツ湿原（幌延）',45.0320,141.7060,78]];
+  const CAMS=[...NCAMS.map(c=>({n:c[0],lat:c[1],lon:c[2],k:'山・湖・湿原（環境省）',u:`https://www.sizenken.biodic.go.jp/view_new.php?no=${c[3]}`})),
+    ...WNCAMS.map(c=>({n:c[0],lat:c[1],lon:c[2],k:'町・港（ウェザーニュース）',u:`https://weathernews.jp/onebox/livecam/hokkaido/${c[3]}/${c[4]}/`}))];
+  async function amedas(){
+    return once('amedas',5*60e3,async()=>{
+      const lt=(await getText(JMA+'amedas/data/latest_time.txt')).trim();
+      const t=new Date(lt),j=J(t),stamp=`${j.getUTCFullYear()}${pad(j.getUTCMonth()+1)}${pad(j.getUTCDate())}${pad(j.getUTCHours())}${pad(j.getUTCMinutes())}00`;
+      /* 積雪は1時間ごとの観測なので、正時の値でうめる */
+      const hs=stamp.slice(0,10)+'0000';
+      const [m,tb,mh]=await Promise.all([getJSON(`${JMA}amedas/data/map/${stamp}.json`),once('amtable',864e5,()=>getJSON(JMA+'amedas/const/amedastable.json')),
+        hs===stamp?Promise.resolve(null):getJSON(`${JMA}amedas/data/map/${hs}.json`).catch(()=>null)]);
+      if(mh)for(const id in mh)if(m[id])for(const k of ['snow','snow1h','snow6h','snow12h','snow24h'])if(!m[id][k]&&mh[id][k])m[id][k]=mh[id][k];
+      const out=[];
+      for(const id in m){if(!isHK(id)||!tb[id])continue;const s=tb[id];
+        out.push({id,n:s.kjName,lat:s.lat[0]+s.lat[1]/60,lon:s.lon[0]+s.lon[1]/60,alt:s.alt,v:m[id]});}
+      return {t,list:out};
+    });
+  }
+  const val=(s,k)=>{const x=s.v[k];return x&&x[0]!=null&&x[1]===0?x[0]:null;};
+  const GRD={el:'temp',cams:false,lay:null,cam:null,data:null,
+    async on(){
+      if(map.getZoom()<5.5)map.fitBounds(HB);
+      this.panel();msg('アメダスの最新値を読み込んでいます…');
+      try{this.data=await amedas();}catch(e){msg('アメダスを読み込めませんでした。時間をおいて、もう一度開いてください。',true);return;}
+      if(cur!==this)return;
+      msg('');this.draw();this.rank();
+      const lb=$('#scLab1');lb.hidden=false;lb.textContent=`アメダス ${md(this.data.t)} ${hm(this.data.t)} の観測`;
+    },
+    off(){if(this.lay){map.removeLayer(this.lay);this.lay=null;}if(this.cam){map.removeLayer(this.cam);this.cam=null;}$('#scLab1').hidden=true;},
+    draw(){
+      if(this.lay)map.removeLayer(this.lay);
+      const E=EL[this.el];this.lay=L.layerGroup().addTo(map);
+      for(const s of this.data.list){const v=val(s,this.el);if(v==null||(E.skip0&&v===0))continue;
+        const wd=this.el==='wind'?s.v.windDirection&&s.v.windDirection[0]:null;
+        const arrow=wd!=null&&wd>0&&v>=1?`<i class="scarr" style="transform:rotate(${wd*22.5+180}deg)">↑</i>`:'';
+        L.marker([s.lat,s.lon],{icon:L.divIcon({className:'',html:`<span class="scv" style="background:${E.c(v)}">${arrow}${E.f(v)}</span>`,iconSize:null,iconAnchor:[14,10]}),title:s.n,zIndexOffset:Math.round(Math.abs(v)*10)})
+          .bindPopup(()=>this.pop(s),{maxWidth:260}).addTo(this.lay);}
+      $('#scLeg').innerHTML=`<span><b>${E.t}</b>（${E.u}）</span><span class="muted">数字を押すと、その地点の観測値の一覧</span>`;
+      this.drawCams();
+    },
+    pop(s){const rows=Object.entries(EL).map(([k,E])=>{const v=val(s,k);return v==null?'':`<tr><th>${E.t}</th><td>${E.f(v)} ${E.u}</td></tr>`;}).join('');
+      return `<div class="scpp"><b>${esc(s.n)}</b> <span class="muted">標高${s.alt}m</span><table>${rows}</table><a href="https://www.jma.go.jp/bosai/amedas/#amdno=${s.id}" target="_blank" rel="noopener">気象庁のアメダスで見る</a></div>`;},
+    drawCams(){
+      if(this.cam){map.removeLayer(this.cam);this.cam=null;}
+      if(!this.cams)return;
+      this.cam=L.layerGroup().addTo(map);
+      for(const c of CAMS)L.marker([c.lat,c.lon],{icon:L.divIcon({className:'',html:'<span class="sccam">📷</span>',iconSize:[26,26],iconAnchor:[13,13]}),title:c.n,zIndexOffset:5000})
+        .bindPopup(`<div class="scpp"><b>${esc(c.n)}</b><br><span class="muted">${esc(c.k)}</span><br><a href="${esc(c.u)}" target="_blank" rel="noopener">カメラの画像を開く</a></div>`).addTo(this.cam);
+    },
+    rank(){
+      const L5=(k,desc,lab)=>{const a=this.data.list.map(s=>({s,v:val(s,k)})).filter(x=>x.v!=null&&(!EL[k].skip0||x.v>0));
+        a.sort((x,y)=>desc?y.v-x.v:x.v-y.v);
+        return `<div class="scrk"><h4>${lab}</h4>${a.length?`<ol>${a.slice(0,5).map(x=>`<li><button type="button" data-id="${x.s.id}">${esc(x.s.n)}</button><b>${EL[k].f(x.v)}</b><small>${EL[k].u}</small></li>`).join('')}</ol>`:'<p class="muted">該当なし</p>'}</div>`;};
+      $('#scRank').innerHTML=L5('temp',false,'いま一番寒い')+L5('temp',true,'いま一番暖かい')+L5('snow',true,'積雪が深い')+L5('snow24h',true,'24時間で雪が多く降った')+L5('wind',true,'風が強い')+L5('precipitation1h',true,'いま雨・雪が強い');
+    },
+    panel(){
+      $('#scPanel').innerHTML=`
+<div class="scrow">
+  <div class="scgrp"><h3>地図に出す値</h3><div class="scseg" id="scEl">${Object.entries(EL).map(([k,E])=>`<button type="button" data-k="${k}" aria-pressed="${k===this.el}">${E.t.replace('（10分平均）','')}</button>`).join('')}</div></div>
+  <div class="scgrp"><h3>重ねる</h3><label class="scchk"><input type="checkbox" id="scCams"${this.cams?' checked':''}> ライブカメラ（${CAMS.length}か所）</label></div>
+</div>
+<h3 class="sch3">今日の北海道一番（アメダスの最新値）</h3>
+<div class="scranks" id="scRank"><p class="muted">読み込み中…</p></div>`;
+      $('#scEl').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;this.el=b.dataset.k;$('#scEl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(this.data)this.draw();};
+      $('#scCams').onchange=e=>{this.cams=e.target.checked;this.drawCams();};
+      $('#scRank').onclick=e=>{const b=e.target.closest('[data-id]');if(!b||!this.data)return;const s=this.data.list.find(x=>x.id===b.dataset.id);if(!s)return;
+        map.flyTo([s.lat,s.lon],9,{duration:1});map.once('moveend',()=>L.popup({maxWidth:260}).setLatLng([s.lat,s.lon]).setContent(this.pop(s)).openOn(map));};
+    }
+  };
+
+  /* =====================================================================
+     大地：火山と地震
+     ===================================================================== */
+  const inHKsea=(la,lo)=>la>=40.8&&la<=46.6&&lo>=138.8&&lo<=149.8;
+  const parseCod=c=>{const m=/^([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)([+-]\d+)?/.exec(c||'');return m?{lat:+m[1],lon:+m[2],dep:m[3]!=null?Math.abs(+m[3])/1000:null}:null;};
+  const SHINDO={'1':'#d6e9f8','2':'#9fd0f2','3':'#5fb6f0','4':'#ffe082','5-':'#ffb04c','5+':'#f58b3a','6-':'#e5402a','6+':'#c62828','7':'#7b1fa2'};
+  const shindoTx=s=>s?('震度'+s.replace('-','弱').replace('+','強')):'震度なし';
+  async function quakes(){
+    return once('quake',5*60e3,async()=>{
+      const a=await getJSON(JMA+'quake/data/list.json');
+      const seen=new Set(),out=[];
+      for(const e of a){if(seen.has(e.eid))continue;const c=parseCod(e.cod);if(!c||e.mag==null||e.mag===''||isNaN(+e.mag))continue;seen.add(e.eid);
+        if(!inHKsea(c.lat,c.lon))continue;out.push({t:new Date(e.at),place:e.anm,mag:+e.mag,maxi:e.maxi||'',...c,json:e.json});}
+      return out;
+    });
+  }
+  async function volcanoes(){
+    return once('volc',10*60e3,async()=>{
+      const [list,warn]=await Promise.all([once('vlist',864e5,()=>getJSON(JMA+'volcano/const/volcano_list.json')),getJSON(JMA+'volcano/data/warning.json')]);
+      const lv={};
+      for(const w of warn)for(const vi of w.volcanoInfos||[])if(/対象火山/.test(vi.type))for(const it of vi.items||[])for(const ar of it.areas||[])lv[ar.code]={name:it.name,code:+it.code,t:w.reportDatetime};
+      return list.filter(v=>v.code[0]==='1'&&+v.latlon[0]>41.3&&+v.latlon[1]<146).map(v=>({code:v.code,n:v.name_jp,lat:+v.latlon[0],lon:+v.latlon[1],w:lv[v.code]||null}));
+    });
+  }
+  const vLv=w=>w&&w.code>=11&&w.code<=15?w.code-10:null;
+  const ERT={days:30,lay:null,
+    async on(){
+      if(map.getZoom()<5.5||map.getZoom()>9)map.fitBounds([[40.8,139],[46.2,148.5]]);
+      this.panel();msg('火山と地震の情報を読み込んでいます…');
+      let q=null,v=null;
+      [q,v]=await Promise.all([quakes().catch(()=>null),volcanoes().catch(()=>null)]);
+      if(cur!==this)return;
+      if(!q&&!v){msg('火山と地震の情報を読み込めませんでした。',true);return;}
+      msg(!q?'地震の情報を読み込めませんでした。':!v?'火山の情報を読み込めませんでした。':'',!q||!v);
+      this.q=q||[];this.v=v||[];this.draw();this.list();
+    },
+    off(){if(this.lay){map.removeLayer(this.lay);this.lay=null;}},
+    draw(){
+      if(this.lay)map.removeLayer(this.lay);
+      this.lay=L.layerGroup().addTo(map);
+      const since=Date.now()-this.days*864e5;
+      for(const e of this.q.filter(x=>x.t.getTime()>=since).slice().reverse()){
+        const age=(Date.now()-e.t.getTime())/864e5;
+        L.circleMarker([e.lat,e.lon],{radius:Math.max(3,e.mag*3),weight:1,color:'#333',fillColor:SHINDO[e.maxi]||'#bbb',fillOpacity:age<1?.95:age<7?.75:.45})
+          .bindPopup(`<div class="scpp"><b>${esc(e.place)}</b><br>${md(e.t)} ${hm(e.t)}<br>マグニチュード ${e.mag.toFixed(1)}・深さ ${e.dep==null?'不明':e.dep<1?'ごく浅い':'約'+Math.round(e.dep)+'km'}<br>最大 ${shindoTx(e.maxi)}</div>`).addTo(this.lay);
+      }
+      for(const v of this.v){const l=vLv(v.w),c=l==null?(v.w?'w':'n'):'l'+l;
+        L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:`<span class="scvol ${c}">▲</span>`,iconSize:[22,22],iconAnchor:[11,14]}),title:v.n,zIndexOffset:8000})
+          .bindPopup(`<div class="scpp"><b>${esc(v.n)}</b><br>${v.w?`<b>${esc(v.w.name)}</b><br><span class="muted">${esc(v.w.t.slice(0,10))} 発表</span>`:'噴火警報は出ていません（噴火予報）'}<br><a href="https://www.jma.go.jp/bosai/map.html#contents=volcano" target="_blank" rel="noopener">気象庁の火山の情報</a></div>`).addTo(this.lay);}
+      $('#scLeg').innerHTML=`<span class="scvl"><span class="scvol l2">▲</span>レベル2</span><span class="scvl"><span class="scvol l3">▲</span>レベル3以上</span><span class="scvl"><span class="scvol n">▲</span>警報なし</span>　<span class="scramp">地震（丸の色＝最大震度）${['1','2','3','4','5-','6-'].map(s=>`<i style="background:${SHINDO[s]}"></i>${s.replace('-','弱')}`).join('')}</span><span class="muted">丸の大きさ＝マグニチュード、薄い丸＝古い地震</span>`;
+    },
+    list(){
+      const since=Date.now()-this.days*864e5,q=this.q.filter(x=>x.t.getTime()>=since);
+      const w=this.v.filter(v=>v.w);
+      const d1=q.filter(x=>Date.now()-x.t.getTime()<864e5).length,big=q.filter(x=>/^[3-7]/.test(x.maxi)).length;
+      $('#scEList').innerHTML=`
+<div class="scfacts"><div><small>警報が出ている火山</small><b>${w.length}</b></div><div><small>地震（${this.days}日）</small><b>${q.length}</b></div><div><small>そのうち24時間</small><b>${d1}</b></div><div><small>震度3以上</small><b>${big}</b></div></div>
+${w.length?`<h4>噴火警報が出ている火山</h4><ul class="sclist">${w.map(v=>`<li><button type="button" data-ll="${v.lat},${v.lon}">${esc(v.n)}</button> <span class="scvol ${vLv(v.w)!=null?'l'+vLv(v.w):'w'}">▲</span> ${esc(v.w.name)} <span class="muted">${esc(v.w.t.slice(0,10))}発表</span></li>`).join('')}</ul>`:'<p>北海道の火山に、いま噴火警報は出ていません。</p>'}
+<h4>最近の地震（新しい順、北海道とその周り）</h4>
+${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button" data-ll="${e.lat},${e.lon}">${md(e.t)} ${hm(e.t)}　${esc(e.place)}</button> M${e.mag.toFixed(1)}・<span class="scsd" style="background:${SHINDO[e.maxi]||'#ccc'}">${e.maxi?esc(e.maxi.replace('-','弱').replace('+','強')):'－'}</span></li>`).join('')}</ul>`:'<p class="muted">この期間に表示できる地震はありません。</p>'}
+<p class="note">気象庁の地震の一覧は最近の数百件だけなので、古い期間はすべては入っていません。</p>`;
+    },
+    panel(){
+      $('#scPanel').innerHTML=`
+<div class="scrow"><div class="scgrp"><h3>地震の期間</h3><div class="scseg" id="scQD">${[1,7,30].map(n=>`<button type="button" data-d="${n}" aria-pressed="${n===this.days}">${n===1?'24時間':n+'日'}</button>`).join('')}</div></div></div>
+<div id="scEList"><p class="muted">読み込み中…</p></div>`;
+      $('#scQD').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;this.days=+b.dataset.d;$('#scQD').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(this.q){this.draw();this.list();}};
+      $('#scEList').onclick=e=>{const b=e.target.closest('[data-ll]');if(!b)return;const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],9,{duration:1});};
+    }
+  };
+
+  /* =====================================================================
+     星空：星図・ISS・オーロラ・流星群
+     ===================================================================== */
+  /* 明るい星（J2000の赤経[時]・赤緯[度]・等級） */
+  const STARS={Sirius:[6.752,-16.716,-1.46,'シリウス'],Arcturus:[14.261,19.182,-.05,'アークトゥルス'],Vega:[18.616,38.784,.03,'ベガ'],Capella:[5.278,45.998,.08,'カペラ'],
+    Rigel:[5.242,-8.202,.13,'リゲル'],Procyon:[7.655,5.225,.34,'プロキオン'],Betelgeuse:[5.919,7.407,.5,'ベテルギウス'],Altair:[19.846,8.868,.77,'アルタイル'],
+    Aldebaran:[4.599,16.509,.85,'アルデバラン'],Antares:[16.49,-26.432,1.09,'アンタレス'],Spica:[13.42,-11.161,.97,'スピカ'],Pollux:[7.755,28.026,1.14,'ポルックス'],
+    Fomalhaut:[22.961,-29.622,1.16,'フォーマルハウト'],Deneb:[20.69,45.28,1.25,'デネブ'],Regulus:[10.139,11.967,1.35,'レグルス'],Castor:[7.577,31.888,1.58,'カストル'],
+    Bellatrix:[5.419,6.35,1.64],Alnilam:[5.604,-1.202,1.69],Alnitak:[5.679,-1.943,1.74],Mintaka:[5.533,-.299,2.23],Saiph:[5.796,-9.67,2.06],Polaris:[2.53,89.264,1.98,'北極星'],
+    Dubhe:[11.062,61.751,1.79],Merak:[11.031,56.382,2.37],Phecda:[11.897,53.695,2.44],Megrez:[12.257,57.033,3.31],Alioth:[12.9,55.96,1.77],Mizar:[13.399,54.925,2.27],Alkaid:[13.792,49.313,1.86],
+    Caph:[.153,59.15,2.27],Schedar:[.675,56.537,2.24],GamCas:[.945,60.717,2.47],Ruchbah:[1.43,60.235,2.68],Segin:[1.907,63.67,3.37],
+    Shaula:[17.56,-37.104,1.62],Dschubba:[16.006,-22.622,2.29],Acrab:[16.091,-19.806,2.62],Sargas:[17.622,-42.998,1.86],
+    Denebola:[11.818,14.572,2.14],Algieba:[10.333,19.842,2.08],Zosma:[11.235,20.524,2.56],Alcyone:[3.791,24.105,2.87,'すばる'],Elnath:[5.438,28.608,1.65]};
+  const LINES=[['オリオン',[['Betelgeuse','Bellatrix'],['Bellatrix','Mintaka'],['Mintaka','Alnilam'],['Alnilam','Alnitak'],['Alnitak','Saiph'],['Saiph','Rigel'],['Rigel','Mintaka'],['Betelgeuse','Alnitak']]],
+    ['北斗七星',[['Dubhe','Merak'],['Merak','Phecda'],['Phecda','Megrez'],['Megrez','Dubhe'],['Megrez','Alioth'],['Alioth','Mizar'],['Mizar','Alkaid']]],
+    ['カシオペヤ',[['Caph','Schedar'],['Schedar','GamCas'],['GamCas','Ruchbah'],['Ruchbah','Segin']]],
+    ['さそり',[['Acrab','Dschubba'],['Dschubba','Antares'],['Antares','Sargas'],['Sargas','Shaula']]],
+    ['しし',[['Regulus','Algieba'],['Algieba','Zosma'],['Zosma','Denebola'],['Denebola','Regulus']]],
+    ['ふたご',[['Castor','Pollux']]]];
+  const TRI=[['冬の大三角',['Betelgeuse','Sirius','Procyon']],['夏の大三角',['Vega','Deneb','Altair']]];
+  const PLANETS=[['Mercury','水星','#d9c7b0'],['Venus','金星','#fff4c2'],['Mars','火星','#ff8a5c'],['Jupiter','木星','#ffe0a8'],['Saturn','土星','#eedb98']];
+  const PLACES=[['home','出発地（Mt.DATA）'],['sapporo','札幌',43.06,141.35],['asahikawa','旭川',43.77,142.37],['obihiro','帯広',42.92,143.2],['kushiro','釧路',42.98,144.38],['hakodate','函館',41.77,140.73],['wakkanai','稚内',45.42,141.67],['rikubetsu','陸別（星の町）',43.47,143.74]];
+  const METEORS=[['しぶんぎ座流星群',1,4,'1時間に20個ほど（条件がよいと多い）'],['こと座流星群',4,22,'1時間に5〜10個'],['みずがめ座η流星群',5,6,'1時間に5個ほど（北海道では少なめ）'],['ペルセウス座流星群',8,13,'1時間に30〜50個。夏の大流星群'],['オリオン座流星群',10,21,'1時間に5〜10個'],['しし座流星群',11,18,'1時間に5個ほど'],['ふたご座流星群',12,14,'1時間に40〜50個。冬の大流星群']];
+  async function tle(){
+    const c=LS.get('nature.scope.tle',12*36e5);if(c)return c;
+    const t=await getText('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE');
+    const l=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);const l1=l.find(s=>s.startsWith('1 ')),l2=l.find(s=>s.startsWith('2 '));
+    if(!l1||!l2)throw new Error('TLE');const v={l1,l2};LS.set('nature.scope.tle',v);return v;
+  }
+  /* ISSの通過を探す（これから72時間、20秒ごと） */
+  function passes(rec,o,hours){
+    const S=window.satellite,A=window.Astronomy,obs={longitude:o.lon*Math.PI/180,latitude:o.lat*Math.PI/180,height:.05},ao=new A.Observer(o.lat,o.lon,0);
+    const out=[];let cur=null;const t0=Date.now(),step=20e3;
+    for(let t=t0;t<t0+hours*36e5;t+=step){
+      const d=new Date(t),pv=S.propagate(rec,d);if(!pv||!pv.position)continue;
+      const g=S.gstime(d),la=S.ecfToLookAngles(obs,S.eciToEcf(pv.position,g)),el=la.elevation*180/Math.PI;
+      if(el>=10){
+        const sv=A.GeoVector(A.Body.Sun,d,true),sn=Math.hypot(sv.x,sv.y,sv.z),s={x:sv.x/sn,y:sv.y/sn,z:sv.z/sn},r=pv.position;
+        const dot=r.x*s.x+r.y*s.y+r.z*s.z,perp=Math.hypot(r.x-dot*s.x,r.y-dot*s.y,r.z-dot*s.z),lit=dot>0||perp>6371;
+        const sunAlt=A.Horizon(d,ao,...(e=>[e.ra,e.dec])(A.Equator(A.Body.Sun,d,ao,true,true)),'normal').altitude;
+        const p={t:d,az:la.azimuth*180/Math.PI,el,lit,dark:sunAlt<-6};
+        if(!cur)cur={pts:[]};cur.pts.push(p);
+      }else if(cur){out.push(cur);cur=null;}
+    }
+    if(cur)out.push(cur);
+    return out.map(p=>{const v=p.pts.filter(x=>x.lit&&x.dark);const mx=p.pts.reduce((a,b)=>b.el>a.el?b:a);
+      return {pts:p.pts,vis:v,start:(v[0]||p.pts[0]).t,end:(v[v.length-1]||p.pts[p.pts.length-1]).t,max:mx,
+        visible:v.length>=2,maxVis:v.length?v.reduce((a,b)=>b.el>a.el?b:a):null};});
+  }
+  /* いまの場所のISSの通過（72時間分）。30分は計算し直さない */
+  async function getPasses(){
+    const o=SKY.obs(),key=o.lat+','+o.lon;
+    return once('pass'+key,30*60e3,async()=>{
+      await Promise.all([lib('astro'),lib('sat')]);
+      const x=await tle(),rec=window.satellite.twoline2satrec(x.l1,x.l2);
+      await new Promise(r=>setTimeout(r,30));
+      return {rec,ps:passes(rec,o,72)};
+    });
+  }
+  /* 星空の％を出す地域。[名前, 印の緯度, 印の経度, 代表地点[緯度,経度]...] */
+  const SAREA=[
+    ['宗谷',45.15,142.05,[45.42,141.67],[44.94,142.58]],
+    ['留萌',44.35,141.70,[43.94,141.64],[44.88,141.74]],
+    ['上川北部',44.45,142.40,[44.35,142.46],[44.48,142.35]],
+    ['オホーツク',44.00,143.55,[44.02,144.27],[44.36,143.35],[43.80,143.89]],
+    ['上川',43.62,142.55,[43.77,142.37],[43.34,142.38]],
+    ['空知',43.68,141.92,[43.20,141.76],[43.72,142.04]],
+    ['石狩',43.20,141.38,[43.06,141.35],[43.40,141.43]],
+    ['後志',42.90,140.75,[42.90,140.76],[43.19,141.00]],
+    ['胆振',42.52,141.20,[42.63,141.60],[42.55,140.84]],
+    ['日高',42.45,142.45,[42.17,142.78],[42.88,142.44]],
+    ['十勝',42.95,143.20,[42.92,143.20],[43.47,143.74]],
+    ['釧路',43.15,144.25,[42.98,144.38],[43.49,144.46]],
+    ['根室',43.40,145.20,[43.33,145.58],[43.55,144.97]],
+    ['檜山',42.18,139.95,[41.87,140.13],[42.43,140.01]],
+    ['渡島',41.85,140.75,[41.77,140.73],[42.25,140.27]],
+  ];
+  /* 星空は3夜先まで。雲の予報はそれより先だと当たりにくいので出さない */
+  const SMODELS=['jma_seamless','ecmwf_ifs025','gfs_seamless'],SNIGHTS=3;
+  async function starData(){
+    const k='nature.scope.stars.v2',c=LS.get(k,60*60e3);if(c)return c;
+    const pts=SAREA.flatMap(a=>a.slice(3));
+    const q={latitude:pts.map(p=>p[0]).join(','),longitude:pts.map(p=>p[1]).join(','),hourly:'cloud_cover_low,cloud_cover_mid,cloud_cover_high',models:SMODELS.join(','),past_days:1,forecast_days:4,timezone:'Asia/Tokyo'};
+    const a=await getJSON('https://api.open-meteo.com/v1/forecast?'+Object.entries(q).map(([x,y])=>x+'='+encodeURIComponent(y)).join('&'),30000);
+    const arr=Array.isArray(a)?a:[a];
+    const v={at:Date.now(),pts:arr.map(p=>({h:p.hourly}))};LS.set(k,v);return v;
+  }
+  /* その1時間に、雲にじゃまされず星が見える割合。低い雲・中くらいの雲はそのまま、高いうすい雲は半分だけじゃまにする */
+  const openSky=(lo,mi,hi)=>(1-lo/100)*(1-mi/100)*(1-.5*hi/100);
+  /* 何夜目か（0=今晩）の日付。朝4時までは前の日の夜を「今晩」とする */
+  function starNight(n){const j=J(new Date());const base=j.getUTCHours()<4?Date.now()-864e5:Date.now();return ymd(new Date(base+(n||0)*864e5));}
+  const SHOURS=[['all','夜の平均'],['18','18時'],['21','21時'],['24','0時'],['27','3時']];
+  /* 地域ごとの％。3モデルの平均を％にし、モデル同士の差で信頼度（2=高・1=中・0=低）を決める */
+  function starPct(v,sel,n){
+    const night=starNight(n),base=new Date(night+'T00:00:00+09:00').getTime();
+    const at=h=>{const d=new Date(base+h*36e5);return ymd(d)+'T'+pad(J(d).getUTCHours())+':00';};
+    const nowH=(Date.now()-base)/36e5;
+    const hours=sel==='all'?[18,19,20,21,22,23,24,25,26,27].filter(h=>h>=Math.floor(nowH)):[+sel];
+    if(!hours.length)hours.push(27);
+    const keys=hours.map(at);let k=0;
+    const res=SAREA.map(a=>{const sum=SMODELS.map(()=>[0,0]);
+      for(let i=0;i<a.length-3;i++){const p=v.pts[k++];if(!p)continue;
+        for(const tm of keys){const x=p.h.time.indexOf(tm);if(x<0)continue;
+          SMODELS.forEach((m,mi)=>{const lo=(p.h['cloud_cover_low_'+m]||[])[x],md_=(p.h['cloud_cover_mid_'+m]||[])[x],hi=(p.h['cloud_cover_high_'+m]||[])[x];
+            if(lo==null||md_==null||hi==null)return;sum[mi][0]+=openSky(lo,md_,hi);sum[mi][1]++;});}}
+      const each=sum.filter(s=>s[1]).map(s=>s[0]/s[1]*100);
+      let p=null,conf=0;
+      if(each.length){p=Math.round(each.reduce((x,y)=>x+y,0)/each.length);
+        const gap=Math.max(...each)-Math.min(...each);
+        conf=each.length<2?0:gap<=20&&each.length===SMODELS.length?2:gap<=40?1:0;
+        if(n>=2&&conf>1)conf=1;}   /* 明後日は、そろっていても「中」まで */
+      return {n:a[0],lat:a[1],lon:a[2],p,conf};});
+    return {res,from:hours[0],night};
+  }
+  const CONF=['低','中','高'];
+  const pctColor=p=>p==null?'#8d99a2':p>=70?'#ff8a1f':p>=45?'#3d8fe0':p>=20?'#7fb8e0':'#6c7b8c';
+  const dir8=a=>['北','北東','東','南東','南','南西','西','北西'][Math.round(((a%360)+360)%360/45)%8];
+  const SKY={view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get('nature.scope.place')||'home',lay:null,timer:null,rec:null,ps:null,pkey:'',slot:null,
+    obs(){const p=PLACES.find(x=>x[0]===this.place)||PLACES[0];if(p[0]==='home'){const h=window.NatureHome?window.NatureHome.get():{lat:43.06,lon:141.35,label:'札幌'};return {lat:h.lat,lon:h.lon,n:h.label};}return {lat:p[2],lon:p[3],n:p[1]};},
+    async on(){
+      this.panel();msg('星の計算の部品を読み込んでいます…');
+      try{await Promise.all([lib('astro'),lib('sat')]);}catch(e){msg('星の計算の部品を読み込めませんでした。通信を確かめてください。',true);return;}
+      if(cur!==this)return;msg('');
+      this.night();this.dome();this.aurora();this.meteor();
+      this.mapView(this.view);
+      this.iss();
+    },
+    async stars(){
+      const box=$('#scPct');if(!box)return;
+      let v;try{v=await starData();}catch(e){box.innerHTML='<p class="note err">雲の予報を読み込めませんでした。時間をおいて、もう一度開いてください。</p>';if(this.plg){map.removeLayer(this.plg);this.plg=null;}return;}
+      if(cur!==this)return;
+      const all=[...Array(SNIGHTS).keys()].map(n=>starPct(v,this.hsel,n));
+      const {res,from,night}=all[this.nsel];
+      const nl=n=>['今晩','明日の夜','明後日の夜'][n],ds=d=>{const x=jdate(d),j=J(x);return `${j.getUTCMonth()+1}/${j.getUTCDate()}`;};
+      const lab=this.hsel==='all'?`${nl(this.nsel)}（${from%24}時〜3時）の平均`:`${nl(this.nsel)}の${this.hsel%24}時ごろ`;
+      if(this.plg)map.removeLayer(this.plg);
+      this.plg=L.layerGroup();
+      for(const a of res)L.marker([a.lat,a.lon],{icon:L.divIcon({className:'',html:`<span class="scpct${a.conf===0?' low':''}" style="--c:${pctColor(a.p)}"><b>${a.p==null?'－':a.p+'%'}</b><small>${a.n}</small></span>`,iconSize:[54,40],iconAnchor:[27,20]}),title:`${a.n} ${a.p==null?'データなし':a.p+'%（信頼度'+CONF[a.conf]+'）'}`,zIndexOffset:a.p||0}).addTo(this.plg);
+      if(this.view==='pct'){this.plg.addTo(map);const l=$('#scLab1');l.hidden=false;l.textContent=`星が見える見込み　${ds(night)} ${lab}`;}
+      el.querySelectorAll('#scNS button').forEach((b,n)=>{b.innerHTML=`${nl(n).replace('の夜','')} <small>${ds(all[n].night)}</small>`;b.setAttribute('aria-pressed',String(n===this.nsel));});
+      let moon='';
+      if(window.Astronomy){const A=window.Astronomy;moon=`<tr class="scmoon"><th>月の明るさ</th>${all.map((x,n)=>`<td class="${n===this.nsel?'on':''}">${Math.round(A.Illumination(A.Body.Moon,new Date(x.night+'T23:00:00+09:00')).phase_fraction*100)}%</td>`).join('')}</tr>`;}
+      const order=res.map((a,i)=>i).sort((x,y)=>(res[y].p??-1)-(res[x].p??-1));
+      box.innerHTML=`<table class="scstar"><thead><tr><th>地域</th>${all.map((x,n)=>`<th class="${n===this.nsel?'on':''}"><button type="button" data-n="${n}">${nl(n).replace('の夜','')}<small>${ds(x.night)}</small></button></th>`).join('')}</tr></thead>
+<tbody>${moon}${order.map(i=>`<tr><th><button type="button" data-ll="${res[i].lat},${res[i].lon}">${res[i].n}</button></th>${all.map((x,n)=>{const a=x.res[i];return a.p==null?`<td class="${n===this.nsel?'on':''}">－</td>`:`<td class="${n===this.nsel?'on':''}"><span class="scpc" style="--c:${pctColor(a.p)};--w:${a.p}%"><b>${a.p}%</b></span><small class="c${a.conf}">信頼度${CONF[a.conf]}</small></td>`;}).join('')}</tr>`).join('')}</tbody></table>
+<p class="note">3つの予報モデル（気象庁・欧州・米国）の雲の予報（Open-Meteo、${md(new Date(v.at))} ${hm(new Date(v.at))}取得）の平均で、当たる確率ではありません。<b>信頼度</b>は3モデルのそろい方（差が20ポイント以内＝高、40以内＝中、それより大きい＝低。明後日は中まで）。低い地域は地図の枠が点線です。雲の予報は先ほど当たりにくいので、3夜先までにしています。月明かりは％に含めていません。</p>`;
+    },
+    mapView(v){
+      this.view=v;
+      el.querySelectorAll('#scSkyMap button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
+      for(const id of ['#scHGrp','#scNGrp']){const g=$(id);if(g)g.hidden=v!=='pct';}
+      if(v==='pct'){
+        if(this.lay)map.removeLayer(this.lay);
+        $('#scLeg').innerHTML='<span class="muted">地図の数字＝その地域で星が見える見込み</span>'+[['70%以上',70],['45〜69%',45],['20〜44%',20],['20%未満',0]].map(([l,p])=>`<span><i class="scdot" style="background:${pctColor(p)}"></i>${l}</span>`).join('');
+        /* 狭い画面では、％の札が重ならないように少し大きく寄る */
+        if($('#scMap').clientWidth<520)map.setView([43.45,142.55],6,{animate:false});else map.fitBounds(HB,{animate:false});
+        this.stars();
+      }else{
+        if(this.plg)map.removeLayer(this.plg);
+        $('#scLeg').innerHTML='<span class="muted">地図：ISS（国際宇宙ステーション）のいまの位置と、前後45分の通り道（点線＝過去）。</span>';
+        if(this.lay){this.lay.addTo(map);if(this.mk)map.setView(this.mk.getLatLng(),2.5,{animate:false});if(this.tick)this.tick();}
+        else $('#scLab1').hidden=true;
+      }
+    },
+    off(){if(this.timer)clearInterval(this.timer);this.timer=null;if(this.lay){map.removeLayer(this.lay);this.lay=null;}if(this.plg){map.removeLayer(this.plg);this.plg=null;}this.mk=null;this.tick=null;$('#scLab1').hidden=true;},
+    /* 今夜の時刻（日の入り〜日の出、30分ごと） */
+    night(){
+      const A=window.Astronomy,o=this.obs(),ob=new A.Observer(o.lat,o.lon,0),now=new Date();
+      const sunAlt=d=>A.Horizon(d,ob,...(e=>[e.ra,e.dec])(A.Equator(A.Body.Sun,d,ob,true,true)),'normal').altitude;
+      /* 夜ならその夜の日の入りを、昼ならこれからの日の入りを使う */
+      let set=A.SearchRiseSet(A.Body.Sun,ob,-1,sunAlt(now)<0?new Date(now.getTime()-864e5):now,1),rise;
+      if(set&&set.date.getTime()>now.getTime()&&sunAlt(now)<0)set=A.SearchRiseSet(A.Body.Sun,ob,-1,new Date(now.getTime()-1.2*864e5),1);
+      rise=A.SearchRiseSet(A.Body.Sun,ob,+1,set.date,1);
+      const dusk=A.SearchAltitude(A.Body.Sun,ob,-1,set.date,1,-18),dawn=A.SearchAltitude(A.Body.Sun,ob,+1,set.date,1,-18);
+      const slots=[];for(let t=Math.ceil(set.date.getTime()/18e5)*18e5;t<=rise.date.getTime();t+=18e5)slots.push(new Date(t));
+      this.slots=slots;
+      let i=slots.findIndex(d=>d.getTime()>=now.getTime()-9e5);
+      if(sunAlt(now)>-6)i=Math.max(0,slots.findIndex(d=>sunAlt(d)<-12));
+      if(i<0)i=0;this.slot=i;
+      const mp=A.MoonPhase(now),ill=A.Illumination(A.Body.Moon,now).phase_fraction,age=mp/360*29.53;
+      const mr=A.SearchRiseSet(A.Body.Moon,ob,+1,set.date,1),ms=A.SearchRiseSet(A.Body.Moon,ob,-1,set.date,1);
+      $('#scNight').innerHTML=`
+<div class="scfacts"><div><small>日の入り</small><b>${hm(set.date)}</b></div><div><small>星がよく見える</small><b>${dusk?hm(dusk.date):'－'}〜${dawn?hm(dawn.date):'－'}</b></div><div><small>月齢</small><b>${age.toFixed(1)}</b><small>輝いている部分 ${Math.round(ill*100)}%</small></div><div><small>月の出・月の入り</small><b>${mr?hm(mr.date):'－'} / ${ms?hm(ms.date):'－'}</b></div></div>
+<p class="note">${ill<.3?'月明かりが少なく、天の川や暗い星まで見やすい夜です。':ill>.7?'月が明るいので、暗い星や天の川は見えにくい夜です（月が沈んでいる時間はよく見えます）。':'月がほどよく出ます。月が沈んでいる時間がねらい目です。'}</p>`;
+      const r=$('#scSkyT');r.max=String(Math.max(0,slots.length-1));r.value=String(i);
+    },
+    dome(){
+      const A=window.Astronomy,o=this.obs(),ob=new A.Observer(o.lat,o.lon,0),d=this.slots[this.slot]||new Date();
+      $('#scSkyTL').textContent=`${md(d)} ${hm(d)}`;
+      const R=180,cx=200,cy=200;
+      const P=(az,alt)=>{const r=(90-alt)/90*R,a=az*Math.PI/180;return [cx-r*Math.sin(a),cy-r*Math.cos(a)];};
+      const hz=(ra,dec)=>{const h=A.Horizon(d,ob,ra,dec,'normal');return {az:h.azimuth,alt:h.altitude};};
+      const pos={};for(const [k,s] of Object.entries(STARS)){const h=hz(s[0],s[1]);pos[k]={...h,xy:P(h.az,h.alt),m:s[2],n:s[3]};}
+      let g=`<defs><radialGradient id="scSkyG"><stop offset="0" stop-color="#14254a"/><stop offset="1" stop-color="#060c1c"/></radialGradient><clipPath id="scSkyC"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>
+<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#scSkyG)"/>
+<g clip-path="url(#scSkyC)">
+<circle cx="${cx}" cy="${cy}" r="${R*2/3}" class="skr"/><circle cx="${cx}" cy="${cy}" r="${R/3}" class="skr"/>`;
+      for(const [n,ls] of LINES){let mx=0,my=0,c=0;for(const [a,b] of ls){const p=pos[a],q=pos[b];if(p.alt<-5&&q.alt<-5)continue;g+=`<line x1="${p.xy[0].toFixed(1)}" y1="${p.xy[1].toFixed(1)}" x2="${q.xy[0].toFixed(1)}" y2="${q.xy[1].toFixed(1)}" class="skl"/>`;mx+=p.xy[0];my+=p.xy[1];c++;}
+        if(c){const any=ls.some(([a])=>pos[a].alt>0);if(any)g+=`<text x="${(mx/c).toFixed(0)}" y="${(my/c+14).toFixed(0)}" class="skc">${n}</text>`;}}
+      for(const [n,ks] of TRI){const ps=ks.map(k=>pos[k]);if(ps.every(p=>p.alt>0))g+=`<polygon points="${ps.map(p=>p.xy.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="skt"/><text x="${(ps.reduce((a,p)=>a+p.xy[0],0)/3).toFixed(0)}" y="${(ps.reduce((a,p)=>a+p.xy[1],0)/3).toFixed(0)}" class="skc t">${n}</text>`;}
+      for(const k in pos){const p=pos[k];if(p.alt<0)continue;const r=Math.max(.8,3.4-p.m*.9);g+=`<circle cx="${p.xy[0].toFixed(1)}" cy="${p.xy[1].toFixed(1)}" r="${r.toFixed(1)}" class="sks"/>`;if(p.n&&p.m<1.7)g+=`<text x="${(p.xy[0]+5).toFixed(0)}" y="${(p.xy[1]-4).toFixed(0)}" class="skn">${p.n}</text>`;}
+      const vis=[];
+      for(const [b,n,c] of PLANETS){const e=A.Equator(A.Body[b],d,ob,true,true),h=A.Horizon(d,ob,e.ra,e.dec,'normal');if(h.altitude<0)continue;const [x,y]=P(h.azimuth,h.altitude);
+        g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${c}" class="skp"/><text x="${(x+7).toFixed(0)}" y="${(y+4).toFixed(0)}" class="skpn">${n}</text>`;vis.push(`${n}（${dir8(h.azimuth)}の空・高さ${Math.round(h.altitude)}°）`);}
+      {const e=A.Equator(A.Body.Moon,d,ob,true,true),h=A.Horizon(d,ob,e.ra,e.dec,'normal');if(h.altitude>-1){const [x,y]=P(h.azimuth,Math.max(0,h.altitude)),f=A.Illumination(A.Body.Moon,d).phase_fraction;
+        g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#2a3346"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#fff1b8" opacity="${(.25+.75*f).toFixed(2)}"/><text x="${(x+12).toFixed(0)}" y="${(y+4).toFixed(0)}" class="skpn">月</text>`;vis.push(`月（${dir8(h.azimuth)}の空・高さ${Math.round(h.altitude)}°）`);}}
+      /* ISSの次の見える通過の通り道 */
+      const nx=this.ps&&this.ps.find(p=>p.visible&&p.end.getTime()>Date.now());
+      if(nx){const pts=nx.vis.map(p=>P(p.az,p.el));g+=`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="ski"/>`;const a=pts[pts.length-1],s=pts[0];
+        g+=`<circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="3" class="skid"/><text x="${(s[0]+5).toFixed(0)}" y="${(s[1]+12).toFixed(0)}" class="skin">ISS ${hm(nx.start)}</text><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="5" class="skid"/>`;}
+      g+=`</g><circle cx="${cx}" cy="${cy}" r="${R}" class="skh"/>
+<text x="${cx}" y="${cy-R-6}" class="skd">北</text><text x="${cx}" y="${cy+R+16}" class="skd">南</text><text x="${cx-R-10}" y="${cy+5}" class="skd">東</text><text x="${cx+R+10}" y="${cy+5}" class="skd">西</text>`;
+      $('#scDome').innerHTML=g;
+      $('#scSkyVis').textContent=vis.length?'見えるもの：'+vis.join('、'):'この時刻は、明るい惑星や月は地平線の下です。';
+    },
+    async iss(){
+      const box=$('#scIss');box.innerHTML='<p class="muted">ISSの軌道を計算しています…</p>';
+      const o=this.obs();
+      try{const r=await getPasses();this.rec=r.rec;this.ps=r.ps;}catch(e){box.innerHTML='<p class="note err">ISSの軌道の情報を取れませんでした。</p>';return;}
+      if(cur!==this)return;
+      const vis=this.ps.filter(p=>p.visible&&p.end.getTime()>Date.now());
+      const nx=vis[0];
+      box.innerHTML=`${nx?`<div class="sciss"><small>次に見えるISS（${esc(o.n)}）</small><b>${md(nx.start)} ${hm(nx.start)}</b><span id="scIssCd" class="sccd"></span>
+<p>${dir8(nx.vis[0].az)}の空から現れ、${dir8(nx.vis[nx.vis.length-1].az)}の空へ。一番高いとき約${Math.round(nx.maxVis.el)}°。とても明るい点がゆっくり動きます（点滅しないのが飛行機との違い）。</p></div>`:'<p>これから3日間、この場所から見やすいISSの通過はありません（昼間や、ISSが地球の影に入る時間です）。</p>'}
+${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist">${vis.map(p=>`<li>${md(p.start)} <b>${hm(p.start)}〜${hm(p.end)}</b>　${dir8(p.vis[0].az)}→${dir8(p.vis[p.vis.length-1].az)}・最高${Math.round(p.maxVis.el)}°</li>`).join('')}</ul>`:''}`;
+      this.dome();
+      /* 地図：ISSのいまの位置と、前後の通り道 */
+      if(this.lay)map.removeLayer(this.lay);
+      this.lay=L.layerGroup();if(this.view==='iss')this.lay.addTo(map);
+      const S=window.satellite,at=d=>{const pv=S.propagate(this.rec,d);const gd=S.eciToGeodetic(pv.position,S.gstime(d));return [S.degreesLat(gd.latitude),S.degreesLong(gd.longitude)];};
+      const track=L.layerGroup().addTo(this.lay),mk=L.marker([0,0],{icon:L.divIcon({className:'',html:'<span class="scissm">🛰️</span>',iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:9000}).addTo(this.lay);
+      L.circleMarker([o.lat,o.lon],{radius:5,color:'#fff',weight:2,fillColor:'#0f3d73',fillOpacity:1}).bindTooltip(o.n).addTo(this.lay);
+      const draw=()=>{const now=Date.now(),p=at(new Date(now));mk.setLatLng(p);
+        track.clearLayers();let seg=[],prev=null;
+        for(let t=now-45*60e3;t<=now+45*60e3;t+=60e3){const q=at(new Date(t));if(prev&&Math.abs(q[1]-prev[1])>180){L.polyline(seg,{color:'#ff9f1c',weight:2,opacity:.8,dashArray:t<now?'4 4':null}).addTo(track);seg=[];}seg.push(q);prev=q;}
+        if(seg.length)L.polyline(seg,{color:'#ff9f1c',weight:2,opacity:.8}).addTo(track);
+        const lb=$('#scLab1');if(this.view==='iss'){lb.hidden=false;lb.textContent=`ISSのいまの位置　${p[0]>=0?'北緯':'南緯'}${Math.abs(p[0]).toFixed(1)}°・${p[1]>=0?'東経':'西経'}${Math.abs(p[1]).toFixed(1)}°・高さ約420km`;}
+        const cd=$('#scIssCd');if(cd&&nx){const s=Math.round((nx.start.getTime()-now)/1000);cd.textContent=s>0?`あと ${s>=3600?Math.floor(s/3600)+'時間':''}${Math.floor(s%3600/60)}分${s<3600?pad(s%60)+'秒':''}`:'いま通過中！';}};
+      this.mk=mk;this.tick=draw;draw();if(this.view==='iss')map.setView(mk.getLatLng(),2.5,{animate:false});if(this.timer)clearInterval(this.timer);this.timer=setInterval(()=>{if(cur===this)draw();},3000);
+    },
+    async aurora(){
+      const box=$('#scAur');box.innerHTML='<p class="muted">宇宙天気を読み込んでいます…</p>';
+      let kp=null,fc=null;
+      try{const a=await once('kp',15*60e3,()=>getJSON('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'));
+        const rows=a.map(r=>Array.isArray(r)?{t:r[0],kp:+r[1]}:{t:r.time_tag,kp:+r.Kp}).filter(r=>isFinite(r.kp));kp=rows[rows.length-1];}catch(e){}
+      try{const a=await once('kpf',60*60e3,()=>getJSON('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json'));
+        const rows=a.map(r=>Array.isArray(r)?{t:r[0],kp:+r[1],k:r[2]}:{t:r.time_tag,kp:+r.kp,k:r.observed}).filter(r=>isFinite(r.kp)&&r.k!=='observed'&&new Date(r.t+'Z').getTime()>Date.now());
+        if(rows.length)fc=rows.reduce((a,b)=>b.kp>a.kp?b:a);}catch(e){}
+      if(cur!==this)return;
+      if(!kp){box.innerHTML='<p class="note err">宇宙天気の情報を取れませんでした。</p>';return;}
+      const v=kp.kp,ang=-90+v/9*180,col=v>=7?'#d0383a':v>=5?'#fbb315':'#3fa36b';
+      const lv=v>=7?'北海道でも、北の空にオーロラが写る可能性があります！':v>=5?'地磁気が乱れています（磁気嵐）。北海道で見えるのは、もっと強いときです。':'おだやか。北海道でオーロラが見える状態ではありません。';
+      box.innerHTML=`<div class="scaur"><svg viewBox="0 0 200 116" class="scgauge" aria-hidden="true"><path d="M20 100A80 80 0 0 1 180 100" class="g0"/><path d="M20 100A80 80 0 0 1 100 20" class="g1"/><path d="M100 20A80 80 0 0 1 157 43" class="g2"/><path d="M157 43A80 80 0 0 1 180 100" class="g3"/>
+<line x1="100" y1="100" x2="100" y2="32" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${ang.toFixed(1)} 100 100)"/><circle cx="100" cy="100" r="7" fill="${col}"/>
+<text x="16" y="114" class="gl">0</text><text x="96" y="14" class="gl">5</text><text x="178" y="114" class="gl">9</text></svg>
+<div><small>いまの Kp 指数（地磁気の乱れ）</small><b style="color:${col}">${v.toFixed(1)}</b><p>${lv}</p>${fc?`<p class="muted">3日以内の予想の最大：Kp ${fc.kp.toFixed(1)}（${md(new Date(fc.t+'Z'))} ${hm(new Date(fc.t+'Z'))}ごろ）</p>`:''}</div></div>`;
+    },
+    meteor(){
+      const A=window.Astronomy,now=new Date(),j=J(now),y=j.getUTCFullYear();
+      const list=[];for(const yy of [y,y+1])for(const m of METEORS){const peak=new Date(`${yy}-${pad(m[1])}-${pad(m[2])}T23:00:00+09:00`);if(peak.getTime()>now.getTime()-864e5)list.push({m,peak});}
+      list.sort((a,b)=>a.peak-b.peak);
+      $('#scMet').innerHTML=`<ul class="sclist">${list.slice(0,3).map(({m,peak})=>{const f=A.Illumination(A.Body.Moon,peak).phase_fraction,dd=Math.round((jdate(ymd(peak))-jdate(ymd(now)))/864e5);
+        return `<li><b>${m[0]}</b>　${m[1]}/${m[2]}ごろ（${dd<=0?'今夜！':`あと${dd}日`}）<br><span class="muted">${m[3]}。その夜の月：${f<.3?'暗くて好条件':f>.7?'明るくて不利':'半月くらい'}</span></li>`;}).join('')}</ul>`;
+    },
+    panel(){
+      $('#scPanel').innerHTML=`
+<div class="scrow">
+  <div class="scgrp"><h3>地図の表示</h3><div class="scseg" id="scSkyMap"><button type="button" data-v="pct">星が見える％</button><button type="button" data-v="iss">ISSの位置</button></div></div>
+  <div class="scgrp" id="scNGrp"><h3>どの夜</h3><div class="scseg" id="scNS">${['今晩','明日','明後日'].map((l,n)=>`<button type="button" data-n="${n}" aria-pressed="${n===this.nsel}">${l}</button>`).join('')}</div></div>
+  <div class="scgrp" id="scHGrp"><h3>時刻</h3><div class="scseg" id="scHS">${SHOURS.map(([k,l])=>`<button type="button" data-h="${k}" aria-pressed="${k===this.hsel}">${l}</button>`).join('')}</div></div>
+</div>
+<h3 class="sch3">地域ごとの星空（3夜先まで）</h3><div id="scPct"><p class="muted">雲の予報を読み込んでいます…</p></div>
+<div class="scrow" style="margin-top:18px"><div class="scgrp"><h3>星図とISSを見る場所</h3><select id="scPlace" aria-label="見る場所">${PLACES.map(p=>`<option value="${p[0]}"${p[0]===this.place?' selected':''}>${p[1]}</option>`).join('')}</select></div></div>
+<div class="scsky">
+  <div class="scdomew">
+    <svg viewBox="-20 -20 440 440" id="scDome" class="scdome" role="img" aria-label="今夜の星空の図。上が北、左が東"></svg>
+    <div class="scline"><input type="range" id="scSkyT" min="0" max="0" value="0" aria-label="時刻"><b id="scSkyTL"></b></div>
+    <p class="note" id="scSkyVis"></p>
+    <p class="note">空を見上げて、上を北に合わせた図です（だから東が左）。オレンジの線は、次に見えるISSの通り道。</p>
+  </div>
+  <div class="scskyr">
+    <h3>今夜の空</h3><div id="scNight"></div>
+    <h3>ISS（国際宇宙ステーション）</h3><div id="scIss"></div>
+    <h3>オーロラの見張り番</h3><div id="scAur"></div>
+    <h3>次の流星群</h3><div id="scMet"></div>
+  </div>
+</div>`;
+      $('#scPlace').onchange=e=>{this.place=e.target.value;LS.set('nature.scope.place',this.place);this.ps=null;if(window.Astronomy){this.night();this.dome();this.iss();}timeline();};
+      $('#scSkyT').oninput=e=>{this.slot=+e.target.value;this.dome();};
+      $('#scSkyMap').onclick=e=>{const b=e.target.closest('[data-v]');if(b)this.mapView(b.dataset.v);};
+      $('#scHS').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;this.hsel=b.dataset.h;$('#scHS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));this.stars();};
+      $('#scNS').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;this.nsel=+b.dataset.n;this.stars();};
+      $('#scPct').onclick=e=>{const h=e.target.closest('[data-n]');if(h){this.nsel=+h.dataset.n;this.stars();return;}const b=e.target.closest('[data-ll]');if(!b)return;if(this.view!=='pct')this.mapView('pct');const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],8,{duration:1});$('#scMapW').scrollIntoView({behavior:'smooth',block:'start'});};
+    }
+  };
+
+  /* =====================================================================
+     絶景チャンス：雲海・ダイヤモンドダスト・霧氷・朝焼け・夕焼け・星空
+     ===================================================================== */
+  const VSP=[
+    {n:'トマム（雲海テラス）',lat:43.067,lon:142.633,k:['unkai']},
+    {n:'屈斜路湖・津別峠',lat:43.62,lon:144.3,k:['unkai']},
+    {n:'層雲峡・黒岳',lat:43.72,lon:142.95,k:['unkai','muhyo']},
+    {n:'摩周湖',lat:43.57,lon:144.53,k:['unkai','star']},
+    {n:'旭川',lat:43.77,lon:142.37,k:['dd','muhyo']},
+    {n:'名寄',lat:44.35,lon:142.46,k:['dd','muhyo']},
+    {n:'陸別',lat:43.47,lon:143.74,k:['dd','star']},
+    {n:'美瑛の丘',lat:43.59,lon:142.47,k:['asa','yuu','star','muhyo']},
+    {n:'札幌（藻岩山）',lat:43.02,lon:141.32,k:['yuu','asa']},
+    {n:'小樽（日本海）',lat:43.19,lon:141.0,k:['yuu']},
+    {n:'知床ウトロ',lat:44.07,lon:144.99,k:['yuu']},
+    {n:'根室・納沙布岬',lat:43.385,lon:145.81,k:['asa']},
+    {n:'函館山',lat:41.76,lon:140.70,k:['yuu']},
+    {n:'襟裳岬',lat:41.93,lon:143.25,k:['asa','star']},
+  ];
+  const VK={unkai:{t:'雲海',w:'明け方（4〜7時）'},dd:{t:'ダイヤモンドダスト',w:'明け方（5〜8時）'},muhyo:{t:'霧氷',w:'朝（4〜9時）'},asa:{t:'朝焼け',w:'日の出のころ'},yuu:{t:'夕焼け',w:'日の入りのころ'},star:{t:'星空',w:'夜（21〜2時）'}};
+  const LVT=['見込み低い','少しある','チャンスあり','チャンス高め'],LVC=['#9aa8b6','#7fb8e0','#3d8fe0','#ff8a1f'];
+  async function viewData(){
+    const k='nature.scope.view.v1',c=LS.get(k,60*60e3);if(c)return c;
+    const q={latitude:VSP.map(s=>s.lat).join(','),longitude:VSP.map(s=>s.lon).join(','),
+      hourly:'temperature_2m,relative_humidity_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,visibility',
+      daily:'sunrise,sunset',forecast_days:3,timezone:'Asia/Tokyo',wind_speed_unit:'ms'};
+    const a=await getJSON('https://api.open-meteo.com/v1/forecast?'+Object.entries(q).map(([x,y])=>x+'='+encodeURIComponent(y)).join('&'),25000);
+    const arr=Array.isArray(a)?a:[a];
+    const v={at:Date.now(),pts:arr.map(p=>({h:p.hourly,d:p.daily}))};LS.set(k,v);return v;
+  }
+  /* 指定の時間帯（日本時間の 'YYYY-MM-DDTHH:00'）の行を取り出す */
+  const rows=(h,from,to)=>{const o=[];for(let i=0;i<h.time.length;i++){const t=h.time[i];if(t>=from&&t<to)o.push({t,T:h.temperature_2m[i],rh:h.relative_humidity_2m[i],c:h.cloud_cover[i],lo:h.cloud_cover_low[i],mi:h.cloud_cover_mid[i],hi:h.cloud_cover_high[i],w:h.wind_speed_10m[i],vis:h.visibility?h.visibility[i]:null});}return o;};
+  const hstr=(day,h)=>{const d=new Date(day+'T00:00:00+09:00');d.setTime(d.getTime()+h*36e5);return ymd(d)+'T'+pad(J(d).getUTCHours())+':00';};
+  function judge(k,p,ctx){
+    const h=p.h,best=(rs,f)=>{let b={s:0,r:null};for(const r of rs){if(r.T==null)continue;const s=f(r);if(s>b.s||(!b.r&&s>=0))b={s,r};}return b;};
+    const mday=ctx.morning;
+    if(k==='unkai')return best(rows(h,hstr(mday,4),hstr(mday,8)),r=>{const fog=r.rh>=95||(r.vis!=null&&r.vis<=1000)||r.lo>=70,near=r.rh>=88||r.lo>=40,mh=Math.max(r.mi,r.hi);
+      return fog&&r.w<=2.5&&mh<=30?3:(fog||near)&&r.w<=4&&mh<=60?2:near?1:0;});
+    if(k==='dd')return best(rows(h,hstr(mday,5),hstr(mday,9)),r=>r.T<=-20&&r.w<=2&&r.c<=30?3:r.T<=-15&&r.w<=3&&r.c<=50?2:(r.T<=-10&&r.w<=2&&r.c<=30)?2:r.T<=-10?1:0);
+    if(k==='muhyo')return best(rows(h,hstr(mday,4),hstr(mday,10)),r=>r.T<=-10&&r.rh>=90&&r.w<=5?3:r.T<=-5&&r.rh>=90&&r.w<=5?2:r.T<=-3&&r.rh>=85?1:0);
+    if(k==='asa'||k==='yuu'){
+      const day=k==='asa'?mday:ctx.evening,di=p.d.time.indexOf(day);if(di<0)return {s:0,r:null};
+      const ev=(k==='asa'?p.d.sunrise:p.d.sunset)[di];const hh=+ev.slice(11,13);
+      const rs=rows(h,day+'T'+pad(hh-1)+':00',day+'T'+pad(hh+2)+':00');
+      const b=best(rs,r=>{const mh=Math.max(r.mi,r.hi);return r.lo<=30&&mh>=30&&mh<=80?3:r.lo<=50&&mh>=15&&mh<=90?2:r.c<=20?1:0;});b.ev=ev.slice(11,16);return b;}
+    if(k==='star'){
+      const rs=rows(h,hstr(ctx.night,21),hstr(ctx.night,27));if(!rs.length)return {s:0,r:null};
+      const avg=rs.reduce((a,r)=>a+r.c,0)/rs.length;let s=avg<=10?3:avg<=25?2:avg<=45?1:0;
+      if(ctx.moon>.6&&s>0)s--;return {s,r:{...rs[0],c:Math.round(avg)},moon:ctx.moon};}
+    return {s:0,r:null};
+  }
+  const why=(k,b)=>{const r=b.r;if(!r)return '';const hh=r.t?+r.t.slice(11,13)+'時':'';
+    if(k==='unkai')return `${hh} 湿度${r.rh}%・低い雲${r.lo}%・風${f1(r.w)}m/s・上空の雲${Math.max(r.mi,r.hi)}%`;
+    if(k==='dd')return `${hh} ${f1(r.T)}℃・風${f1(r.w)}m/s・雲${r.c}%`;
+    if(k==='muhyo')return `${hh} ${f1(r.T)}℃・湿度${r.rh}%・風${f1(r.w)}m/s`;
+    if(k==='asa'||k==='yuu')return `${k==='asa'?'日の出':'日の入り'} ${b.ev}・低い雲${r.lo}%・中〜上空の雲${Math.max(r.mi,r.hi)}%`;
+    if(k==='star')return `夜の雲の量 平均${r.c}%${b.moon>.6?'・月が明るい':''}`;return '';};
+  async function viewCalc(){
+    const v=await viewData();
+    let moon=0;try{await lib('astro');const A=window.Astronomy;moon=A.Illumination(A.Body.Moon,new Date(Date.now()+3*36e5)).phase_fraction;}catch(e){}
+    const j=J(new Date()),today=ymd(new Date()),tom=ymd(new Date(Date.now()+864e5)),yes=ymd(new Date(Date.now()-864e5));
+    const ctx={morning:j.getUTCHours()<7?today:tom,evening:j.getUTCHours()<18?today:tom,night:j.getUTCHours()<3?yes:today,moon};
+    const res={};for(const k in VK)res[k]=[];
+    VSP.forEach((s,i)=>{const p=v.pts[i];if(!p)return;for(const k of s.k){const b=judge(k,p,ctx);res[k].push({s,b});}});
+    for(const k in res)res[k].sort((a,b)=>b.b.s-a.b.s);
+    return {v,ctx,res,today,tom};
+  }
+  const VIEW={lay:null,
+    async on(){
+      if(map.getZoom()<5.5)map.fitBounds(HB);
+      $('#scLeg').innerHTML=LVT.map((t,i)=>`<span><i class="scdot" style="background:${LVC[i]}"></i>${t}</span>`).join('');
+      $('#scPanel').innerHTML='<div id="scView"><p class="muted">予報を読み込んでいます…</p></div>';
+      let C;try{C=await viewCalc();}catch(e){$('#scView').innerHTML='<p class="note err">予報を読み込めませんでした。時間をおいて、もう一度開いてください（古い予報は出しません）。</p>';return;}
+      if(cur!==this)return;
+      const {v,ctx,res,today,tom}=C;
+      const dayLab=d=>d===today?'今日':d===tom?'明日':md(jdate(d));
+      const wlab={unkai:dayLab(ctx.morning),dd:dayLab(ctx.morning),muhyo:dayLab(ctx.morning),asa:dayLab(ctx.morning),yuu:dayLab(ctx.evening),star:dayLab(ctx.night)};
+      $('#scView').innerHTML=`<p class="note">予報：${md(new Date(v.at))} ${hm(new Date(v.at))} に取得（Open-Meteo）。このページの規則で出した「チャンス」の目安です。</p>
+<div class="scvgrid">${Object.entries(VK).map(([k,V])=>{const top=res[k][0];return `<article class="scvc" style="--lc:${LVC[top?top.b.s:0]}"><h4>${V.t}<small>${wlab[k]}の${V.w}</small></h4>
+${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x.b.s]}"></span><button type="button" data-ll="${x.s.lat},${x.s.lon}">${esc(x.s.n)}</button><b>${LVT[x.b.s]}</b><small>${esc(why(k,x.b))}</small></div>`).join('')}</article>`;}).join('')}</div>`;
+      $('#scView').onclick=e=>{const b=e.target.closest('[data-ll]');if(!b)return;const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],9,{duration:1});};
+      if(this.lay)map.removeLayer(this.lay);this.lay=L.layerGroup().addTo(map);
+      VSP.forEach(s=>{const items=Object.keys(VK).map(k=>{const x=res[k].find(y=>y.s===s);return x?{k,b:x.b}:null;}).filter(Boolean);const mx=Math.max(...items.map(x=>x.b.s));
+        L.circleMarker([s.lat,s.lon],{radius:9,weight:2,color:'#fff',fillColor:LVC[mx],fillOpacity:1}).bindTooltip(s.n,{direction:'top'})
+          .bindPopup(`<div class="scpp"><b>${esc(s.n)}</b>${items.map(x=>`<br>${VK[x.k].t}：<b>${LVT[x.b.s]}</b>`).join('')}</div>`).addTo(this.lay);});
+    },
+    off(){if(this.lay){map.removeLayer(this.lay);this.lay=null;}}
+  };
+
+  /* ---------- 今日のひとこと（いろいろな話題を少しずつ集める） ---------- */
+  async function today(){
+    const box=$('#scToday'),chips=[];
+    const put=()=>{box.innerHTML=chips.length?chips.sort((a,b)=>a.o-b.o).map(c=>`<button type="button" class="sctc" data-m="${c.m}">${c.h}</button>`).join(''):'<span class="sctl0">今日の話題を集めています…</span>';};
+    const add=(o,m,h)=>{chips.push({o,m,h});put();};
+    amedas().then(d=>{const a=d.list.map(s=>({s,v:val(s,'temp')})).filter(x=>x.v!=null).sort((x,y)=>x.v-y.v);
+      if(a.length)add(1,'ground',`いま一番寒い <b>${esc(a[0].s.n)} ${f1(a[0].v)}℃</b>`);
+      const sn=d.list.map(s=>({s,v:val(s,'snow24h')})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v);if(sn.length)add(2,'ground',`24時間の降雪 <b>${esc(sn[0].s.n)} ${r0(sn[0].v)}cm</b>`);}).catch(()=>{});
+    quakes().then(q=>{const r=q.filter(e=>Date.now()-e.t.getTime()<864e5);if(r.length){const m=r.reduce((a,b)=>b.mag>a.mag?b:a);add(4,'earth',`24時間の地震 <b>${r.length}回</b>（最大 M${m.mag.toFixed(1)} ${esc(m.place)}）`);}}).catch(()=>{});
+    volcanoes().then(v=>{const w=v.filter(x=>x.w);if(w.length)add(5,'earth',`噴火警報 <b>${w.map(x=>esc(x.n)).join('・')}</b>`);}).catch(()=>{});
+    getJSON('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json').then(a=>{const r=a[a.length-1],k=+(Array.isArray(r)?r[1]:r.Kp);if(isFinite(k))add(6,'sky',`オーロラ指数 <b>Kp ${k.toFixed(1)}</b>${k>=7?'（北海道でもチャンス！）':''}`);}).catch(()=>{});
+    try{const {ps}=await getPasses();
+      const nx=ps.find(p=>p.visible&&p.end.getTime()>Date.now());
+      if(nx)add(3,'sky',`ISSが見える <b>${md(nx.start)} ${hm(nx.start)}</b>（${dir8(nx.vis[0].az)}→${dir8(nx.vis[nx.vis.length-1].az)}）`);
+      const A=window.Astronomy,f=A.Illumination(A.Body.Moon,new Date()).phase_fraction;add(7,'sky',`月 <b>輝き${Math.round(f*100)}%</b>${f<.25?'（星空のチャンス）':''}`);
+    }catch(e){}
+  }
+
+  /* ---------- これから36時間の見どころ（時間順） ---------- */
+  let lineItems=[],lineSeq=0;
+  async function timeline(){
+    const my=++lineSeq,now=Date.now(),end=now+36*36e5,items=[],o=SKY.obs();
+    const add=(t,m,title,sub,lv,ll)=>{const ms=+t;if(ms>now-30*60e3&&ms<end)items.push({t:new Date(ms),m,title,sub,lv,ll});};
+    const render=done=>{if(my!==lineSeq)return;
+      items.sort((x,y)=>x.t-y.t);lineItems=items;
+      const today=ymd(new Date()),tom=ymd(new Date(Date.now()+864e5));
+      /* パソコンは2行に収める（列の数＝件数の半分） */
+      $('#scLine').style.setProperty('--cols',String(Math.max(4,Math.ceil((items.length+(done?0:1))/2))));
+      $('#scLine').innerHTML=items.map((x,i)=>{const d=ymd(x.t);return `<li><button type="button" data-i="${i}" style="--lc:${x.lv<0?'#d9a21b':LVC[x.lv]}"><time>${d===today?'今日':d===tom?'明日':md(x.t)} <b>${hm(x.t)}</b></time><strong>${esc(x.title)}</strong><small>${esc(x.sub)}</small></button></li>`;}).join('')
+        +(done?(items.length?'':'<li class="sctl0">この36時間の見どころは出せませんでした。</li>'):'<li class="sctl0">計算しています…</li>');};
+    try{
+      await lib('astro');
+      const A=window.Astronomy,ob=new A.Observer(o.lat,o.lon,0);
+      for(const [dir,name] of [[-1,'日の入り'],[1,'日の出']]){let from=new Date(now-30*60e3);
+        for(let i=0;i<2;i++){const r=A.SearchRiseSet(A.Body.Sun,ob,dir,from,2);if(!r)break;add(r.date,'sky',name,o.n,-1);from=new Date(r.date.getTime()+36e5);}}
+      for(const m of METEORS){const y=J(new Date()).getUTCFullYear();for(const yy of [y,y+1]){const p=new Date(`${yy}-${pad(m[1])}-${pad(m[2])}T23:00:00+09:00`);add(p,'sky',m[0]+'のピーク',m[3],3);}}
+      render(false);
+    }catch(e){}
+    await Promise.all([
+      getPasses().then(({ps})=>{for(const p of ps)if(p.visible&&p.end.getTime()>now)add(p.start,'sky','ISSが通る',`${dir8(p.vis[0].az)}の空から${dir8(p.vis[p.vis.length-1].az)}へ・最高${Math.round(p.maxVis.el)}°`,p.maxVis.el>=40?3:2);render(false);}).catch(()=>{}),
+      viewCalc().then(({ctx,res})=>{
+        for(const k in VK){const top=res[k][0];if(!top||top.b.s<2)continue;
+          let t;
+          if(k==='star')t=Math.max(now,+new Date(ctx.night+'T21:00:00+09:00'));
+          else if(k==='asa'||k==='yuu')t=new Date((k==='asa'?ctx.morning:ctx.evening)+'T'+top.b.ev+':00+09:00');
+          else t=new Date(top.b.r.t+':00+09:00');
+          const others=res[k].filter(x=>x!==top&&x.b.s>=2).length;
+          add(t,'view',VK[k].t+'のチャンス',`${top.s.n}${others?`ほか${others}か所`:''}（${LVT[top.b.s]}）`,top.b.s,[top.s.lat,top.s.lon]);}
+        render(false);}).catch(()=>{})
+    ]);
+    render(true);
+  }
+  $('#scLine').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=lineItems[+b.dataset.i];if(!x)return;
+    if(st.mode!==x.m)setMode(x.m);
+    $('#scMapW').scrollIntoView({behavior:'smooth',block:'start'});
+    if(x.ll)setTimeout(()=>map.flyTo(x.ll,9,{duration:1}),600);};
+
+  /* ---------- 地図の全画面 ---------- */
+  let full=false;
+  /* スマホ・タブレットでは、指1本はページのスクロールに使う（地図は2本指か全画面で動かす） */
+  const touch=window.matchMedia('(pointer:coarse)').matches;
+  const dragSet=()=>{for(const m of [map,map2])if(m&&m.dragging){if(touch&&!full)m.dragging.disable();else m.dragging.enable();}};
+  function setFull(on){
+    if(on===full)return;full=on;
+    $('#scMapW').classList.toggle('scfull',on);document.documentElement.classList.toggle('scnoscroll',on);
+    const b=$('#scFs');b.textContent=on?'閉じる':'全画面';b.setAttribute('aria-pressed',String(on));
+    dragSet();
+    setTimeout(resize,60);
+  }
+  $('#scFs').onclick=()=>setFull(!full);
+  $('#scFsM').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&b.dataset.m!==st.mode)setMode(b.dataset.m);};
+  document.addEventListener('keydown',e=>{if(!full)return;
+    if(e.key==='Escape')setFull(false);
+    else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!$('#scTb').hidden&&e.target.id!=='scRange'){e.preventDefault();TB.stop();TB.go(TB.i+(e.key==='ArrowLeft'?-1:1));}});
+  window.addEventListener('popstate',()=>setFull(false));
+
+  /* ---------- 発見ノート（この端末の中だけに保存） ---------- */
+  const FINDS=[
+    ['drift','宇宙','衛星写真で流氷','1〜3月、「雪と氷を強調」でオホーツク海を見る'],
+    ['snowjp','宇宙','雪をかぶった北海道','雲の少ない日の衛星写真を探す。日付を動かして晴れの日を見つけよう'],
+    ['citylight','宇宙','夜の街の明かり','「夜の明かり」で札幌・旭川・函館を探す'],
+    ['stripe','上空','筋になった雪雲','冬型の日に、ひまわりの早回しで日本海を見る'],
+    ['cold','地上','−20℃以下の朝','アメダスで−20℃を見つける。現地で体験できたらすごい'],
+    ['iss','星空','国際宇宙ステーション','「次に見えるISS」の時刻に空を見上げる'],
+    ['meteor','星空','流れ星','流星群の夜、暗い場所で30分は空を見る'],
+    ['milky','星空','天の川','月のない晴れた夜、街の明かりから離れる'],
+    ['aurora','星空','低緯度オーロラ','Kpが7以上の夜、北の空を写真に撮る（まれ）'],
+    ['unkai','絶景','雲海','早朝、峠や展望台へ。風の弱い晴れた朝がねらい目'],
+    ['dd','絶景','ダイヤモンドダスト','−10℃以下の晴れた朝、太陽の方向がキラキラ'],
+    ['pillar','絶景','サンピラー（太陽柱）','寒い朝夕、太陽から上に伸びる光の柱'],
+    ['muhyo','絶景','霧氷','寒くて湿った朝、木の枝に白い氷'],
+    ['moru','絶景','赤く染まる雪山','晴れた朝、日の出の直前直後に西の山を見る'],
+    ['yuu','絶景','燃えるような夕焼け','高い雲があって西の低い空が空いている夕方'],
+    ['volc','大地','火山の噴煙','噴煙が見える山を、遠くの展望の場所から'],
+  ];
+  const LOGK='nature.scope.log';
+  const logGet=()=>LS.get(LOGK)||{};
+  function logDraw(){
+    const L0=logGet(),n=FINDS.filter(f=>L0[f[0]]).length;
+    $('#scLogN').textContent=`${n} / ${FINDS.length}`;
+    $('#scLogB').innerHTML=`<div class="scbar" role="img" aria-label="${FINDS.length}個中${n}個"><i style="width:${n/FINDS.length*100}%"></i></div>
+<p class="note">自分で見つけたら「見つけた！」を押して、図鑑のように埋めていきます。記録はこの端末の中だけに保存します。</p>
+<div class="scfinds">${FINDS.map(([id,cat,name,how])=>{const r=L0[id];return `<article class="scfind${r?' got':''}"><small>${cat}</small><h4>${name}</h4><p>${how}</p>
+${r?`<p class="scgot">${esc(r.d)} に発見</p><input type="text" maxlength="40" placeholder="ひとことメモ（場所など）" value="${esc(r.m||'')}" data-memo="${id}" aria-label="${name}のメモ"><button type="button" class="scundo" data-undo="${id}">取り消す</button>`:`<button type="button" class="btn primary" data-got="${id}">見つけた！</button>`}</article>`;}).join('')}</div>`;
+  }
+  $('#scLog').addEventListener('click',e=>{
+    const g=e.target.closest('[data-got]'),u=e.target.closest('[data-undo]');
+    if(!g&&!u)return;
+    const L0=logGet();
+    if(g){const j=J(new Date());L0[g.dataset.got]={d:`${j.getUTCFullYear()}/${j.getUTCMonth()+1}/${j.getUTCDate()}`,m:''};}
+    else delete L0[u.dataset.undo];
+    LS.set(LOGK,L0);logDraw();
+  });
+  $('#scLog').addEventListener('change',e=>{const i=e.target.closest('[data-memo]');if(!i)return;const L0=logGet();if(L0[i.dataset.memo]){L0[i.dataset.memo].m=i.value;LS.set(LOGK,L0);}});
+
+  /* ---------- 切り替え ---------- */
+  const M={sat:SAT,cloud:CLD,ground:GRD,earth:ERT,sky:SKY,view:VIEW};
+  let cur=null;
+  function setMode(k){
+    if(cur&&cur.off)cur.off();
+    st.mode=k;LS.set('nature.scope.mode',k);
+    el.querySelectorAll('.scmode').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===k)));
+    el.querySelectorAll('#scFsM button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===k)));
+    msg('');$('#scLab1').hidden=true;
+    if(k!=='sat')map.addLayer(base);
+    cur=M[k];cur.on();
+  }
+  el.querySelector('.scmodes').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&b.dataset.m!==st.mode)setMode(b.dataset.m);};
+  $('#scToday').onclick=e=>{const b=e.target.closest('[data-m]');if(b){if(b.dataset.m!==st.mode)setMode(b.dataset.m);$('#scMapW').scrollIntoView({behavior:'smooth',block:'start'});}};
+  map.addLayer(base);
+  setMode(st.mode);
+  logDraw();
+  dragSet();
+  if(touch)$('#scTouch').hidden=false;
+  setTimeout(()=>{today();timeline();},600);
+  let lineAt=Date.now();
+  el._show=()=>{setTimeout(resize,60);if(Date.now()-lineAt>30*60e3){lineAt=Date.now();timeline();}};
+}
+window.NaturePages.scope={mount,show(){const s=document.getElementById('pg-scope');if(s&&s._show)s._show();}};
+})();

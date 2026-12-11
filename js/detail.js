@@ -1,4 +1,4 @@
-/* 山の「詳しい情報」を出す画面（Nature SPOTS と Nature Mt.DATA で共通）。
+/* 山の「詳しい情報」を出す画面（Nature Mt.DATA で使う）。
    NatureUI.showMountain(山データ, {dr, days, day}) で開く。dr=移動時間、days=天気の判定（SPOTSから渡す） */
 (()=>{'use strict';
 const U=window.NatureUtil,esc=U.esc;

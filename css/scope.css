@@ -261,3 +261,32 @@ html.scnoscroll,html.scnoscroll body{overflow:hidden}
   #scNGrp{width:100%}
   #scNS{display:grid;grid-template-columns:repeat(3,1fr)}
 }
+
+/* 星図に重ねるもの */
+.scdome{max-width:560px}
+.scdome .skmw path{fill:none;stroke:#9fb8ff;stroke-linecap:round}
+.scdome .skmw{opacity:.17}
+.scdome .skmw.c{opacity:.16}
+.scdome .skmw.c path{stroke:#e4ecff}
+.scdome .sksm{fill:rgba(160,190,230,.55);font-size:8px}
+.scdome .skec{fill:none;stroke:#e8c84a;stroke-width:1.3;stroke-dasharray:6 4;opacity:.85}
+.scdome .skect{fill:#f0d878;font-size:10px;font-weight:700;text-anchor:middle}
+.scdome .skeq{fill:none;stroke:#e87a9a;stroke-width:1;stroke-dasharray:2 4;opacity:.8}
+.scdome .skeqt{fill:#f2a0b8;font-size:10px;font-weight:700;text-anchor:middle}
+.scdome .skdp{fill:rgba(130,230,200,.25);stroke:#7fe0c4;stroke-width:1}
+.scdome .skdpt{fill:#9ee8d2;font-size:9px}
+.scdome .skra line{stroke:#ff7ad1;stroke-width:1.6;stroke-linecap:round}
+.scdome .skrat{fill:#ffa6e0;font-size:10.5px;font-weight:700;text-anchor:middle}
+.scdl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.scdl button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.scdl button[aria-pressed="true"]{background:var(--sel);color:var(--ink);border-color:var(--pri)}
+@media (max-width:640px){
+  .scdome .skc{font-size:11.5px}
+  .scpct{transform:scale(.68)}
+}
+
+/* 星図の拡大（指ですべらせて見る） */
+.scdomes.big{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:14px}
+.scdomes.big .scdome{width:820px;max-width:none;margin:0}
+.scdz{display:flex;justify-content:center;margin-top:6px}
+.scdz button{min-height:40px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}

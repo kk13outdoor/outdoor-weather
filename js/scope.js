@@ -98,7 +98,7 @@ function mount(el){
     <li><b>大地</b>：気象庁の噴火警報・予報と、地震の情報（震源・震度に関する情報）。北海道とその周りの海だけを表示しています。<b>防災の判断は、必ず気象庁や自治体の発表で確かめてください。</b></li>
     <li><b>星空</b>：星と惑星の位置は astronomy-engine で計算。ISS（国際宇宙ステーション）の軌道は CelesTrak の軌道要素から satellite.js で計算した目安です（数分ずれることがあります）。見える通過＝空が暗く、ISSに日が当たっていて、高さ10度以上。オーロラは NOAA 宇宙天気予報センターの Kp 指数（地磁気の乱れ。0〜9）。北海道で見える目安は Kp7 以上で、北の空の低いところが写真で赤く写る程度です。</li>
     <li><b>これから36時間の見どころ</b>：日の出・日の入りとISS・流星群は「星空」で選んだ場所の計算、チャンスは「絶景」の判定が「チャンスあり」以上のものです。<b>地図の「全画面」</b>では下のボタンで見る高さを切り替え、時刻のつまみは←→キーでも動きます（Escで閉じる）。</li>
-    <li><b>星が見える％</b>（星空）：15の地域の代表地点の雲の予報から、(1−低い雲)×(1−中くらいの雲)×(1−高い雲の半分) を時間ごとに出し、気象庁・欧州（ECMWF）・米国（GFS）の3モデルで平均した目安です。信頼度は3モデルの差で決め、予報は3夜先までです。</li>
+    <li><b>星が見える％</b>（星空）：23の地域・星の名所の代表地点の雲の予報から、(1−低い雲)×(1−中くらいの雲)×(1−高い雲の半分) を時間ごとに出し、気象庁・欧州（ECMWF）・米国（GFS）の3モデルで平均した目安です。信頼度は3モデルの差で決め、予報は3夜先までです。</li>
     <li><b>絶景</b>：Open-Meteo の予報（気温・湿度・雲の量・風・視程）から、このページが決めた規則で「チャンス」を出しています。見られることを保証するものではありません。
       雲海＝明け方に霧や低い雲が多く・風が弱く・上空の雲が少ない。ダイヤモンドダスト＝明け方に−10℃以下・風が弱く・晴れ。霧氷＝明け方に−5℃以下・湿度90%以上。朝焼け・夕焼け＝日の出・日の入りのころに中・上空の雲がほどよくあり、低い雲が少ない。星空＝夜（21〜2時）の雲が少ない（月が明るいと1段下げる）。</li>
   </ul></details>
@@ -451,12 +451,55 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
     Caph:[.153,59.15,2.27],Schedar:[.675,56.537,2.24],GamCas:[.945,60.717,2.47],Ruchbah:[1.43,60.235,2.68],Segin:[1.907,63.67,3.37],
     Shaula:[17.56,-37.104,1.62],Dschubba:[16.006,-22.622,2.29],Acrab:[16.091,-19.806,2.62],Sargas:[17.622,-42.998,1.86],
     Denebola:[11.818,14.572,2.14],Algieba:[10.333,19.842,2.08],Zosma:[11.235,20.524,2.56],Alcyone:[3.791,24.105,2.87,'すばる'],Elnath:[5.438,28.608,1.65]};
-  const LINES=[['オリオン',[['Betelgeuse','Bellatrix'],['Bellatrix','Mintaka'],['Mintaka','Alnilam'],['Alnilam','Alnitak'],['Alnitak','Saiph'],['Saiph','Rigel'],['Rigel','Mintaka'],['Betelgeuse','Alnitak']]],
-    ['北斗七星',[['Dubhe','Merak'],['Merak','Phecda'],['Phecda','Megrez'],['Megrez','Dubhe'],['Megrez','Alioth'],['Alioth','Mizar'],['Mizar','Alkaid']]],
-    ['カシオペヤ',[['Caph','Schedar'],['Schedar','GamCas'],['GamCas','Ruchbah'],['Ruchbah','Segin']]],
-    ['さそり',[['Acrab','Dschubba'],['Dschubba','Antares'],['Antares','Sargas'],['Sargas','Shaula']]],
-    ['しし',[['Regulus','Algieba'],['Algieba','Zosma'],['Zosma','Denebola'],['Denebola','Regulus']]],
-    ['ふたご',[['Castor','Pollux']]]];
+  /* 星座線。s＝星（STARSの名前、または [赤経(時),赤緯(度),等級]）、l＝結ぶ順番（番号の列） */
+  const CONS=[
+    ['オリオン',['Betelgeuse','Bellatrix','Mintaka','Alnilam','Alnitak','Saiph','Rigel',[5.585,9.93,3.4]],[[0,7,1,2,3,4,5,6,2],[0,4]]],
+    ['おおいぬ',['Sirius',[6.378,-17.96,2],[7.14,-26.39,1.8],[6.977,-28.97,1.5],[7.402,-29.30,2.4]],[[1,0,2,3],[2,4]]],
+    ['こいぬ',['Procyon',[7.453,8.29,2.9]],[[0,1]]],
+    ['ふたご',['Castor','Pollux',[7.335,21.98,3.5],[7.068,20.57,4],[6.629,16.40,1.9],[6.732,25.13,3],[6.383,22.51,2.9]],[[0,5,6],[1,2,3,4],[0,1]]],
+    ['おうし',['Aldebaran','Elnath',[4.478,19.18,3.5],[4.330,15.63,3.7],[4.382,17.54,3.8],[5.627,21.14,3],[4.011,12.49,3.5]],[[1,2,4,3,0,5],[3,6]]],
+    ['ぎょしゃ',['Capella',[5.992,44.95,1.9],[5.995,37.21,2.7],'Elnath',[4.950,33.17,2.7]],[[0,1,2,3,4,0]]],
+    ['ペルセウス',[[3.405,49.86,1.8],[3.136,40.96,2.1],[3.080,53.51,2.9],[3.715,47.79,3],[3.964,40.01,2.9],[3.902,31.88,2.9],[2.845,55.90,3.8]],[[6,2,0,3,4,5],[0,1]]],
+    ['カシオペヤ',['Caph','Schedar','GamCas','Ruchbah','Segin'],[[0,1,2,3,4]]],
+    ['ケフェウス',[[21.310,62.59,2.5],[21.478,70.56,3.2],[23.656,77.63,3.2],[22.828,66.20,3.5],[22.181,58.20,3.4]],[[0,1,2,3,4,0],[1,3]]],
+    ['こぐま',['Polaris',[17.537,86.59,4.4],[16.766,82.04,4.2],[15.734,77.79,4.3],[14.845,74.16,2.1],[15.345,71.83,3],[16.292,75.76,5]],[[0,1,2,3,4,5,6,3]]],
+    ['北斗七星',['Dubhe','Merak','Phecda','Megrez','Alioth','Mizar','Alkaid'],[[0,1,2,3,0],[3,4,5,6]]],
+    ['りゅう',[[17.943,51.49,2.2],[17.507,52.30,2.8],[17.536,55.18,4.9],[17.892,56.87,3.7],[19.209,67.66,3.1],[18.351,72.73,3.6],[17.146,65.71,3.2],[16.400,61.51,2.7],[15.415,58.97,3.3],[14.073,64.38,3.7],[11.523,69.33,3.8]],[[0,1,2,3,0],[3,4,5,6,7,8,9,10]]],
+    ['ペガスス',[[23.063,28.08,2.4],[23.079,15.21,2.5],[.220,15.18,2.8],[.140,29.09,2.1],[22.691,10.83,3.4],[21.736,9.88,2.4]],[[0,1,2,3,0],[1,4,5]]],
+    ['アンドロメダ',[[.140,29.09,2.1],[.655,30.86,3.3],[1.162,35.62,2.1],[2.065,42.33,2.2]],[[0,1,2,3]]],
+    ['はくちょう',['Deneb',[20.371,40.26,2.2],[19.512,27.96,3.1],[19.749,45.13,2.9],[20.770,33.97,2.5]],[[0,1,2],[3,1,4]]],
+    ['こと',['Vega',[18.746,37.61,4.3],[18.835,33.36,3.5],[18.982,32.69,3.2],[18.908,36.90,4.3]],[[0,1,2,3,4,1]]],
+    ['わし',['Altair',[19.771,10.61,2.7],[19.922,6.41,3.7],[19.425,3.11,3.4],[19.090,13.86,3],[20.188,-.82,3.2],[19.104,-4.88,3.4]],[[1,0,2,5],[4,3,0],[3,6]]],
+    ['ヘルクレス',[[16.503,21.49,2.8],[16.688,31.60,2.8],[16.715,38.92,3.5],[17.251,36.81,3.2],[17.005,30.93,3.9],[17.250,24.84,3.1],[17.244,14.39,3.3]],[[0,1,2,3,4,1],[4,5,6]]],
+    ['かんむり',[[15.548,29.11,3.7],[15.464,31.36,3.7],[15.578,26.71,2.2],[15.713,26.30,3.8],[15.960,26.88,4.1]],[[1,0,2,3,4]]],
+    ['うしかい',['Arcturus',[14.750,27.07,2.4],[15.258,33.31,3.5],[15.032,40.39,3.5],[14.535,38.31,3],[14.530,30.37,3.6],[13.911,18.40,2.7]],[[6,0,1,2,3,4,5,0]]],
+    ['おとめ',['Spica',[12.694,-1.45,2.7],[13.036,10.96,2.8],[12.927,3.40,3.4],[11.845,1.76,3.6],[13.578,-.60,3.4]],[[2,3,1,4],[1,0,5,3]]],
+    ['しし',['Regulus',[10.122,16.76,3.5],'Algieba',[10.278,23.42,3.4],[9.879,26.01,3.9],[9.764,23.77,3],'Zosma','Denebola',[11.237,15.43,3.3]],[[0,1,2,3,4,5],[2,6,7,8,0]]],
+    ['かに',[[8.975,11.86,4.3],[8.745,18.15,3.9],[8.722,21.47,4.7],[8.778,28.76,4],[8.275,9.19,3.5]],[[0,1,2,3],[1,4]]],
+    ['おひつじ',[[2.120,23.46,2],[1.911,20.81,2.6],[1.892,19.29,3.9],[2.833,27.26,3.6]],[[3,0,1,2]]],
+    ['うお',[[1.525,15.35,3.6],[2.034,2.76,3.8],[1.690,5.49,4.4],[1.049,7.89,4.3],[23.989,6.86,4],[23.666,5.63,4.1],[23.286,3.28,3.7]],[[0,1,2,3,4,5,6]]],
+    ['みずがめ',[[20.795,-9.50,3.8],[21.526,-5.57,2.9],[22.096,-.32,2.9],[22.361,-1.39,3.8],[22.877,-7.58,3.7],[22.911,-15.82,3.3]],[[0,1,2,3,4,5]]],
+    ['やぎ',[[20.301,-12.54,3.6],[20.350,-14.78,3.1],[20.864,-26.92,4.1],[21.444,-22.41,3.7],[21.784,-16.13,2.9],[21.099,-17.23,4.1]],[[0,1,2,3,4,5,0]]],
+    ['いて',[[18.097,-30.42,3],[18.403,-34.38,1.8],[18.350,-29.83,2.7],[18.466,-25.42,2.8],[18.761,-26.99,3.2],[18.921,-26.30,2],[19.044,-29.88,2.6],[19.115,-27.67,3.3]],[[0,1,2,0],[2,3,4,2],[4,5,7,6,4]]],
+    ['さそり',['Acrab','Dschubba','Antares',[16.836,-34.29,2.3],'Sargas','Shaula'],[[0,1,2,3,4,5]]],
+    ['てんびん',[[14.848,-16.04,2.8],[15.283,-9.38,2.6],[15.592,-14.79,3.9],[15.068,-25.28,3.3]],[[3,0,1,2]]],
+    ['くじら',[[3.038,4.09,2.5],[2.722,3.24,3.5],[2.322,-2.98,3],[1.857,-10.34,3.7],[1.143,-10.18,3.5],[.726,-17.99,2]],[[0,1,2,3,4,5]]],
+  ];
+  /* 星雲・星団・銀河（暗い場所なら肉眼や双眼鏡で見えるもの） */
+  const DEEP=[['すばる',3.791,24.11],['オリオン大星雲',5.588,-5.39],['アンドロメダ銀河',.712,41.27],['二重星団',2.33,57.14],['プレセペ星団',8.667,19.67],['ヘルクレス球状星団',16.695,36.46]];
+  /* 流星群の放射点（流れ星が飛び出して見える点）。[月,日,赤経,赤緯,名前] */
+  const RADIANT=[[1,4,15.33,49,'しぶんぎ群'],[4,22,18.07,34,'こと群'],[5,6,22.5,-1,'みずがめη群'],[8,13,3.2,58,'ペルセウス群'],[10,21,6.35,16,'オリオン群'],[11,18,10.15,22,'しし群'],[12,14,7.48,33,'ふたご群']];
+  /* 星図に重ねるもの（端末に覚える） */
+  const LAYERS=[['line','星座線'],['name','星座の名前'],['milky','天の川'],['ecl','黄道'],['equ','天の赤道'],['deep','星雲・星団']];
+  const DOME=Object.assign({line:true,name:true,milky:true,ecl:true,equ:false,deep:true},LS.get('nature.scope.dome')||{});
+  const RAD=Math.PI/180;
+  /* 銀河座標→赤経・赤緯（天の川の線を作る） */
+  function gal(l,b){const dg=27.12825*RAD,x=(122.93192-l)*RAD,bb=b*RAD;
+    const dec=Math.asin(Math.sin(bb)*Math.sin(dg)+Math.cos(bb)*Math.cos(dg)*Math.cos(x));
+    const ra=192.85948*RAD+Math.atan2(Math.cos(bb)*Math.sin(x),Math.cos(dg)*Math.sin(bb)-Math.sin(dg)*Math.cos(bb)*Math.cos(x));
+    return [(((ra/RAD)%360+360)%360)/15,dec/RAD];}
+  /* 黄道（太陽の通り道）の上の点 */
+  function ecl(lam){const e=23.4393*RAD,a=lam*RAD;return [(((Math.atan2(Math.cos(e)*Math.sin(a),Math.cos(a))/RAD)+360)%360)/15,Math.asin(Math.sin(e)*Math.sin(a))/RAD];}
   const TRI=[['冬の大三角',['Betelgeuse','Sirius','Procyon']],['夏の大三角',['Vega','Deneb','Altair']]];
   const PLANETS=[['Mercury','水星','#d9c7b0'],['Venus','金星','#fff4c2'],['Mars','火星','#ff8a5c'],['Jupiter','木星','#ffe0a8'],['Saturn','土星','#eedb98']];
   const PLACES=[['home','出発地（Mt.DATA）'],['sapporo','札幌',43.06,141.35],['asahikawa','旭川',43.77,142.37],['obihiro','帯広',42.92,143.2],['kushiro','釧路',42.98,144.38],['hakodate','函館',41.77,140.73],['wakkanai','稚内',45.42,141.67],['rikubetsu','陸別（星の町）',43.47,143.74]];
@@ -500,25 +543,34 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
   /* 星空の％を出す地域。[名前, 印の緯度, 印の経度, 代表地点[緯度,経度]...] */
   const SAREA=[
     ['宗谷',45.15,142.05,[45.42,141.67],[44.94,142.58]],
-    ['留萌',44.35,141.70,[43.94,141.64],[44.88,141.74]],
+    ['留萌',44.35,141.55,[43.94,141.64],[44.88,141.74]],
     ['上川北部',44.45,142.40,[44.35,142.46],[44.48,142.35]],
     ['オホーツク',44.00,143.55,[44.02,144.27],[44.36,143.35],[43.80,143.89]],
-    ['上川',43.62,142.55,[43.77,142.37],[43.34,142.38]],
-    ['空知',43.68,141.92,[43.20,141.76],[43.72,142.04]],
+    ['上川',43.68,142.66,[43.77,142.37],[43.90,142.57]],
+    ['空知',43.72,141.78,[43.20,141.76],[43.72,142.04]],
     ['石狩',43.20,141.38,[43.06,141.35],[43.40,141.43]],
-    ['後志',42.90,140.75,[42.90,140.76],[43.19,141.00]],
-    ['胆振',42.52,141.20,[42.63,141.60],[42.55,140.84]],
-    ['日高',42.45,142.45,[42.17,142.78],[42.88,142.44]],
-    ['十勝',42.95,143.20,[42.92,143.20],[43.47,143.74]],
-    ['釧路',43.15,144.25,[42.98,144.38],[43.49,144.46]],
+    ['後志',42.88,140.62,[42.90,140.76],[43.19,141.00]],
+    ['胆振',42.45,141.32,[42.63,141.60],[42.55,140.84]],
+    ['日高',42.45,142.45,[42.35,142.37],[42.88,142.44]],
+    ['十勝',42.95,143.20,[42.92,143.20],[43.00,142.85]],
+    ['釧路',43.07,144.42,[42.98,144.38],[43.49,144.46]],
     ['根室',43.40,145.20,[43.33,145.58],[43.55,144.97]],
-    ['檜山',42.18,139.95,[41.87,140.13],[42.43,140.01]],
-    ['渡島',41.85,140.75,[41.77,140.73],[42.25,140.27]],
+    ['檜山',42.05,140.02,[41.87,140.13],[42.43,140.01]],
+    ['渡島',41.76,140.80,[41.77,140.73],[42.25,140.27]],
+    /* 星を見る名所（街明かりが少ないところ） */
+    ['利尻礼文',45.22,141.00,[45.18,141.24],[45.38,141.03]],
+    ['知床',44.15,145.05,[44.07,144.99],[44.02,145.19]],
+    ['摩周',43.65,144.28,[43.57,144.53],[43.62,144.33]],
+    ['陸別',43.45,143.55,[43.47,143.74]],
+    ['富良野',43.12,142.35,[43.34,142.38],[43.59,142.47]],
+    ['積丹',43.42,140.35,[43.34,140.47]],
+    ['襟裳',41.90,143.25,[41.98,143.14]],
+    ['奥尻',42.45,139.35,[42.17,139.51]],
   ];
   /* 星空は3夜先まで。雲の予報はそれより先だと当たりにくいので出さない */
   const SMODELS=['jma_seamless','ecmwf_ifs025','gfs_seamless'],SNIGHTS=3;
   async function starData(){
-    const k='nature.scope.stars.v2',c=LS.get(k,60*60e3);if(c)return c;
+    const k='nature.scope.stars.v3',c=LS.get(k,60*60e3);if(c)return c;
     const pts=SAREA.flatMap(a=>a.slice(3));
     const q={latitude:pts.map(p=>p[0]).join(','),longitude:pts.map(p=>p[1]).join(','),hourly:'cloud_cover_low,cloud_cover_mid,cloud_cover_high',models:SMODELS.join(','),past_days:1,forecast_days:4,timezone:'Asia/Tokyo'};
     const a=await getJSON('https://api.open-meteo.com/v1/forecast?'+Object.entries(q).map(([x,y])=>x+'='+encodeURIComponent(y)).join('&'),30000);
@@ -555,7 +607,7 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
   const CONF=['低','中','高'];
   const pctColor=p=>p==null?'#8d99a2':p>=70?'#ff8a1f':p>=45?'#3d8fe0':p>=20?'#7fb8e0':'#6c7b8c';
   const dir8=a=>['北','北東','東','南東','南','南西','西','北西'][Math.round(((a%360)+360)%360/45)%8];
-  const SKY={view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get('nature.scope.place')||'home',lay:null,timer:null,rec:null,ps:null,pkey:'',slot:null,
+  const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get('nature.scope.place')||'home',lay:null,timer:null,rec:null,ps:null,pkey:'',slot:null,
     obs(){const p=PLACES.find(x=>x[0]===this.place)||PLACES[0];if(p[0]==='home'){const h=window.NatureHome?window.NatureHome.get():{lat:43.06,lon:141.35,label:'札幌'};return {lat:h.lat,lon:h.lon,n:h.label};}return {lat:p[2],lon:p[3],n:p[1]};},
     async on(){
       this.panel();msg('星の計算の部品を読み込んでいます…');
@@ -631,14 +683,39 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
       const P=(az,alt)=>{const r=(90-alt)/90*R,a=az*Math.PI/180;return [cx-r*Math.sin(a),cy-r*Math.cos(a)];};
       const hz=(ra,dec)=>{const h=A.Horizon(d,ob,ra,dec,'normal');return {az:h.azimuth,alt:h.altitude};};
       const pos={};for(const [k,s] of Object.entries(STARS)){const h=hz(s[0],s[1]);pos[k]={...h,xy:P(h.az,h.alt),m:s[2],n:s[3]};}
-      let g=`<defs><radialGradient id="scSkyG"><stop offset="0" stop-color="#14254a"/><stop offset="1" stop-color="#060c1c"/></radialGradient><clipPath id="scSkyC"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath></defs>
+      const f1=v=>v.toFixed(1);
+      let g=`<defs><radialGradient id="scSkyG"><stop offset="0" stop-color="#14254a"/><stop offset="1" stop-color="#060c1c"/></radialGradient><clipPath id="scSkyC"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath><filter id="scMwB" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
 <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#scSkyG)"/>
-<g clip-path="url(#scSkyC)">
-<circle cx="${cx}" cy="${cy}" r="${R*2/3}" class="skr"/><circle cx="${cx}" cy="${cy}" r="${R/3}" class="skr"/>`;
-      for(const [n,ls] of LINES){let mx=0,my=0,c=0;for(const [a,b] of ls){const p=pos[a],q=pos[b];if(p.alt<-5&&q.alt<-5)continue;g+=`<line x1="${p.xy[0].toFixed(1)}" y1="${p.xy[1].toFixed(1)}" x2="${q.xy[0].toFixed(1)}" y2="${q.xy[1].toFixed(1)}" class="skl"/>`;mx+=p.xy[0];my+=p.xy[1];c++;}
-        if(c){const any=ls.some(([a])=>pos[a].alt>0);if(any)g+=`<text x="${(mx/c).toFixed(0)}" y="${(my/c+14).toFixed(0)}" class="skc">${n}</text>`;}}
-      for(const [n,ks] of TRI){const ps=ks.map(k=>pos[k]);if(ps.every(p=>p.alt>0))g+=`<polygon points="${ps.map(p=>p.xy.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="skt"/><text x="${(ps.reduce((a,p)=>a+p.xy[0],0)/3).toFixed(0)}" y="${(ps.reduce((a,p)=>a+p.xy[1],0)/3).toFixed(0)}" class="skc t">${n}</text>`;}
-      for(const k in pos){const p=pos[k];if(p.alt<0)continue;const r=Math.max(.8,3.4-p.m*.9);g+=`<circle cx="${p.xy[0].toFixed(1)}" cy="${p.xy[1].toFixed(1)}" r="${r.toFixed(1)}" class="sks"/>`;if(p.n&&p.m<1.7)g+=`<text x="${(p.xy[0]+5).toFixed(0)}" y="${(p.xy[1]-4).toFixed(0)}" class="skn">${p.n}</text>`;}
+<g clip-path="url(#scSkyC)">`;
+      /* 空の上の線。地平線よりずっと下の区間は描かない */
+      const path=(pts)=>{const h=pts.map(([ra,dec])=>hz(ra,dec));let s='',on=false;for(let i=1;i<h.length;i++){const a=h[i-1],b=h[i];if(a.alt<-8&&b.alt<-8){on=false;continue;}const q=P(b.az,b.alt);if(!on){const p=P(a.az,a.alt);s+=`M${f1(p[0])} ${f1(p[1])}`;on=true;}s+=`L${f1(q[0])} ${f1(q[1])}`;}return {d:s,h};};
+      if(DOME.milky){
+        let band='',core='';
+        for(let l=0;l<360;l+=6){const c=Math.max(0,Math.cos(l*RAD)),w=(11+15*c*c+(l>=60&&l<=96?4:0))*R/90;
+          const s=path([gal(l,0),gal(l+6,0)]).d;if(!s)continue;
+          band+=`<path d="${s}" stroke-width="${f1(w)}"/>`;core+=`<path d="${s}" stroke-width="${f1(w*.4)}"/>`;}
+        g+=`<g class="skmw" filter="url(#scMwB)">${band}</g><g class="skmw c" filter="url(#scMwB)">${core}</g>`;
+      }
+      g+=`<circle cx="${cx}" cy="${cy}" r="${R*2/3}" class="skr"/><circle cx="${cx}" cy="${cy}" r="${R/3}" class="skr"/><text x="${cx+3}" y="${f1(cy-R*2/3-3)}" class="sksm">高さ30°</text><text x="${cx+3}" y="${f1(cy-R/3-3)}" class="sksm">60°</text>`;
+      const circleLine=(pts,cls,label,at)=>{const r=path(pts);g+=`<path d="${r.d}" class="${cls}"/>`;
+        const c=r.h.filter(x=>x.alt>12);if(c.length){const x=c[Math.floor(c.length*at)],p=P(x.az,x.alt);g+=`<text x="${f1(p[0])}" y="${f1(p[1]-4)}" class="${cls}t">${label}</text>`;}};
+      const every=fn=>Array.from({length:121},(_,i)=>fn(i*3));
+      if(DOME.equ)circleLine(every(a=>[a/15,0]),'skeq','天の赤道',.25);
+      if(DOME.ecl)circleLine(every(ecl),'skec','黄道',.7);
+      for(const [n,stars,ls] of CONS){
+        const q=stars.map(s=>typeof s==='string'?pos[s]:(()=>{const h=hz(s[0],s[1]);return {...h,xy:P(h.az,h.alt),m:s[2]};})());
+        if(DOME.line)for(const l of ls)for(let i=1;i<l.length;i++){const a=q[l[i-1]],b=q[l[i]];if(a.alt<-5&&b.alt<-5)continue;g+=`<line x1="${f1(a.xy[0])}" y1="${f1(a.xy[1])}" x2="${f1(b.xy[0])}" y2="${f1(b.xy[1])}" class="skl"/>`;}
+        stars.forEach((s,i)=>{const p=q[i];if(typeof s!=='string'&&p.alt>=0)g+=`<circle cx="${f1(p.xy[0])}" cy="${f1(p.xy[1])}" r="${f1(Math.max(.8,3-p.m*.6))}" class="sks"/>`;});
+        if(DOME.name){const x=q.reduce((a,p)=>a+p.xy[0],0)/q.length,y=q.reduce((a,p)=>a+p.xy[1],0)/q.length,alt=q.reduce((a,p)=>a+p.alt,0)/q.length;
+          if(alt>8)g+=`<text x="${f1(x)}" y="${f1(y+13)}" class="skc">${n}</text>`;}
+      }
+      if(DOME.deep)for(const [n,ra,dec] of DEEP){const h=hz(ra,dec);if(h.alt<5)continue;const [x,y]=P(h.az,h.alt);
+        g+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="4.5" ry="3" class="skdp"/><text x="${f1(x+6)}" y="${f1(y+9)}" class="skdpt">${n}</text>`;}
+      {const j=J(d);for(const [m,day,ra,dec,n] of RADIANT){const diff=Math.abs(Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate())-Date.UTC(j.getUTCFullYear(),m-1,day))/864e5;
+        if(diff>3)continue;const h=hz(ra,dec);if(h.alt<0)continue;const [x,y]=P(h.az,h.alt);
+        g+=`<g class="skra">${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*RAD),s=Math.sin(a*RAD);return `<line x1="${f1(x+c*5)}" y1="${f1(y+s*5)}" x2="${f1(x+c*11)}" y2="${f1(y+s*11)}"/>`;}).join('')}</g><text x="${f1(x)}" y="${f1(y-15)}" class="skrat">${n}の放射点</text>`;}}
+      if(DOME.line)for(const [n,ks] of TRI){const ps=ks.map(k=>pos[k]);if(ps.every(p=>p.alt>0))g+=`<polygon points="${ps.map(p=>p.xy.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="skt"/><text x="${(ps.reduce((a,p)=>a+p.xy[0],0)/3).toFixed(0)}" y="${(ps.reduce((a,p)=>a+p.xy[1],0)/3).toFixed(0)}" class="skc t">${n}</text>`;}
+      for(const k in pos){const p=pos[k];if(p.alt<0)continue;const r=Math.max(.8,3.4-p.m*.9);g+=`<circle cx="${p.xy[0].toFixed(1)}" cy="${p.xy[1].toFixed(1)}" r="${r.toFixed(1)}" class="sks"/>`;if(p.n&&(p.m<1.4||k==='Polaris'))g+=`<text x="${(p.xy[0]+5).toFixed(0)}" y="${(p.xy[1]-4).toFixed(0)}" class="skn">${p.n}</text>`;}
       const vis=[];
       for(const [b,n,c] of PLANETS){const e=A.Equator(A.Body[b],d,ob,true,true),h=A.Horizon(d,ob,e.ra,e.dec,'normal');if(h.altitude<0)continue;const [x,y]=P(h.azimuth,h.altitude);
         g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${c}" class="skp"/><text x="${(x+7).toFixed(0)}" y="${(y+4).toFixed(0)}" class="skpn">${n}</text>`;vis.push(`${n}（${dir8(h.azimuth)}の空・高さ${Math.round(h.altitude)}°）`);}
@@ -709,14 +786,16 @@ ${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist"
   <div class="scgrp" id="scNGrp"><h3>どの夜</h3><div class="scseg" id="scNS">${['今晩','明日','明後日'].map((l,n)=>`<button type="button" data-n="${n}" aria-pressed="${n===this.nsel}">${l}</button>`).join('')}</div></div>
   <div class="scgrp" id="scHGrp"><h3>時刻</h3><div class="scseg" id="scHS">${SHOURS.map(([k,l])=>`<button type="button" data-h="${k}" aria-pressed="${k===this.hsel}">${l}</button>`).join('')}</div></div>
 </div>
-<h3 class="sch3">地域ごとの星空（3夜先まで）</h3><div id="scPct"><p class="muted">雲の予報を読み込んでいます…</p></div>
+<h3 class="sch3">地域と星の名所ごとの星空（3夜先まで）</h3><div id="scPct"><p class="muted">雲の予報を読み込んでいます…</p></div>
 <div class="scrow" style="margin-top:18px"><div class="scgrp"><h3>星図とISSを見る場所</h3><select id="scPlace" aria-label="見る場所">${PLACES.map(p=>`<option value="${p[0]}"${p[0]===this.place?' selected':''}>${p[1]}</option>`).join('')}</select></div></div>
 <div class="scsky">
   <div class="scdomew">
-    <svg viewBox="-20 -20 440 440" id="scDome" class="scdome" role="img" aria-label="今夜の星空の図。上が北、左が東"></svg>
+    <div class="scdomes" id="scDomeS"><svg viewBox="-20 -20 440 440" id="scDome" class="scdome" role="img" aria-label="今夜の星空の図。上が北、左が東"></svg></div>
+    <div class="scdz"><button type="button" id="scDZ" aria-pressed="false">星図を大きくする</button></div>
+    <div class="scdl" id="scDL">${LAYERS.map(([k,l])=>`<button type="button" data-l="${k}" aria-pressed="${DOME[k]}">${l}</button>`).join('')}</div>
     <div class="scline"><input type="range" id="scSkyT" min="0" max="0" value="0" aria-label="時刻"><b id="scSkyTL"></b></div>
     <p class="note" id="scSkyVis"></p>
-    <p class="note">空を見上げて、上を北に合わせた図です（だから東が左）。オレンジの線は、次に見えるISSの通り道。</p>
+    <p class="note">空を見上げて、上を北に合わせた図です（だから東が左）。オレンジの線は、次に見えるISSの通り道。黄色の点線（黄道）の近くに月や惑星が並びます。流星群の時期には、放射点も出ます。</p>
   </div>
   <div class="scskyr">
     <h3>今夜の空</h3><div id="scNight"></div>
@@ -726,6 +805,8 @@ ${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist"
   </div>
 </div>`;
       $('#scPlace').onchange=e=>{this.place=e.target.value;LS.set('nature.scope.place',this.place);this.ps=null;if(window.Astronomy){this.night();this.dome();this.iss();}timeline();};
+      $('#scDL').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;DOME[k]=!DOME[k];b.setAttribute('aria-pressed',String(DOME[k]));LS.set('nature.scope.dome',DOME);if(window.Astronomy&&this.slots)this.dome();};
+      $('#scDZ').onclick=()=>{const s=$('#scDomeS'),on=s.classList.toggle('big'),b=$('#scDZ');b.textContent=on?'星図を元の大きさに戻す':'星図を大きくする';b.setAttribute('aria-pressed',String(on));if(on){s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;}};
       $('#scSkyT').oninput=e=>{this.slot=+e.target.value;this.dome();};
       $('#scSkyMap').onclick=e=>{const b=e.target.closest('[data-v]');if(b)this.mapView(b.dataset.v);};
       $('#scHS').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;this.hsel=b.dataset.h;$('#scHS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));this.stars();};

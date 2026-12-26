@@ -210,7 +210,7 @@ function mount(el){
   }
   function drawMap(a,force){
     const box=$('#mdMap');
-    if(!window.L){box.innerHTML='<p class="note" style="padding:12px">地図を読み込めませんでした。通信を確かめて、再読み込みしてください。</p>';return;}
+    if(!window.L){box.innerHTML='<p class="err" style="padding:12px">地図を読み込めませんでした。通信を確かめて、再読み込みしてください。</p>';return;}
     const key=a.length+':'+a.map(m=>m.id).join(',')+'|'+window.NatureDrive.key();
     $('#mdMapN').textContent=a.length?`${a.length}座を地図に表示中`:'条件に合う山がありません';
     if(key===mapKey&&!force)return;
@@ -267,7 +267,7 @@ function mount(el){
     $('#mdCount').textContent=`${a.length}座を表示中（全${all.length}座）`;
     $('#pkN').textContent=a.length;
     drawMap(a);
-    $('#mdList').innerHTML=a.length?a.slice(0,st.shown).map(card).join(''):'<p class="note">条件に合う山がありません。条件をへらしてみてください。</p>';
+    $('#mdList').innerHTML=a.length?a.slice(0,st.shown).map(card).join(''):'<p class="empty">条件に合う山がありません。条件をへらしてみてください。</p>';
     $('#mdMoreBox').innerHTML=a.length>st.shown?`<button type="button" class="btn primary" id="mdMore">さらに表示（残り${a.length-st.shown}座）</button>`:'';
     sel();
   }
@@ -349,7 +349,11 @@ function mount(el){
     $('#mdStat').textContent=`${all.length}座を収録（${j.updated} 更新）`;
     areas();refresh();calcDrive();
     if(pendBd){const t=pendBd;pendBd=null;pickBadge(t);}
-  }).catch(()=>{$('#mdStat').textContent='山のデータを読み込めませんでした。通信を確かめて、再読み込みしてください。';$('#mdStat').classList.add('err');});
+  }).catch(()=>{$('#mdStat').textContent='読み込めませんでした';$('#mdStat').classList.add('err');
+    /* データがないときは、押せない条件や空の地図を並べず、失敗したことだけを出す */
+    el.querySelectorAll('section.band').forEach(s=>s.hidden=true);
+    const s=document.createElement('section');s.className='band';s.innerHTML='<div class="wrap"><div class="empty"><p class="err"><b>山のデータを読み込めませんでした</b></p><p>通信を確かめてから、もう一度読み込んでください。</p><p style="margin-top:12px"><button type="button" class="btn">もう一度読み込む</button></p></div></div>';
+    s.querySelector('button').onclick=()=>location.reload();el.append(s);});
   el._show=()=>{homeBox();if(all.length)calcDrive();if(map)setTimeout(()=>{map.invalidateSize();mapKey+='!';render(true);},50);};
 }
 window.NaturePages.mtdata={mount,show(){const s=document.getElementById('pg-mtdata');if(s&&s._show)s._show();},pick(t){const s=document.getElementById('pg-mtdata');if(s&&s._pick)s._pick(t);}};

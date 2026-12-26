@@ -47,11 +47,11 @@ function ensure(p){
 async function show(id,push){
   const p=byId(id);
   for(const q of PAGES)section(q.id).hidden=q.id!==p.id;
-  document.title=p.name;$('#navCur').textContent=p.name;
-  document.querySelectorAll('.nitem').forEach(a=>{if(a.dataset.p===p.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.title=p.name;$('#navCur').textContent=p.name;$('#navCur').classList.toggle('dup',p.id!=='weather');
+  document.querySelectorAll('.nitem,#navTabs a').forEach(a=>{if(a.dataset.p===p.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   closeNav(false);
   if(push){history.pushState(null,'',url(p.id));window.scrollTo(0,0);}
-  try{await ensure(p);}catch(e){ready[p.id]=null;const s=section(p.id);if(!s.textContent.trim())s.innerHTML='<div class="band"><div class="wrap"><p class="note">このページを読み込めませんでした。通信を確かめて、再読み込みしてください。</p></div></div>';return;}
+  try{await ensure(p);}catch(e){ready[p.id]=null;const s=section(p.id);if(!s.textContent.trim())s.innerHTML='<div class="band"><div class="wrap"><p class="err">このページを読み込めませんでした。通信を確かめて、再読み込みしてください。</p></div></div>';return;}
   if(p.id==='weather')window.dispatchEvent(new Event('resize'));/* 地図の大きさを合わせ直す */
   const m=(window.NaturePages||{})[p.id];if(m&&m.show)m.show();
 }
@@ -71,8 +71,10 @@ function closeNav(focus){
   if(focus&&lastBtn)lastBtn.focus();
 }
 function build(){
-  const ul=$('#navList');
+  const ul=$('#navList'),tabs=$('#navTabs');
   for(const p of PAGES){
+    /* 広い画面で上の帯に並べる、短い名前の入口 */
+    if(tabs&&!p.soon){const t=document.createElement('a');t.href=url(p.id);t.dataset.p=p.id;t.textContent=p.name.replace('Nature ','');tabs.append(t);}
     const li=document.createElement('li'),a=document.createElement('a');
     a.className='nitem';a.href=url(p.id);a.dataset.p=p.id;
     const b=document.createElement('b');b.textContent=p.name;

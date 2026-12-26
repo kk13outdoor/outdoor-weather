@@ -1,55 +1,106 @@
+/* Nature の共通デザイン（全ページで使う）
+   考え方：アウトドア雑誌の誌面 × 観測ノート。
+   ・区切りは「罫線・余白・文字の大きさ」で付ける。角丸の箱・影・グラデーションは使わない（影は、上に重なる小窓だけ）
+   ・色は白・青（帯 #3a78b8、ボタン #2b66a8）・灰みの青。強い色は、天気の値と◎△×にだけ使う
+   ・数字は計器のような書体（--num）。桁をそろえる
+   ここの変数を変えると、全ページに効く */
 :root{
-  --bg:#ffffff;--bg2:#f4f7fb;--ink:#0f2740;--ink2:#4a617a;--line:#dce5ef;--axis:#adbfd3;
-  --hdr:#3a78b8;--hdrlead:#eef3f9;--pri:#2b66a8;--pritx:#ffffff;--accent:#d9600f;--sel:#e3edf8;
-  --rain:#257de0;--snow:#00b894;--temp:#f47230;--wind:#6a4ce2;--wave:#00b894;
-  --raintx:#1b64be;--snowtx:#00765d;--depth:#7d8ee6;--depthtx:#4353b0;
-  --night:rgba(34,48,59,.07);--good:#127a24;--warn:#fbb315;--bad:#d0383a;--sat:#1f6fd6;--sun:#c92f31;
+  /* 面と文字 */
+  --bg:#ffffff;--bg2:#f2f6fb;--ink:#0f2740;--ink2:#4a617a;--line:#d9e3ee;--axis:#9fb3c8;
+  --hdr:#3a78b8;--hdrlead:#ffffff;--pri:#2b66a8;--pritx:#ffffff;--accent:#2b66a8;--sel:#e3edf8;
+  /* 値の色（グラフ・表） */
+  --rain:#2f74b5;--snow:#2b8f92;--temp:#c9623a;--wind:#6a5aa8;--wave:#2b8f92;
+  --raintx:#1f5c98;--snowtx:#146a6e;--depth:#8793c9;--depthtx:#46549a;
+  --night:rgba(15,39,64,.06);--sat:#1f5fae;--sun:#b8322f;
+  /* 判定：good/warn/bad＝面の色、…tx＝文字の色 */
+  --good:#2b7a4b;--warn:#dfa32a;--bad:#b5372f;--goodtx:#1f6b3e;--warntx:#855600;--badtx:#ab2e27;
+  /* 間隔・角・線 */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:40px;--s7:64px;
+  --r:2px;--rule:1px solid var(--line);--rulei:1px solid var(--ink);
+  --float:0 10px 30px rgba(10,26,44,.22);
+  /* 文字の大きさ */
+  --t1:clamp(30px,4.4vw,46px);--t2:clamp(23px,2.6vw,30px);--t3:20px;--tb:16px;--ts:14px;--tx:12.5px;
+  --num:"DIN Alternate","Bahnschrift","Roboto Condensed","Hiragino Sans","Noto Sans JP",sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0c1624;--bg2:#12202f;--ink:#e6eef8;--ink2:#9db3c9;--line:#22364b;--axis:#46607a;
-  --hdr:#0f3d73;--hdrlead:#cfe3f8;--pri:#5eaaf5;--pritx:#06182b;--accent:#ee8a35;--sel:#12304f;
-  --rain:#338ced;--snow:#00a888;--temp:#e76624;--wind:#9887ef;--wave:#00a888;
-  --raintx:#7ab4f5;--snowtx:#45d0ae;--depth:#8c9cf0;--depthtx:#b4c0fa;
-  --night:rgba(255,255,255,.05);--sat:#6aabf1;--sun:#f07172;
+  --bg:#0c1624;--bg2:#12202f;--ink:#e6eef8;--ink2:#9db3c9;--line:#22364b;--axis:#4d6884;
+  --hdr:#0f3d73;--hdrlead:#cfe3f8;--pri:#7ab8f2;--pritx:#06182b;--accent:#7ab8f2;--sel:#15324f;
+  --rain:#5a9bd8;--snow:#4db3b4;--temp:#e08457;--wind:#a497dc;--wave:#4db3b4;
+  --raintx:#8fc0ee;--snowtx:#79d0cf;--depth:#8f9bd6;--depthtx:#b9c2ee;
+  --night:rgba(255,255,255,.05);--sat:#8cbce8;--sun:#f08c88;
+  --good:#2f8553;--warn:#dfa32a;--bad:#bf433a;--goodtx:#7fcb99;--warntx:#e9b953;--badtx:#f2978d;
+  --float:0 10px 30px rgba(0,0,0,.55);
   color-scheme:dark;}}
+
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--tb)/1.7 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto}
-.band{padding:clamp(24px,4vw,48px) max(4vw,14px)}
+.band{padding:clamp(28px,4.4vw,60px) max(4vw,16px)}
 .alt{background:var(--bg2)}
-h1,h2,h3,h4{line-height:1.2;margin:0;text-wrap:balance}
-h2{font-size:clamp(22px,3vw,28px)}
-h3{font-size:18px;margin:32px 0 6px}
+h1,h2,h3,h4{line-height:1.3;margin:0;text-wrap:balance;font-feature-settings:"palt";letter-spacing:.02em;word-break:auto-phrase}
+h2{font-size:var(--t2);font-weight:700}
+h3{font-size:var(--t3);font-weight:700;margin:var(--s6) 0 var(--s2)}
 p{margin:0}
-.note,.meta,.muted{color:var(--ink2);font-size:14px}
+a{color:var(--pri);text-underline-offset:3px}
+button,.btn,select,summary{touch-action:manipulation}
+.note,.meta,.muted{color:var(--ink2);font-size:var(--ts)}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
-.btn:hover{border-color:var(--axis)}
-.btn.primary{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
-.btn.danger{color:var(--bad);border-color:var(--bad)}
+
+/* ボタン：面を塗るのは、その場でいちばん大事な1つだけ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:var(--r);border:1px solid var(--axis);background:transparent;color:var(--ink);font:inherit;font-size:var(--ts);font-weight:600;line-height:1.35;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--ink);background:var(--sel)}
+.btn.primary,.btn[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
+.btn.primary:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.danger{color:var(--badtx);border-color:currentColor}
+.btn:disabled{opacity:.45;cursor:default}
+/* 文字だけのボタン */
+.tlink{display:inline-flex;align-items:center;min-height:36px;padding:0 2px;border:0;background:none;color:var(--pri);font:inherit;font-size:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;cursor:pointer}
+.tlink:hover{text-decoration-thickness:2px}
+/* 切り替え：選んでいるものに、下線を引く */
+.seg{display:inline-flex;gap:0 20px;margin:var(--s2) 0 var(--s3);border:0}
+.seg button{position:relative;min-height:44px;padding:0 2px;border:0;background:none;color:var(--ink2);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:2px;background:transparent}
+.seg button:hover{color:var(--ink)}
+.seg button:hover::after{background:var(--axis)}
+.seg button[aria-pressed=true]{color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]::after{background:var(--pri);height:3px}
+/* 入力 */
+select,input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:var(--r);border:1px solid var(--axis);background:var(--bg);color:var(--ink)}
+.inl{display:inline-flex;align-items:center;gap:8px;font-size:var(--ts);color:var(--ink2)}
+
+/* 読み込み中・データなし・失敗（全ページ共通の見せ方） */
+.wait{display:flex;align-items:center;gap:12px;padding:var(--s3) 0;color:var(--ink2);font-size:var(--ts)}
+.wait::before{content:"";flex:none;width:28px;height:2px;background:linear-gradient(var(--pri),var(--pri)) left/10px 2px no-repeat var(--line)}
+@media (prefers-reduced-motion:no-preference){.wait::before{animation:wait 1.3s ease-in-out infinite alternate}}
+@keyframes wait{to{background-position:right}}
+.err{color:var(--badtx);font-size:var(--ts);line-height:1.7}
+.empty{padding:var(--s5) 0;color:var(--ink2);font-size:15px;border-top:var(--rule);border-bottom:var(--rule)}
 
 /* 隠しポップアップ（store.js の NatureTip）。押せる文字は見た目を変えず、PCでマウスを重ねたときだけ点線の下線 */
 [data-tip]{cursor:pointer;-webkit-tap-highlight-color:transparent}
-[data-tip]:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:4px}
+[data-tip]:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 @media (hover:hover){[data-tip]:not(button):hover{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1px}}
-.ntip{position:fixed;z-index:1000;left:0;top:0;width:min(420px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;padding:12px 14px 10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:13px;line-height:1.55;text-align:left;font-weight:400}
+.leaflet-popup-content a[href]{color:var(--pri);text-underline-offset:3px}
+.ntip{position:fixed;z-index:1000;left:0;top:0;width:min(420px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;padding:14px 16px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--axis);border-top:3px solid var(--pri);border-radius:var(--r);box-shadow:var(--float);font-size:13px;line-height:1.6;text-align:left;font-weight:400}
 .ntip[hidden]{display:none}
-.ntip .tiph{margin:0 0 8px;font-size:15px;font-weight:800;color:var(--ink)}
+.ntip .tiph{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--ink)}
 .ntip .tiph small{font-size:12px;font-weight:400;color:var(--ink2);margin-left:4px}
 .ntip .tipul{margin:0;padding-left:1.1em;display:grid;gap:6px}
 .ntip .tipul ul{margin:4px 0;padding-left:1.1em}
 .ntip .tipn{margin:8px 0 0;font-size:12px;color:var(--ink2)}
 .ntip .tipd{margin:8px 0 0}
-.ntip .tipbd{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px}
-.ntip .tipbd span{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
-.ntip .tipdl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
-.ntip .tipdl div{min-width:0}
-.ntip .tipdl dt{font-size:11px;color:var(--ink2)}
+.ntip .tipbd{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.ntip .tipbd span{font-size:12px;color:var(--ink2)}
+.ntip .tipdl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.ntip .tipdl div{min-width:0;padding:5px 0;border-top:var(--rule)}
+.ntip .tipdl dt{font-size:12px;color:var(--ink2)}
 .ntip .tipdl dd{margin:0;font-weight:700;overflow-wrap:anywhere}
-.ntip .tipb{margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap}
-.ntip .tipb .btn{min-height:38px;font-size:14px;padding:0 14px}
+.ntip .tipb{margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+.ntip .tipb .btn{min-height:40px;font-size:14px;padding:0 14px}
 .ntip a{color:var(--pri)}
 .ntip .tipb a.btn{color:var(--ink)}

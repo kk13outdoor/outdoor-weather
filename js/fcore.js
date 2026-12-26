@@ -82,7 +82,7 @@ async function getJSON(url,ms,text){
       const r=await fetch(url,{signal:ac.signal});
       if(text){if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{http:r.status});return await r.text();}
       const j=await r.json().catch(()=>null);
-      if(!r.ok){throw Object.assign(new Error((j&&j.reason)||('HTTP '+r.status)),{http:r.status});}
+      if(!r.ok){throw Object.assign(new Error(r.status===429?'予報サービスが混み合っています。少し待ってから、もう一度お試しください':(j&&j.reason)||('HTTP '+r.status)),{http:r.status});}
       if(j==null)throw new Error('データの形が正しくありません');
       return j;
     }catch(e){
@@ -592,7 +592,7 @@ function report(S,A,opt,ext){
     h.push(`<ul class="frdays">${li.join('')}</ul>`);
     h.push(`<div class="scroll"><table class="frt frday"><thead><tr><th>日付</th><th>天気</th><th>最高/最低</th><th>稜線の風</th><th>降雪</th><th>降水</th><th>上空1,500m</th><th>ガス・視界</th><th>目安</th></tr></thead><tbody>${days.map(d=>{const a=d.a;if(!a)return `<tr><th>${d.md}</th><td colspan="8">データなし</td></tr>`;const lv=lvs[d.i];
       return `<tr><th>${d.md}${d.i>=7?'<small>参考</small>':''}</th><td>${wxOf(a)}</td><td>${fT(a.tmax&&a.tmax.med)} / ${fT(a.tmin&&a.tmin.med)}</td><td>${dir8(a.rd)} ${fW(a.rwDay&&a.rwDay.med)}</td><td>${fCm(a.sn&&a.sn.med)}</td><td>${fMm(a.pr&&a.pr.med)}</td><td>${fT(a.t8&&a.t8.med)}</td><td>${a.whiteH&&a.whiteH.med>=3?'視界不良':a.cloudH&&a.cloudH.med>=6?'ガス多い':a.cloudH&&a.cloudH.med>=2?'ガスあり':'—'}</td><td>${lv==null?'—':`<span class="frlv l${lv}">${LVS[lv]}</span>`}</td></tr>`;}).join('')}</tbody></table></div>`
-      +note(`「目安」は Nature WEATHER と同じ基準（${winter?'雪山：稜線の風 10〜20m/sで△・21m/s以上で×':'無雪期：稜線の風 10m/sで△・15m/sで×'}、降水1mmで△・10mmで×、雷は×）。雪崩の目安は入っていません。「ガス」＝山の高さの湿度95%以上・雲量80%以上の時間（日中）、「視界不良」＝雪と10m/s以上の風が重なる時間が3時間以上。`));
+      +note(`「目安」は Nature WEATHER と同じ基準（${winter?'雪山：稜線の風 10〜20m/sで△・21m/s以上で×':'無雪期：稜線の風 10m/sで△・15m/sで×'}、降水1mmで△・10mmで×、雷は×）。雪崩の気象要因は入っていません。「ガス」＝山の高さの湿度95%以上・雲量80%以上の時間（日中）、「視界不良」＝雪と10m/s以上の風が重なる時間が3時間以上。`));
     /* 3時間ごと（短い期間だけ） */
     if(per.n<=3){
       const bl=days.map(d=>{const B=main.blocks[d.i].filter(b=>b.a);if(!B.length)return '';

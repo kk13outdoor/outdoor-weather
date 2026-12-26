@@ -183,7 +183,7 @@ function mount(el){
       if(c!==undefined&&c!==null)report=F.report(sy,a,opt,{obs,clim:c});
       else if(c===undefined)climFor(S.area,seq);}
     const rep=$('#frRep');rep.hidden=false;
-    $('#frTitle').textContent=`${F.AREA_BY[S.area].name}　${F.PERIODS[S.period].t}`;
+    $('#frTitle').innerHTML=`<span>${F.AREA_BY[S.area].name}</span> <span>${F.PERIODS[S.period].t}</span>`;
     $('#frUpd').innerHTML=`${esc(F.THEMES[S.theme])} ・ 予報の取得 <b>${F.fmtAt(a.at)}</b>${sy?` ・ 天気図 <b>${F.fmtAt(sy.at)}</b>`:''}`;
     const w=[];
     for(const x of [ar,syn]){if(x&&x.stale)w.push(`最新の予報を取得できなかったため、<b>${F.fmtAt(x.d.at)}に取得した古い予報</b>を表示しています（最新ではありません。理由：${esc(x.err||'')}）。`);}

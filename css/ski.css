@@ -158,8 +158,8 @@
   .skrow .c2 b{font-size:21px}.skrow .c3 b,.skrow .c4 b{font-size:16px}
   .skrow{grid-template-columns:44px minmax(60px,1fr) auto auto;column-gap:9px}.skrow .c3 small{white-space:nowrap}
   .skdlg .sk3d{height:52dvh}
-  .skdlg .md3dbar{display:grid;grid-template-columns:repeat(4,1fr)}
-  .skdlg .md3dbar .btn{padding:0 4px;font-size:13px}
+  .skdlg .md3dbar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+  .skdlg .md3dbar .btn{padding:0;font-size:13px;justify-content:center;white-space:nowrap}
   .skdlg .mdlgh{flex-wrap:nowrap}
 }
 /* 立体地図：地図の種類 */
@@ -270,7 +270,7 @@ i.sksn{background:#2f86d8}i.skrn{background:#d8457a}
 .skinfo[hidden]{display:none}
 .skinfo .mdsec:first-of-type{margin-top:8px}
 .skquick{margin-bottom:4px}
-@media (max-width:560px){.skacts .btn{flex:1 1 40%;justify-content:center}}
+@media (max-width:560px){.skacts{gap:6px}.skacts .btn{flex:1 1 28%;justify-content:center;padding:0 4px;white-space:nowrap}}
 
 /* オリジナル図 */
 .skartd{width:min(1400px,calc(100vw - 16px))}
@@ -294,3 +294,8 @@ i.sksn{background:#2f86d8}i.skrn{background:#d8457a}
 .skdlg .skfsw:fullscreen .sk3d,.skdlg .skfsw.skfs .sk3d{height:100%}
 .skfsw:fullscreen .sktime,.skfsw.skfs .sktime{flex:none;padding:0 8px 8px;max-height:38dvh;overflow:auto}
 dialog.skdlg.skfsd{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;transform:none;animation:none}
+
+/* 絵地図：スマホでは窓を画面いっぱいにする */
+@media (max-width:620px){dialog.skartd{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0}.skartd .mdlgb{padding-left:6px;padding-right:6px}.skartd .skart.big{max-height:none}.skartd .skacts .btn{flex:1 1 22%}}
+
+.skartd .skacts [data-m][aria-pressed="true"]{background:var(--pri);color:var(--pritx);border-color:var(--pri)}

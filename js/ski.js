@@ -18,10 +18,10 @@ function setF(id){fav=isF(id)?fav.filter(x=>x!==id):fav.concat(id);try{localStor
 const star=id=>`<button type="button" class="skst" data-fav="${id}" aria-pressed="${isF(id)}" aria-label="お気に入り">${isF(id)?'★':'☆'}</button>`;
 /* ライブカメラの行き先（data/ski-cam.json） */
 let CAM={};
-const camBtn=(o,c='btn primary')=>CAM[o.id]?`<a class="${c}" href="${esc(CAM[o.id])}" target="_blank" rel="noopener">ライブカメラ</a>`:`<a class="${c.replace(' primary','')}" href="https://www.google.com/search?q=${encodeURIComponent(o.n+' スキー場 ライブカメラ')}" target="_blank" rel="noopener">カメラを検索</a>`;
+const camBtn=(o,c='btn primary')=>CAM[o.id]?`<a class="${c}" href="${esc(CAM[o.id])}" target="_blank" rel="noopener">カメラ</a>`:`<a class="${c.replace(' primary','')}" href="https://www.google.com/search?q=${encodeURIComponent(o.n+' スキー場 ライブカメラ')}" target="_blank" rel="noopener">カメラ検索</a>`;
 /* 公式コースマップの場所（data/ski-cmap.json）。画像はコピーせず、公式の場所を開く */
 let CMAP={},ABOUT={};
-const mapBtn=o=>CMAP[o.id]?`<a class="btn" href="${esc(CMAP[o.id])}" target="_blank" rel="noopener">公式コースマップ</a>`:`<a class="btn" href="https://www.google.com/search?q=${encodeURIComponent(o.n+' スキー場 コースマップ')}" target="_blank" rel="noopener">公式マップを検索</a>`;
+const mapBtn=o=>CMAP[o.id]?`<a class="btn" href="${esc(CMAP[o.id])}" target="_blank" rel="noopener">公式MAP</a>`:`<a class="btn" href="https://www.google.com/search?q=${encodeURIComponent(o.n+' スキー場 コースマップ')}" target="_blank" rel="noopener">MAP検索</a>`;
 /* 比べるために選んだスキー場（この端末に保存） */
 const CMAX=6;let cmp=[];try{const a=JSON.parse(localStorage.getItem('nature.ski.cmp.v1'));if(Array.isArray(a))cmp=a.slice(0,CMAX);}catch(e){}
 const inC=id=>cmp.includes(id);
@@ -180,10 +180,11 @@ function mount(el){
     <li><b>☆</b>：押すとお気に入りに入ります（この端末のブラウザにだけ保存）。2か所以上で「お気に入りを比べる」が使えます。</li>
     <li><b>＋比較</b>：押すと比べるスキー場に入ります（6か所まで）。画面の下の「比べる」か「選んで比べる」で、並べた表を開きます。</li>
     <li><b>スキー場の名前（詳しい画面の上）</b>：押すと、料金・営業・コース数などのまとめが開きます。</li>
-    <li><b>ライブカメラ</b>：公式サイト（または公式サイトが案内しているページ）を開きます。見つけられなかった所は「カメラを検索」になります。映る時間や休止は、開いた先で確かめてください。</li>
-    <li><b>公式コースマップ</b>：スキー場が出している公式の地図のページを開きます。見つけられなかった所は「公式マップを検索」になります。</li>
-    <li><b>オリジナル図</b>：地形・航空写真・地図のデータから、この場で描く絵地図です。拡大と、JPG・PNGの保存ができます。データにない駐車場や施設は描きません。</li>
-    <li><b>⛶ 全画面</b>：立体地図を画面いっぱいに表示します。「全画面を閉じる」で戻ります。</li>
+    <li><b>カメラ</b>：公式サイト（または公式サイトが案内しているページ）を開きます。見つけられなかった所は「カメラ検索」になります。映る時間や休止は、開いた先で確かめてください。</li>
+    <li><b>公式MAP</b>：スキー場が出している公式の地図のページを開きます。見つけられなかった所は「MAP検索」になります。</li>
+    <li><b>絵地図</b>：地形・地図・航空写真のデータから、この場で描く雪山の図です。「スマホ」は縦長、「PC」は横長。「保存」でスマホに画像を入れておくと、ゲレンデで電波がなくても見られます。データにないコース名・駐車場・施設は描きません。</li>
+    <li><b>麓・左・右・上</b>：立体地図を、その方向から見た向きにします。＋で近づき、－で離れます。</li>
+    <li><b>⛶ 全画面</b>：立体地図を画面いっぱいに表示します。「× 閉じる」で戻ります。</li>
     <li><b>5日間の印</b>：名前の下に並ぶ小さなA・B・Cは、日ごとの総合評価（朝までの新雪と天気）です。</li>
     <li><b>移動時間</b>：出発地（Nature Mt.DATA で変えられます）からの下道の目安です。冬の道は、もっと時間がかかります。</li></ul></details>
   <details><summary>データの出どころと注意</summary><ul>
@@ -329,7 +330,7 @@ function open(id){
   const pn=price(o,day),dr=DR(o);
   d.innerHTML=`<div class="mdlgh"><div><h2 id="skT"><button type="button" class="skname" aria-expanded="false" aria-controls="skInfo">${esc(o.n)}<span aria-hidden="true">▾</span></button> ${star(o.id)}</h2><p class="muted">${esc(o.ct)}・${esc(RN[o.r])}・規模 ${SZ[size(o)]}・${esc(st.t)}</p></div><button type="button" class="dlgx" aria-label="閉じる" autofocus>×</button></div>
 <div class="mdlgb">
-<p class="skacts">${camBtn(o)}<a class="btn" href="${esc(o.u)}" target="_blank" rel="noopener">公式サイト</a>${mapBtn(o)}<button type="button" class="btn" data-art>オリジナル図</button><button type="button" class="btn" data-info aria-expanded="false" aria-controls="skInfo">情報・料金を見る</button><button type="button" class="btn" data-cmpd aria-pressed="${inC(o.id)}">${inC(o.id)?'✓ 比較に入れた':'＋ 比較に入れる'}</button></p>
+<p class="skacts">${camBtn(o)}<a class="btn" href="${esc(o.u)}" target="_blank" rel="noopener">公式HP</a>${mapBtn(o)}<button type="button" class="btn" data-art>絵地図</button><button type="button" class="btn" data-info aria-expanded="false" aria-controls="skInfo">情報・料金</button><button type="button" class="btn" data-cmpd aria-pressed="${inC(o.id)}">${inC(o.id)?'✓比較中':'＋比較'}</button></p>
 <div id="skInfo" class="skinfo" hidden>
 ${about(o)}
 <dl class="mdfacts skquick">${f('大人1日券',pn?yen(pn.n)+(pn.w?`<small>${esc(o.wl||'WEB')} ${yen(pn.w)}</small>`:'')+(pn.l?`<small>${esc(pn.l)}</small>`:'')+(pn.old?'<small>昨季の値段</small>':''):'<small>公式サイトで確認</small>')}${f('車で',dr?U.fmtMin(dr.min)+'<small>（下道）</small>':'')}</dl>
@@ -349,11 +350,11 @@ ${o.d?`<section class="mdsec"><h3>お得なプラン・割引</h3><ul class="mdu
 <p class="mdln"><button type="button" class="btn" data-share>この画面を共有</button><a class="btn primary" href="${esc(o.u)}" target="_blank" rel="noopener">公式サイト・当日の運行</a>${o.pu?`<a class="btn" href="${esc(o.pu)}" target="_blank" rel="noopener">公式の料金ページ</a>`:''}<a class="btn" href="${esc(U.gmapNavURL(o.th[0],o.th[1]))}" target="_blank" rel="noopener">Googleマップで行く</a></p>
 <p class="mdnote2">${md(J.checked)} に調べた内容です。${o.ref?'※は、公式の文章では確かめられなかった参考値です。':''}値段・営業・リフトの運行は変わるので、出かける前に公式サイトで確かめてください。コースとリフトの線：© OpenStreetMap contributors。地形と写真：地理院タイルを加工。</p></div>`;
   d.querySelector('.dlgx').onclick=()=>d.close();
-  /* 名前か「情報・料金を見る」で、まとめを開け閉め（はじめは閉じている） */
-  const info=()=>{const p=d.querySelector('#skInfo'),on=p.hidden;p.hidden=!on;d.querySelectorAll('[aria-controls=skInfo]').forEach(x=>x.setAttribute('aria-expanded',on));d.querySelector('[data-info]').textContent=on?'情報・料金を閉じる':'情報・料金を見る';if(on)d.querySelector('.mdlgb').scrollTop=0;};
+  /* 名前か「情報・料金」で、まとめを開け閉め（はじめは閉じている） */
+  const info=()=>{const p=d.querySelector('#skInfo'),on=p.hidden;p.hidden=!on;d.querySelectorAll('[aria-controls=skInfo]').forEach(x=>x.setAttribute('aria-expanded',on));d.querySelector('[data-info]').textContent=on?'情報・料金▴':'情報・料金';if(on)d.querySelector('.mdlgb').scrollTop=0;};
   d.querySelector('[data-info]').onclick=info;
   d.querySelector('[data-art]').onclick=()=>art(o);
-  d.querySelector('[data-cmpd]').onclick=e=>{setCmp(id);const on=inC(id);e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'✓ 比較に入れた':'＋ 比較に入れる';};
+  d.querySelector('[data-cmpd]').onclick=e=>{setCmp(id);const on=inC(id);e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'✓比較中':'＋比較';};
   d.querySelector('.mdlgh').onclick=e=>{if(e.target.closest('.skname'))return info();const v=e.target.closest('[data-fav]');if(v){setF(id);v.outerHTML=star(id);draw();}};
   d.querySelector('[data-share]').onclick=async e=>{const b=e.currentTarget,u=location.origin+location.pathname+'?p=ski&r='+id;try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:o.n+'｜Nature SKI RESORT',url:u});else{await navigator.clipboard.writeText(u);b.textContent='リンクをコピーしました';}}catch(x){if(x.name!=='AbortError')b.textContent='コピーできませんでした';}};
   if(!d.open)d.showModal();d.querySelector('.mdlgb').scrollTop=0;setURL(id);
@@ -387,16 +388,29 @@ let dlgA=null,artN=0,SPOT=null,COURSE=null;const ARTS=new Map();
 function art(o){
   if(!dlgA){dlgA=document.createElement('dialog');dlgA.className='mdlg skartd';dlgA.setAttribute('aria-labelledby','skAT');document.body.append(dlgA);dlgA.addEventListener('click',e=>{if(e.target===dlgA||e.target.closest('.dlgx'))dlgA.close();});}
   const n=++artN;
-  dlgA.innerHTML=`<div class="mdlgh"><div><h2 id="skAT">${esc(o.n)}のオリジナル図</h2><p class="muted">地形・航空写真・地図のデータから描いた絵です。公式マップではありません。</p></div><button type="button" class="dlgx" aria-label="閉じる">×</button></div><div class="mdlgb"><p class="skacts"><button type="button" class="btn" data-z="-1" disabled>− 縮小</button><button type="button" class="btn" data-z="1" disabled>＋ 拡大</button><button type="button" class="btn" data-save="jpeg" disabled>JPGで保存</button><button type="button" class="btn" data-save="png" disabled>PNGで保存</button>${mapBtn(o)}</p><div class="skart" role="img" aria-label="${esc(o.n)}のコース図"><p class="wait">地形と航空写真を読み込んで描いています…（20秒ほどかかることがあります）</p></div></div>`;
+  dlgA.innerHTML=`<div class="mdlgh"><div><h2 id="skAT">${esc(o.n)}の絵地図</h2><p class="muted">公式マップではありません。</p></div><button type="button" class="dlgx" aria-label="閉じる">×</button></div><div class="mdlgb"><p class="skacts"><button type="button" class="btn" data-m="p">スマホ</button><button type="button" class="btn" data-m="l">PC</button><button type="button" class="btn" data-z="-1" disabled aria-label="縮小">－</button><button type="button" class="btn" data-z="1" disabled aria-label="拡大">＋</button><button type="button" class="btn" data-save="jpeg" disabled>保存</button><button type="button" class="btn" data-save="png" disabled>PNG</button>${mapBtn(o)}</p><div class="skart" role="img" aria-label="${esc(o.n)}のコース図"><p class="wait">地形を読み込んで描いています…（20秒ほどかかることがあります）</p></div></div>`;
   if(!dlgA.open)dlgA.showModal();
-  const box=dlgA.querySelector('.skart');
-  const make=async()=>{if(ARTS.has(o.id))return ARTS.get(o.id);const m=MP||(MP=await window.NatureData.load('ski-map')),q=parts(o,m.map[o.id]||{p:[],l:[]}),sp=SPOT||(SPOT=await window.NatureData.load('ski-spot')),co=COURSE||(COURSE=await window.NatureData.load('ski-course')),cv=await window.NatureSkiArt.draw(o,q.P,q.Lf,q.br,q.L,sp.map[o.id],co.map[o.id]);ARTS.clear();ARTS.set(o.id,cv);return cv;};
-  make().then(cv=>{if(n!==artN||!dlgA.open)return;box.innerHTML='';box.append(cv);
+  const box=dlgA.querySelector('.skart'),wait=box.innerHTML,ms=[...dlgA.querySelectorAll('[data-m]')];
+  /* 初めは、指で使う端末と狭い画面はスマホ用（縦）、そのほかはパソコン用（横）。選んだ方はこの端末で覚える */
+  let mode=innerWidth<700||matchMedia('(pointer:coarse)').matches?'p':'l';try{const v=localStorage.getItem('nature.ski.art.v1');if(v==='p'||v==='l')mode=v;}catch(e){}
+  let turn=0;
+  const make=async md=>{const key=o.id+md;if(ARTS.has(key))return ARTS.get(key);const m=MP||(MP=await window.NatureData.load('ski-map')),q=parts(o,m.map[o.id]||{p:[],l:[]}),sp=SPOT||(SPOT=await window.NatureData.load('ski-spot')),co=COURSE||(COURSE=await window.NatureData.load('ski-course')),E=await window.NatureData.load('ski-land/'+o.id),cv=await window.NatureSkiArt.draw(o,q.P,q.Lf,q.br,q.L,sp.map[o.id],co.map[o.id],md,E);if(ARTS.size>1)ARTS.clear();ARTS.set(key,cv);return cv;};
+  const show=md=>{const t=++turn;mode=md;ms.forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===md));
+    dlgA.querySelectorAll('[data-z],[data-save]').forEach(x=>x.disabled=true);box.classList.remove('big');box.innerHTML=wait;
+    make(md).then(cv=>{if(n!==artN||t!==turn||!dlgA.open)return;box.innerHTML='';box.append(cv);ready(cv,md);
+    }).catch(e=>{if(n!==artN||t!==turn)return;console.error('オリジナル図',o.id,e);box.innerHTML=`<p class="err">図を描けませんでした（${esc(e.message)}）。</p>`;});};
+  const ready=(cv,md)=>{
     /* 拡大：画面の幅の1・2・3・4倍。はみ出した分は指やスクロールで動かす */
     let zm=1;const zs=[...dlgA.querySelectorAll('[data-z]')],set=v=>{const cx=(box.scrollLeft+box.clientWidth/2)/box.scrollWidth,cy=(box.scrollTop+box.clientHeight/2)/box.scrollHeight;zm=Math.max(1,Math.min(4,v));box.classList.toggle('big',zm>1);cv.style.width=zm*100+'%';box.scrollLeft=cx*box.scrollWidth-box.clientWidth/2;box.scrollTop=cy*box.scrollHeight-box.clientHeight/2;zs[0].disabled=zm<=1;zs[1].disabled=zm>=4;};
     set(1);for(const z of zs)z.onclick=()=>set(zm+ +z.dataset.z);cv.onclick=()=>set(zm>=4?1:zm+1);
-    for(const sv of dlgA.querySelectorAll('[data-save]')){sv.disabled=false;sv.onclick=()=>{const t=sv.dataset.save;cv.toBlob(b=>{const u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download=`${o.n}_オリジナル図.${t==='jpeg'?'jpg':'png'}`;x.click();setTimeout(()=>URL.revokeObjectURL(u),5000);},'image/'+t,.92);};}
-  }).catch(e=>{if(n!==artN)return;console.error('オリジナル図',o.id,e);box.innerHTML=`<p class="err">図を描けませんでした（${esc(e.message)}）。</p>`;});
+    let jpg=null;const name=t=>`${o.n}_絵地図_${md==='l'?'PC':'スマホ'}.${t==='jpeg'?'jpg':'png'}`,down=(blob,t)=>{const u=URL.createObjectURL(blob),x=document.createElement('a');x.href=u;x.download=name(t);x.click();setTimeout(()=>URL.revokeObjectURL(u),5000);};
+    cv.toBlob(x=>jpg=x,'image/jpeg',.9);
+    for(const sv of dlgA.querySelectorAll('[data-save]')){sv.disabled=false;sv.onclick=()=>{const t=sv.dataset.save;
+      if(t==='jpeg'&&jpg){const file=new File([jpg],name(t),{type:'image/jpeg'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))return navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')down(jpg,t);});return down(jpg,t);}
+      cv.toBlob(x=>down(x,t),'image/'+t,.9);};}
+  };
+  for(const x of ms)x.onclick=()=>{if(x.dataset.m===mode)return;try{localStorage.setItem('nature.ski.art.v1',x.dataset.m);}catch(e){}show(x.dataset.m);};
+  show(mode);
 }
 function prices(o){
   if(!o.p)return `<p class="muted">${o.d&&/無料/.test(o.d[0])?esc(o.d[0])+'。':'料金は、公式サイトの文章では確認できませんでした。'}</p>`;
@@ -413,7 +427,7 @@ function kill(){clearInterval(tmr);tmr=0;if(dlg)dlg.classList.remove('skfsd');if
 let tmr=0;
 function dec(s){const r=[];let i=0,y=0,x=0;const f=()=>{let b,sh=0,v=0;do{b=s.charCodeAt(i++)-63;v|=(b&31)<<sh;sh+=5;}while(b>=32);return v&1?~(v>>1):v>>1;};while(i<s.length){y+=f();x+=f();r.push([x/1e5,y/1e5]);}return r;}
 /* 地図の種類。イラストは、標高タイルから その場で描く（段々の陰・等高線・木の点） */
-const BASE=[['snow','雪山'],['ill','イラスト'],['std','地形図'],['photo','空中写真']],BK='nature.ski.base.v1';
+const BASE=[['snow','雪山'],['ill','イラスト'],['std','地形図'],['photo','写真']],BK='nature.ski.base.v1';
 let base3='ill';try{const b=localStorage.getItem(BK);if(BASE.some(x=>x[0]===b))base3=b;}catch(e){}
 let illOn=false;
 function regIll(gl){
@@ -467,7 +481,7 @@ function draw3(gl,o,w,m){
   const all=P.flatMap(p=>p.g).concat(Lf.flatMap(l=>l.g));
   regIll(gl);
   const Z=zone(P.filter(p=>!p.a).map(p=>p.g).concat(Lf.map(l=>l.g)),P.filter(p=>p.a).map(p=>p.g),o.lat),W4=[[o.lon-1,o.lat-.8],[o.lon+1,o.lat-.8],[o.lon+1,o.lat+.8],[o.lon-1,o.lat+.8],[o.lon-1,o.lat-.8]];
-  w.innerHTML=`<div class="skbase"><span class="sklb">地図の種類</span><div class="seg" role="group" aria-label="地図の種類">${BASE.map(b=>`<button type="button" data-bs="${b[0]}" aria-pressed="${b[0]===base3}">${b[1]}</button>`).join('')}</div></div><div class="md3dbar" role="group" aria-label="見る向き"><button type="button" class="btn" data-v="0">ふもとから</button><button type="button" class="btn" data-v="90">左から</button><button type="button" class="btn" data-v="-90">右から</button><button type="button" class="btn" data-v="180">山の上から</button><button type="button" class="btn" data-z=".7">近づく</button><button type="button" class="btn" data-z="-.7">離れる</button>${L.length||Lf.some(l=>l.n)?'<button type="button" class="btn" data-nm aria-pressed="false">名前を出す</button>':''}<button type="button" class="btn" data-big aria-pressed="false">地図を大きく</button></div>
+  w.innerHTML=`<div class="skbase"><span class="sklb">地図</span><div class="seg" role="group" aria-label="地図の種類">${BASE.map(b=>`<button type="button" data-bs="${b[0]}" aria-pressed="${b[0]===base3}">${b[1]}</button>`).join('')}</div></div><div class="md3dbar" role="group" aria-label="見る向き"><button type="button" class="btn" data-v="0" aria-label="ふもとから見る" title="ふもとから見る">麓</button><button type="button" class="btn" data-v="90" aria-label="左から見る" title="左から見る">左</button><button type="button" class="btn" data-v="-90" aria-label="右から見る" title="右から見る">右</button><button type="button" class="btn" data-v="180" aria-label="山の上から見る" title="山の上から見る">上</button><button type="button" class="btn" data-z=".7" aria-label="近づく" title="近づく">＋</button><button type="button" class="btn" data-z="-.7" aria-label="離れる" title="離れる">－</button>${L.length||Lf.some(l=>l.n)?'<button type="button" class="btn" data-nm aria-pressed="false" aria-label="名前を出す" title="名前を出す">名前</button>':''}<button type="button" class="btn" data-big aria-pressed="false" aria-label="地図の枠を広く・戻す">広く</button></div>
 <div class="skfsw"><div class="skmapbox"><button type="button" class="skfsx" data-fs aria-pressed="false">⛶ 全画面</button><div class="md3d sk3d" id="sk3d" role="img" aria-label="${esc(o.n)}のコースの立体地図"></div><div class="skfoc" role="group" aria-label="見る場所"><button type="button" data-f="all" aria-pressed="true">全体</button><button type="button" data-f="top" aria-pressed="false">山頂</button><button type="button" data-f="base" aria-pressed="false">山麓</button></div></div>
 <div class="sktime" hidden></div></div>
 <div class="sklg"${all.length?'':' hidden'}>${['初級','中級','上級','記録なし'].map((n,i)=>L.some(c=>c.d===i)||P.some(p=>p.d===i)?`<button type="button" data-lv="${i}" aria-pressed="false"><i style="--c:${DC[i]}"></i>${n}<small>${L.filter(c=>c.d===i).length||''}</small></button>`:'').join('')}<span><i class="lf"></i>リフト・ゴンドラ</span><span><i class="zn"></i>ゲレンデの範囲</span></div>
@@ -555,11 +569,11 @@ ${L.length||Lf.length?`<details class="skcl" ${matchMedia('(min-width:760px)').m
   w.querySelector('.sklg').onclick=e=>{const b=e.target.closest('[data-lv]');if(b&&gl3===map&&map.getLayer('run'))level(lv===+b.dataset.lv?null:+b.dataset.lv);};
   /* 全画面：できる端末は画面全体、できない端末（iPhoneなど）は窓を画面いっぱいにする */
   const fsw=w.querySelector('.skfsw'),fsb=w.querySelector('[data-fs]');
-  const fsDone=()=>{const on=document.fullscreenElement===fsw||fsw.classList.contains('skfs');fsb.textContent=on?'× 全画面を閉じる':'⛶ 全画面';fsb.setAttribute('aria-pressed',on);setTimeout(()=>{if(gl3!==map)return;moved=false;map.resize();home(map.getBearing(),0);},120);};
+  const fsDone=()=>{const on=document.fullscreenElement===fsw||fsw.classList.contains('skfs');fsb.textContent=on?'× 閉じる':'⛶ 全画面';fsb.setAttribute('aria-pressed',on);setTimeout(()=>{if(gl3!==map)return;moved=false;map.resize();home(map.getBearing(),0);},120);};
   const fill=()=>{fsw.classList.add('skfs');dlg.classList.add('skfsd');fsDone();};
   fsw.addEventListener('fullscreenchange',fsDone);
   fsb.onclick=()=>{if(document.fullscreenElement===fsw)document.exitFullscreen();else if(fsw.classList.contains('skfs')){fsw.classList.remove('skfs');dlg.classList.remove('skfsd');fsDone();}else if(fsw.requestFullscreen)fsw.requestFullscreen().catch(fill);else fill();};
-  w.querySelector('.md3dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.big!=null){const on=w.querySelector('#sk3d').classList.toggle('big');b.setAttribute('aria-pressed',on);b.textContent=on?'地図を小さく':'地図を大きく';moved=false;map.resize();home(map.getBearing(),0);}else if(b.dataset.v!=null)home(br+ +b.dataset.v,900);else if(b.dataset.z)map.easeTo({zoom:map.getZoom()+ +b.dataset.z,duration:400});
+  w.querySelector('.md3dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.big!=null){const on=w.querySelector('#sk3d').classList.toggle('big');b.setAttribute('aria-pressed',on);b.textContent=on?'戻す':'広く';moved=false;map.resize();home(map.getBearing(),0);}else if(b.dataset.v!=null)home(br+ +b.dataset.v,900);else if(b.dataset.z)map.easeTo({zoom:map.getZoom()+ +b.dataset.z,duration:400});
     else{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);names(on);}};
   w.onclick=e=>{const b=e.target.closest('[data-c],[data-l]');if(!b||gl3!==map)return;if(b.dataset.c!=null)course(L[+b.dataset.c],1);else lift(Lf[+b.dataset.l],1);w.querySelector('#sk3d').scrollIntoView({block:'nearest',behavior:'smooth'});};
 }

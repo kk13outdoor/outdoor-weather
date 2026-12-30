@@ -542,7 +542,7 @@ function report(S,A,opt,ext){
   /* ===== B. エリア別コンディション ===== */
   {
     const h=[];
-    h.push(P(esc(area.geo))+note('↑ 地形の一般的な特徴です。実際の雪や風は、下の予報の数値で判断してください。'));
+    h.push(P(esc(area.geo))+note('地形の説明は一般的な特徴です。実際の雪や風は、予報の数値で判断してください。'));
     if(!area.all)h.push(`<p class="frpts">${an.pts.map(p=>`<span>${esc(p.n)} <small>${p.e.toLocaleString('ja-JP')}m・${p.base?'ふもと':FACE[p.f]}</small></span>`).join('')}</p>`);
     /* 上空の風向きと、地点ごとの風上・風下 */
     const d8=vdir(days.map(d=>{const a=main.days[d.i];return a&&a.w8?[a.w8.med,a.d8]:[null,null];}));
@@ -797,7 +797,7 @@ function report(S,A,opt,ext){
       /* 一覧表 */
       h.push(`<div class="scroll"><table class="frt frcmp"><thead><tr><th>エリア（代表の山）</th>${days.map(d=>`<th>${d.md}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th>${esc(r.p.ar)}<small>${esc(r.p.n)} ${r.p.e.toLocaleString('ja-JP')}m</small></th>${r.per.map((x,i)=>{if(!x)return '<td>—</td>';const a=x.a;
         return `<td class="s${x.sc>=6?2:x.sc>=3?1:0}">${x.lv==null?'':`<span class="frlv l${x.lv}">${LVS[x.lv]}</span>`}<small>風${a.rwDay?Math.round(a.rwDay.med):'—'} 雪${a.sn&&a.sn.med>=0.5?Math.round(a.sn.med):0}<br>体感${a.feel?iT(a.feel.med):'—'}</small></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`
-        +note('◎△×は風と降水の目安（Nature WEATHER と同じ基準）。マスの色は、E の札（強風・低温・視界・大雪など）の重さも足した厳しさ（色が濃いほど厳しい）。風は稜線の風の最大（m/s）、雪は降雪（cm）、体感は日中の最低の体感温度（℃）。'));
+        +note('◎△×は風と降水の目安（Nature WEATHER と同じ基準）。マスの色は、「考察」の札（強風・低温・視界・大雪など）の重さも足した厳しさ（色が濃いほど厳しい）。風は稜線の風の最大（m/s）、雪は降雪（cm）、体感は日中の最低の体感温度（℃）。'));
       h.push(note(`比べているのは各エリアの代表の山1つずつで、標高が${Math.min(...rows.map(r=>r.p.e)).toLocaleString('ja-JP')}〜${Math.max(...rows.map(r=>r.p.e)).toLocaleString('ja-JP')}mと違います。高い山のエリアほど風・寒さが厳しく出やすいので、同じ山域の中でも低い山や樹林帯では条件が違います。くわしくは各エリアを選んでください。`));
     }else h.push(P('比べられるエリアのデータが足りないため、エリアの比較はできません。'));
     secs.push({id:'R',t:'エリアの比較（厳しいエリア・条件のよいエリア）',html:h.join('')});

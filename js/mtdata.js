@@ -29,12 +29,12 @@ function drvF(m,v,ctx){
 }
 function dstF(m,v,ctx){const d=ctx.drive.get(m.id);if(!d||m.island)return false;const lim=+v;return lim===999?d.km>200:d.km<=lim;}
 const GROUPS=[
-  {k:'drive',ic:'car',title:'出発地から車で（下道）',sub:'出発地から登山口までの移動時間の目安',opts:DRV.map(([v,l])=>[String(v),l]),f:drvF},
-  {k:'dist',ic:'car',title:'登山口までの距離',sub:'出発地から登山口までの道のり（km）',opts:DST.map(([v,l])=>[String(v),l]),f:dstF},
-  {k:'time',ic:'clock',title:'登山にかかる時間',sub:'日帰りの往復の目安',opts:[['a','〜3時間'],['b','3〜6時間'],['c','6〜9時間'],['d','9時間以上'],['n','泊まり向き']],f:(m,v)=>hb(m)===v},
-  {k:'elev',ic:'peak',title:'山の高さ（標高）',sub:'山頂の標高',opts:[['1','〜1,000m'],['2','1,000〜1,500m'],['3','1,500〜2,000m'],['4','2,000m〜']],f:(m,v)=>({1:m.elev<1000,2:m.elev>=1000&&m.elev<1500,3:m.elev>=1500&&m.elev<2000,4:m.elev>=2000})[v]},
-  {k:'gain',ic:'gain',title:'登る高さ（標高差）',sub:'登山口から山頂までの標高差',opts:[['1','〜500m'],['2','500〜1,000m'],['3','1,000m〜']],f:(m,v)=>{const g=gainOf(m);return g==null?false:({1:g<500,2:g>=500&&g<1000,3:g>=1000})[v];}},
-  {k:'level',ic:'level',title:'難しさ',sub:'作者の目安（4段階）',opts:[['1','やさしい'],['2','ふつう'],['3','きびしい'],['4','上級向き']],f:(m,v)=>String(m.level)===v}
+  {k:'drive',ic:'car',title:'車で（下道）',opts:DRV.map(([v,l])=>[String(v),l]),f:drvF},
+  {k:'dist',ic:'car',title:'登山口まで',opts:DST.map(([v,l])=>[String(v),l]),f:dstF},
+  {k:'time',ic:'clock',title:'登山時間',q:'日帰りの往復の目安です。',opts:[['a','〜3時間'],['b','3〜6時間'],['c','6〜9時間'],['d','9時間以上'],['n','泊まり向き']],f:(m,v)=>hb(m)===v},
+  {k:'elev',ic:'peak',title:'標高',opts:[['1','〜1,000m'],['2','1,000〜1,500m'],['3','1,500〜2,000m'],['4','2,000m〜']],f:(m,v)=>({1:m.elev<1000,2:m.elev>=1000&&m.elev<1500,3:m.elev>=1500&&m.elev<2000,4:m.elev>=2000})[v]},
+  {k:'gain',ic:'gain',title:'標高差',q:'登山口から山頂までの標高差です。',opts:[['1','〜500m'],['2','500〜1,000m'],['3','1,000m〜']],f:(m,v)=>{const g=gainOf(m);return g==null?false:({1:g<500,2:g>=500&&g<1000,3:g>=1000})[v];}},
+  {k:'level',ic:'level',title:'難しさ',q:'作者がまとめた目安です（4段階）。公式の情報ではありません。',opts:[['1','やさしい'],['2','ふつう'],['3','きびしい'],['4','上級向き']],f:(m,v)=>String(m.level)===v}
 ];
 /* 出発地の印：家のマーク */
 const HOME_SVG='<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3L1.8 12.2h3V21h5.4v-5.6h3.6V21h5.4v-8.8h3L12 3z"/></svg>';
@@ -50,35 +50,32 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
 <section class="band pkband"><div class="wrap">
   <div class="pk" id="mdFil">
     <div class="pkhd">
-      <div class="pgt"><h2>山を選ぶ</h2><p class="status" id="mdStat" role="status">読み込み中…</p><p class="pksub">当てはまるものを押すと、下に山が出ます。いくつ組み合わせてもOKです。</p></div>
-      <div class="pkres" aria-live="polite"><b id="pkN">–</b><span>座が<br>見つかりました</span></div>
+      <div class="pgt"><h2>山を選ぶ</h2><p class="status" id="mdStat" role="status">読み込み中…</p></div>
+      <div class="pkres" aria-live="polite"><b id="pkN">–</b><span>座</span></div>
     </div>
     <div class="pkhome" id="pkHome"></div>
     <div class="pkgrid" id="mdFg"></div>
-    <div class="pksum"><span class="pksl">いまの条件</span><span id="pkSel" class="pksel"></span><button type="button" class="btn" id="mdClr">条件をすべて解除</button></div>
+    <div class="pksum"><span id="pkSel" class="pksel"></span><button type="button" class="btn" id="mdClr">すべて解除</button></div>
   </div>
 </div></section>
 <section class="band"><div class="wrap">
   <div class="mdmapw">
-    <h3>地図（いまの条件に合う山）</h3>
-    <p class="note" id="mdMapN" role="status"></p>
-    <p style="margin:6px 0"><button type="button" class="btn" id="mdMapBig" aria-pressed="false">地図を大きくする</button></p>
+    <div class="mdmaph"><h3>地図${window.NatureQ('いまの条件に合う山です。丸を押すと山の名前が出ます。紫は説明はあるが難しさが未整理の山、黄は位置と標高だけの山です。')}</h3><p class="note" id="mdMapN" role="status"></p><button type="button" class="btn" id="mdMapBig" aria-pressed="false">拡大</button></div>
     <div id="mdMap" class="mdmap" aria-label="いまの条件に合う山の地図"></div>
-    <p class="mdlegend"><span><i style="background:${LVC[1]}"></i>やさしい</span><span><i style="background:${LVC[2]}"></i>ふつう</span><span><i style="background:${LVC[3]}"></i>きびしい</span><span><i style="background:${LVC[4]}"></i>上級向き</span><span><i class="p"></i>説明あり（難しさは未整理）</span><span><i class="g"></i>位置・標高のみ</span><span><i class="hm">${HOME_SVG}</i>出発地</span>　丸を押すと山の名前が出ます。</p>
+    <p class="mdlegend"><span><i style="background:${LVC[1]}"></i>やさしい</span><span><i style="background:${LVC[2]}"></i>ふつう</span><span><i style="background:${LVC[3]}"></i>きびしい</span><span><i style="background:${LVC[4]}"></i>上級向き</span><span><i class="p"></i>説明あり</span><span><i class="g"></i>位置のみ</span><span><i class="hm">${HOME_SVG}</i>出発地</span></p>
   </div>
   <div class="mdctl">
-    <label class="mdq"><span class="muted">山の名前・よみで探す</span><input id="mdQ" type="search" placeholder="例：ようてい、旭岳" autocomplete="off" enterkeyhint="search"></label>
-    <label><span class="muted">並び順</span><select id="mdSort"><option value="area">山域ごと</option><option value="drive">出発地から近い順</option><option value="dist">登山口までの距離が近い順</option><option value="elev">標高の高い順</option><option value="hours">日帰りの時間が短い順</option><option value="gain">標高差が小さい順</option><option value="level">やさしい順</option><option value="kana">名前順（五十音）</option></select></label>
-    <label class="mdchk"><input id="mdTh" type="checkbox"> <span>登山口のある山だけ</span></label>
-    <label class="mdchk"><input id="mdDet" type="checkbox"> <span>説明のある山だけ</span></label>
+    <label class="mdq"><input id="mdQ" type="search" placeholder="山の名前・よみで探す" aria-label="山の名前・よみで探す" autocomplete="off" enterkeyhint="search"></label>
+    <label><select id="mdSort" aria-label="並び順"><option value="area">山域ごと</option><option value="drive">出発地から近い順</option><option value="dist">登山口までの距離が近い順</option><option value="elev">標高の高い順</option><option value="hours">日帰りの時間が短い順</option><option value="gain">標高差が小さい順</option><option value="level">やさしい順</option><option value="kana">名前順（五十音）</option></select></label>
+    <label class="mdchk"><input id="mdTh" type="checkbox"> <span>登山口あり</span></label>
+    <label class="mdchk"><input id="mdDet" type="checkbox"> <span>説明あり</span></label>
   </div>
-  <h3 style="margin-top:18px">山域</h3>
-  <div id="mdAreas" class="pchips" role="group" aria-label="山域"></div>
+  <details class="nfold mdarea" id="mdAreaD"><summary>山域<span id="mdAreaT"></span></summary><div id="mdAreas" class="pchips" role="group" aria-label="山域"></div></details>
   <p id="mdCount" class="note" role="status"></p>
   <div id="mdList" class="mdgrid"></div>
   <div class="mdmore" id="mdMoreBox"></div>
-  <div class="mdnote">
-    <h3>データの出どころと、使うときの注意</h3>
+  <details class="mdnote nfold">
+    <summary>データの出どころと注意</summary>
     <ul>
       <li>上の絵は、収録した山を南から見た稜線です。左右は東西の位置、高さは標高で、白い所が南、うすい色ほど北の山です。</li>
       <li>山の位置・標高・所在地は、国土地理院のデータで確かめています（「位置は目安」の印がある山は、山頂の位置が少しずれている可能性があります）。</li>
@@ -94,7 +91,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
       <li>出発地からの移動時間は、道案内の無料サービス（OSRM）の道のりを、下道の平均 約45km/h で割った目安です。登山口までの林道・渋滞・冬の通行止めは入っていません。島の山（利尻山・礼文岳）は、フェリーで渡るため対象外です。移動時間の計算のため、出発地と登山口の位置を OSRM に送ります。</li>
       <li>駐車場の広さ・冬の閉鎖・林道の通行止め・入山規制は、時期で変わります。<b>出発前に、必ず自治体・管理者・最新の情報で確認してください。</b></li>
     </ul>
-  </div>
+  </details>
 </div></section>`;
   const $=s=>el.querySelector(s);
   let all=[],area='all',ctx={drive:new Map()},driveState='idle',driveKey='';
@@ -107,7 +104,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     const h=window.NatureHome.get(),box=$('#pkHome');
     if(!box.querySelector('.pkhs'))box.innerHTML='<span class="pkhs"></span><span class="muted pkhm" role="status"></span><div class="sphome pkhe" hidden></div>';
     const open=!box.querySelector('.pkhe').hidden;
-    box.querySelector('.pkhs').innerHTML=`<span class="pkhl">出発地</span><b>${esc(h.label)}</b><span class="muted">${window.NatureHome.isCustom()?'（変更済み）':'（初めの設定）'}</span><button type="button" class="pkhc" id="hChg" aria-expanded="${open}">出発地を変える</button>`;
+    box.querySelector('.pkhs').innerHTML=`<span class="pkhl">出発地</span><b>${esc(h.label.replace(/（.*$/,''))}</b><button type="button" class="pkhc" id="hChg" aria-expanded="${open}">変える</button>`;
     box.querySelector('.pkhm').textContent=msg||'';
     box.querySelector('#hChg').onclick=()=>editHome(box.querySelector('.pkhe').hidden);
   }
@@ -116,11 +113,11 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     const b=$('#pkHome .pkhe');
     b.hidden=!open;$('#hChg').setAttribute('aria-expanded',String(open));
     if(!open){b.innerHTML='';return;}
-    b.innerHTML=`<div class="row"><input id="hQ" type="search" placeholder="例：札幌駅、北広島市、苫小牧" aria-label="出発地の地名" autocomplete="off" enterkeyhint="search"><button type="button" class="btn primary" id="hGo">探す</button><button type="button" class="btn" id="hGeo">いまの場所を使う</button></div>
+    b.innerHTML=`<div class="row"><input id="hQ" type="search" placeholder="地名（例：札幌駅）" aria-label="出発地の地名" autocomplete="off" enterkeyhint="search"><button type="button" class="btn primary" id="hGo">探す</button><button type="button" class="btn" id="hGeo">いまの場所</button></div>
 <p class="note" id="hMsg" role="status"></p>
 <ul class="spres" id="hRes"></ul>
-<p><button type="button" class="btn" id="hCan">変更をやめる</button> ${window.NatureHome.isCustom()?'<button type="button" class="btn" id="hDef">秀岳荘 白石店にもどす</button>':''}</p>
-<p class="spprv">変えた出発地は、<b>この端末のブラウザ内だけ</b>に、<b>約1km四方に丸めて</b>保存します。</p>`;
+<p><button type="button" class="btn" id="hCan">やめる</button> ${window.NatureHome.isCustom()?'<button type="button" class="btn" id="hDef">秀岳荘 白石店にもどす</button>':''}</p>
+<p class="spprv">この端末だけに、約1km四方に丸めて保存します。</p>`;
     const q=$('#hQ'),say=t=>{const p=$('#hMsg');if(p)p.textContent=t;};
     const go=async()=>{
       const v=q.value.trim();if(!v){say('地名を入れてください。');return;}
@@ -159,7 +156,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   async function calcDrive(){
     const key=window.NatureDrive.key();
     if(key===driveKey&&driveState==='ok')return;
-    driveKey=key;driveState='load';homeBox('移動時間を計算しています…');
+    driveKey=key;driveState='load';homeBox('移動時間を計算中…');
     try{
       const d=await window.NatureDrive.ensure(all.filter(m=>!m.island));
       if(key!==window.NatureDrive.key())return;
@@ -171,7 +168,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   /* ---------- 山のカード ---------- */
   function thHtml(m){
     const t=(m.th||[]).find(x=>x.kind==='t')||(m.th||[])[0];
-    if(!t)return '<p class="mdth none">登山口：まだ登録がありません</p>';
+    if(!t)return '';
     const t1=t.kind==='t';
     return `<p class="mdth"><span class="ptag ${t1?'tt':''}">${t1?'登山口':'最寄りの拠点'}</span> ${esc(t.name)}${(m.th||[]).length>1?` <span class="muted">ほか${m.th.length-1}か所</span>`:''}</p>`;
   }
@@ -181,19 +178,19 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     const g=gainOf(m),d=ctx.drive.get(m.id),lv=m.level;
     const hrs=m.overnight?'泊まり':m.hours!=null?window.NatureUI.hoursText(m.hours).replace('約',''):'—';
     const ph=m.img?`<div class="mdph"><img src="${esc(window.NatureUI.imgSrc(m.img,330))}" alt="${esc(m.name)}の写真" loading="lazy" decoding="async"></div>`
-      :`<div class="mdph none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">${IC.peak}</svg><span>写真は準備中</span></div>`;
+      :`<div class="mdph none" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">${IC.peak}</svg></div>`;
     return `<article class="mdcard${lv?'':' basic'}" style="--lv:${LVC[lv]||'var(--axis)'}">
   ${ph}
   <div class="mdhd"><h3>${esc(m.name)}</h3><span class="mdel">${U.fmtE(m.elev)}<small>m</small></span></div>
-  <p class="muted mdsub">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}${m.island?' ・ 島の山（フェリー）':''}${m.verified?'':' ・ <span class="ptag tw">位置は目安</span>'}</p>
+  <p class="muted mdsub">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}${m.island?' ・ 島':''}${m.verified?'':' ・ <span class="ptag tw">位置は目安</span>'}</p>
   ${bdHtml(m,3)}
   ${lv?`<p class="mdlv"><i></i>${esc(window.NatureUI.LVL[lv])}</p>`:(m.desc?`<p class="mdbasic mdclamp">${esc(m.desc)}</p>`:'')}
-  <dl class="mdst">${stat('日帰り',hrs,m.overnight||m.hours==null?'':'')}${stat('標高差',g==null?'—':U.fmtE(g),g==null?'':'m')}${stat('出発地から',d?esc(U.fmtMin(d.min)).replace('約',''):driveState==='load'&&!m.island?'…':'—',d?'道のり約'+Math.round(d.km)+'km':'')}</dl>
+  ${(s=>s?`<dl class="mdst">${s}</dl>`:'')((hrs==='—'?'':stat('日帰り',hrs))+(g==null?'':stat('標高差',U.fmtE(g),'m'))+(d?stat('車で',esc(U.fmtMin(d.min)).replace('約',''),Math.round(d.km)+'km'):driveState==='load'&&!m.island?stat('車で','…'):''))}
   ${tags?`<p style="margin-top:10px">${tags}</p>`:''}
   ${thHtml(m)}
-  ${m.city?`<p class="muted mdcity">所在地：${esc(m.city)}${m.park?'　／　'+esc(m.park):''}</p>`:''}
-  ${m.note?`<p class="mdnt">${esc(m.note)}</p>`:''}
-  <p class="mdln"><button type="button" class="btn primary" data-detail="${esc(m.id)}">詳しい情報を見る</button><a class="btn" href="${esc(U.yamapURL(m.name))}" target="_blank" rel="noopener">YAMAPの最新の記録</a></p>
+  ${m.city?`<p class="muted mdcity">${esc(m.city)}${m.park?'・'+esc(m.park):''}</p>`:''}
+  ${m.note?`<p class="mdnt mdclamp">${esc(m.note)}</p>`:''}
+  <p class="mdln"><button type="button" class="btn primary" data-detail="${esc(m.id)}">くわしく</button><a class="btn" href="${esc(U.yamapURL(m.name))}" target="_blank" rel="noopener">YAMAP</a></p>
 </article>`;
   }
   const num=(v,d)=>v==null?d:v;
@@ -203,13 +200,13 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   const GSI_STD='https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',GSI_ATTR='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
   function popupHtml(m){
     const d=ctx.drive.get(m.id),lv=m.level;
-    return `<div class="mdpp"><b>${esc(m.name)}</b> <span class="muted">${U.fmtE(m.elev)}m</span><br><span class="muted">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}</span>${lv?`<br>難しさ：${esc(window.NatureUI.LVL[lv])}`:''}${d&&!m.island?`<br>出発地から 約${esc(U.fmtMin(d.min)).replace('約','')}（${Math.round(d.km)}km）`:''}<br><button type="button" class="btn primary" data-mpp="${esc(m.id)}">詳しい情報を見る</button></div>`;
+    return `<div class="mdpp"><b>${esc(m.name)}</b> <span class="muted">${U.fmtE(m.elev)}m</span><br><span class="muted">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}</span>${lv?`<br>${esc(window.NatureUI.LVL[lv])}`:''}${d&&!m.island?`<br>車で${esc(U.fmtMin(d.min)).replace('約','')}（${Math.round(d.km)}km）`:''}<br><button type="button" class="btn primary" data-mpp="${esc(m.id)}">くわしく</button></div>`;
   }
   function drawMap(a,force){
     const box=$('#mdMap');
     if(!window.L){box.innerHTML='<p class="err" style="padding:12px">地図を読み込めませんでした。通信を確かめて、再読み込みしてください。</p>';return;}
     const key=a.length+':'+a.map(m=>m.id).join(',')+'|'+window.NatureDrive.key();
-    $('#mdMapN').textContent=a.length?`${a.length}座を地図に表示中`:'条件に合う山がありません';
+    $('#mdMapN').textContent=a.length?'':'条件に合う山がありません';
     if(key===mapKey&&!force)return;
     const fit=key.split('|')[0]!==mapKey.split('|')[0];
     mapKey=key;
@@ -261,11 +258,11 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     else if(S==='level')a=a.slice().sort((x,y)=>num(x.level,9)-num(y.level,9)||x.elev-y.elev);
     else if(S==='drive')a=a.slice().sort((x,y)=>dm(x)-dm(y));
     else if(S==='dist')a=a.slice().sort((x,y)=>{const f=m=>{const d=ctx.drive.get(m.id);return d?d.km:9999;};return f(x)-f(y);});
-    $('#mdCount').textContent=`${a.length}座を表示中（全${all.length}座）`;
+    $('#mdCount').textContent=`${a.length}座`;
     $('#pkN').textContent=a.length;
     drawMap(a);
-    $('#mdList').innerHTML=a.length?a.slice(0,st.shown).map(card).join(''):'<p class="empty">条件に合う山がありません。条件をへらしてみてください。</p>';
-    $('#mdMoreBox').innerHTML=a.length>st.shown?`<button type="button" class="btn primary" id="mdMore">さらに表示（残り${a.length-st.shown}座）</button>`:'';
+    $('#mdList').innerHTML=a.length?a.slice(0,st.shown).map(card).join(''):'<p class="empty">条件に合う山がありません</p>';
+    $('#mdMoreBox').innerHTML=a.length>st.shown?`<button type="button" class="btn primary" id="mdMore">さらに表示（残り${a.length-st.shown}）</button>`:'';
     sel();
   }
   /* いまの条件（押すと外れる） */
@@ -274,9 +271,15 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     for(const g of GROUPS){const v=st.sel[g.k];if(v)bits.push(`<button type="button" class="pksc" data-g="${g.k}" data-v="${esc(v)}" aria-label="${esc(g.title)}：${esc(optLabel(g,v))} を外す">${esc(g.k==='drive'?'車で'+optLabel(g,v):g.k==='dist'?'道のり'+optLabel(g,v):optLabel(g,v))}<span aria-hidden="true">×</span></button>`);}
     for(const t of st.bd)bits.push(`<button type="button" class="pksc" data-g="bd" data-v="${esc(t)}" aria-label="${esc(t)} を外す">${esc(t)}<span aria-hidden="true">×</span></button>`);
     for(const t of st.tags)bits.push(`<button type="button" class="pksc" data-g="tags" data-v="${esc(t)}" aria-label="${esc(t)} を外す">${esc(t)}<span aria-hidden="true">×</span></button>`);
-    $('#pkSel').innerHTML=bits.length?bits.join(''):'<span class="muted">まだ選んでいません（すべての山）</span>';
+    if(area!=='all')bits.push(`<button type="button" class="pksc" data-g="area" aria-label="${esc(area)} を外す">${esc(area)}<span aria-hidden="true">×</span></button>`);
+    $('#pkSel').innerHTML=bits.length?bits.join(''):'';$('#pkSel').parentNode.hidden=!bits.length;
     $('#mdClr').hidden=!bits.length;
   }
+  /* 条件の欄は、広い画面では全部開き、スマホでは最初の1つだけ開く。選んだ条件は見出しの横に出す */
+  const wide=matchMedia('(min-width:900px)').matches,opened=new Set(wide?[...GROUPS.map(g=>g.k),'bd','tags']:['drive']);
+  const grp=(k,ic,t,q,note,opts,cls='')=>{const on=k==='bd'?[...st.bd]:k==='tags'?[...st.tags]:st.sel[k]?[optLabel(GROUPS.find(g=>g.k===k),st.sel[k])]:[];
+    return `<details class="pkg${cls}" data-gk="${k}"${opened.has(k)?' open':''}><summary><h4>${ico(ic)}<span>${esc(t)}</span>${note}</h4>${q?window.NatureQ(q,t+'の説明'):''}${on.length?`<b class="pkon">${esc(on.join('・'))}</b>`:''}</summary><div class="pkopts" data-g="${k}">${opts}</div></details>`;};
+  $('#mdFg').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.gk;if(!k)return;if(e.target.open)opened.add(k);else opened.delete(k);},true);
   function filters(){
     const tagCnt=new Map();for(const m of all)for(const t of m.tags||[])tagCnt.set(t,(tagCnt.get(t)||0)+1);
     const tags=[...tagCnt].sort((a,b)=>b[1]-a[1]);
@@ -284,21 +287,21 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     const wait=g=>(g.k==='drive'||g.k==='dist')&&driveState!=='ok';
     $('#mdFg').innerHTML=GROUPS.map(g=>{
       const note=(g.k==='drive'||g.k==='dist')&&driveState==='load'?'<span class="pkw">計算中…</span>':(g.k==='drive'||g.k==='dist')&&driveState==='ng'?'<span class="pkw">計算できませんでした</span>':'';
-      return `<div class="pkg" data-gk="${g.k}"><h4>${ico(g.ic)}<span>${esc(g.title)}</span>${note}</h4><p class="pkgs">${esc(g.sub)}</p><div class="pkopts" data-g="${g.k}">${g.opts.map(([v,l])=>{
+      return grp(g.k,g.ic,g.title,g.q||'',note,g.opts.map(([v,l])=>{
         const on=st.sel[g.k]===v,n=wait(g)?null:cnt(g,v);
         const dot=g.k==='level'?`<i class="pkdot" style="background:${LVC[v]}"></i>`:'';
-        return `<button type="button" class="pko" data-v="${v}" aria-pressed="${on}"${(n===0&&!on)||wait(g)?' data-zero="1"':''}${wait(g)?' disabled':''}>${dot}<span>${esc(l)}</span>${n==null?'':`<small>${n}</small>`}</button>`;}).join('')}</div></div>`;}).join('')
-      +`<div class="pkg pkgw" data-gk="bd"><h4>${ico('tag')}<span>名山リスト（バッジ）</span></h4><p class="pkgs">百名山などに選ばれている山。複数選ぶと、すべてに当てはまる山だけが出ます</p><div class="pkopts" data-g="bd">${BADGES.filter(b=>all.some(m=>(m.badges||[]).includes(b))).map(t=>{
+        return `<button type="button" class="pko" data-v="${v}" aria-pressed="${on}"${(n===0&&!on)||wait(g)?' data-zero="1"':''}${wait(g)?' disabled':''}>${dot}<span>${esc(l)}</span>${n==null?'':`<small>${n}</small>`}</button>`;}).join(''));}).join('')
+      +grp('bd','tag','名山リスト','複数選ぶと、すべてに当てはまる山だけが出ます。','',BADGES.filter(b=>all.some(m=>(m.badges||[]).includes(b))).map(t=>{
         const on=st.bd.has(t),n=all.filter(m=>base(m)&&pass(m,'bd')&&(m.badges||[]).includes(t)&&[...st.bd].filter(x=>x!==t).every(x=>(m.badges||[]).includes(x))).length;
-        return `<button type="button" class="pko" data-v="${esc(t)}" aria-pressed="${on}"${n===0&&!on?' data-zero="1"':''}><span>${esc(t)}</span><small>${n}</small></button>`;}).join('')}</div></div>`
-      +`<div class="pkg pkgw" data-gk="tags"><h4>${ico('tag')}<span>特徴</span></h4><p class="pkgs">複数選ぶと、すべてに当てはまる山だけが出ます</p><div class="pkopts" data-g="tags">${tags.map(([t])=>{
+        return `<button type="button" class="pko" data-v="${esc(t)}" aria-pressed="${on}"${n===0&&!on?' data-zero="1"':''}><span>${esc(t)}</span><small>${n}</small></button>`;}).join(''),' pkgw')
+      +grp('tags','tag','特徴','複数選ぶと、すべてに当てはまる山だけが出ます。','',tags.map(([t])=>{
         const on=st.tags.has(t),n=all.filter(m=>base(m)&&pass(m,'tags')&&(m.tags||[]).includes(t)&&[...st.tags].filter(x=>x!==t).every(x=>(m.tags||[]).includes(x))).length;
-        return `<button type="button" class="pko" data-v="${esc(t)}" aria-pressed="${on}"${n===0&&!on?' data-zero="1"':''}><span>${esc(t)}</span><small>${n}</small></button>`;}).join('')}</div></div>`;
+        return `<button type="button" class="pko" data-v="${esc(t)}" aria-pressed="${on}"${n===0&&!on?' data-zero="1"':''}><span>${esc(t)}</span><small>${n}</small></button>`;}).join(''),' pkgw');
   }
   function areas(){
     const cnt=new Map();for(const m of all)cnt.set(m.area,(cnt.get(m.area)||0)+1);
     const bs=[['all','全て',all.length],...[...cnt].map(([a,n])=>[a,a,n])];
-    $('#mdAreas').innerHTML=bs.map(([k,l,n])=>`<button type="button" class="pchip" data-a="${esc(k)}" aria-pressed="${k===area}">${esc(l)} <small>${n}</small></button>`).join('');
+    $('#mdAreaT').textContent=area==='all'?'':'：'+area;$('#mdAreas').innerHTML=bs.map(([k,l,n])=>`<button type="button" class="pchip" data-a="${esc(k)}" aria-pressed="${k===area}">${esc(l)} <small>${n}</small></button>`).join('');
   }
   const refresh=()=>{filters();render();};
   /* バッジを押したとき：ほかの条件はすべて外して、そのバッジの山だけの一覧にする */
@@ -314,7 +317,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   el.addEventListener('click',e=>{const b=e.target.closest('[data-bdpick]');if(b){e.preventDefault();pickBadge(b.dataset.bdpick);}});
   $('#mdMapBig').onclick=e=>{
     const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';
-    b.setAttribute('aria-pressed',on);b.textContent=on?'地図を小さくする':'地図を大きくする';
+    b.setAttribute('aria-pressed',on);b.textContent=on?'縮小':'拡大';
     $('#mdMap').classList.toggle('big',on);
     if(map){map.invalidateSize();if(on)$('#mdMap').scrollIntoView({block:'center',behavior:'smooth'});}
   };
@@ -328,11 +331,11 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   });
   $('#pkSel').addEventListener('click',e=>{
     const b=e.target.closest('.pksc');if(!b)return;
-    if(b.dataset.g==='tags')st.tags.delete(b.dataset.v);else if(b.dataset.g==='bd')st.bd.delete(b.dataset.v);else st.sel[b.dataset.g]=null;
+    if(b.dataset.g==='area'){area='all';areas();}else if(b.dataset.g==='tags')st.tags.delete(b.dataset.v);else if(b.dataset.g==='bd')st.bd.delete(b.dataset.v);else st.sel[b.dataset.g]=null;
     refresh();
   });
   $('#mdMoreBox').addEventListener('click',e=>{if(e.target.closest('#mdMore')){st.shown+=PAGE;render(true);}});
-  $('#mdClr').onclick=()=>{st.sel={};st.tags.clear();st.bd.clear();refresh();};
+  $('#mdClr').onclick=()=>{area='all';areas();st.sel={};st.tags.clear();st.bd.clear();refresh();};
   $('#mdQ').addEventListener('input',e=>{st.q=e.target.value;refresh();});
   $('#mdSort').onchange=e=>{st.sort=e.target.value;render();};
   $('#mdTh').onchange=e=>{st.th=e.target.checked;refresh();};
@@ -343,7 +346,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   window.NatureData.load('mountains').then(j=>{
     all=j.mountains||[];
     for(const m of all)if(!areaIx.has(m.area))areaIx.set(m.area,areaIx.size);
-    $('#mdStat').textContent=`${all.length}座を収録（${j.updated} 更新）`;
+    $('#mdStat').textContent='';
     window.NatureBand.set('mtdata',all);
     areas();refresh();calcDrive();
     if(pendBd){const t=pendBd;pendBd=null;pickBadge(t);}

@@ -8,11 +8,11 @@
 const $=s=>document.querySelector(s);
 const V=window.NV?'?v='+window.NV:'';
 const PAGES=[
-  {id:'weather',name:'Nature WEATHER',desc:'山・海・川の7日間予報を比べる'},
-  {id:'forecast',name:'Nature FORECAST',desc:'山域ごとの気象解析レポート（気圧配置・寒気・風・降雪）',js:'js/forecast.js'},
-  {id:'mtdata',name:'Nature Mt.DATA',desc:'北海道の山のデータベース。傾向から山を選べる',js:'js/mtdata.js'},
-  {id:'scope',name:'Nature SCOPE',desc:'宇宙・上空・地上・大地・星空から、いまの北海道をのぞく',js:'js/scope.js'},
-  {id:'ski',name:'Nature SKI RESORT',desc:'北海道のスキー場。新雪と天気のABC評価、料金、コースの立体地図',js:'js/ski.js'},
+  {id:'weather',name:'Nature WEATHER',desc:'7日間の天気'},
+  {id:'forecast',name:'Nature FORECAST',desc:'山域の気象レポート',js:'js/forecast.js'},
+  {id:'mtdata',name:'Nature Mt.DATA',desc:'山を選ぶ',js:'js/mtdata.js'},
+  {id:'scope',name:'Nature SCOPE',desc:'いまの北海道',js:'js/scope.js'},
+  {id:'ski',name:'Nature SKI RESORT',desc:'スキー場',js:'js/ski.js'},
 ];
 const byId=id=>PAGES.find(p=>p.id===id)||PAGES[0];
 const url=id=>location.pathname+(id==='weather'?'':'?p='+id);

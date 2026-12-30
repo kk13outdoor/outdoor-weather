@@ -20,14 +20,16 @@ function mount(el){
 ${window.NatureBand.head('forecast','Nature FORECAST')}
 <section class="band frctl"><div class="wrap">
   <div class="pgt"><h2>山域の気象解析</h2><p class="status" id="frSt" role="status"></p></div>
-  <div class="frg"><h4>エリア</h4><div id="frArea" class="frchips" role="group" aria-label="エリア"></div></div>
-  <div class="frrow">
-    <div class="frg"><h4>期間</h4><div id="frPer" class="seg frseg" role="group" aria-label="予報の期間"></div></div>
-    <div class="frg"><h4>分析テーマ</h4><div id="frTh" class="seg frseg" role="group" aria-label="分析テーマ"></div></div>
-  </div>
+  <details id="frSel" class="nfold frsel"><summary><span id="frSelT"></span><small>変える</small></summary>
+    <div id="frArea" class="frchips" role="group" aria-label="エリア"></div>
+    <div class="frrow">
+      <div class="frg"><h4>テーマ</h4><div id="frTh" class="seg frseg" role="group" aria-label="分析テーマ"></div></div>
+      <div class="frg"><h4>表の地点</h4><select id="frPt" aria-label="日別の表に使う山"></select></div>
+    </div>
+  </details>
   <div class="frrow frrow2">
-    <label class="inl">表の地点 <select id="frPt" aria-label="日別の表に使う山"></select></label>
-    <button type="button" id="frReload" class="btn">最新の予報に更新</button>
+    <div id="frPer" class="seg frseg" role="group" aria-label="予報の期間"></div>
+    <button type="button" id="frReload" class="tlink">更新</button>
   </div>
 </div></section>
 <section class="band alt frout"><div class="wrap">
@@ -40,21 +42,21 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     <div id="frSecs"></div>
   </div>
   <div id="frChart" class="frchart" hidden>
-    <div class="frctop"><div id="frCtab" class="seg frseg" role="group" aria-label="天気図の種類"><button type="button" data-c="m" aria-pressed="true">予想天気図<span class="lg">（モデル）</span></button><button type="button" data-c="j" aria-pressed="false">気象庁<span class="lg">の天気図</span></button></div>
+    <div class="frctop"><div id="frCtab" class="seg frseg" role="group" aria-label="天気図の種類"><button type="button" data-c="m" aria-pressed="true">予想天気図</button><button type="button" data-c="j" aria-pressed="false">気象庁</button></div>
       <button type="button" id="frFull" class="btn" aria-pressed="false">全画面</button></div>
     <div id="frCm">
       <div class="frcbar"><button type="button" id="frPrev" class="btn" aria-label="6時間前">◀</button><select id="frTime" aria-label="天気図の日時"></select><button type="button" id="frNext" class="btn" aria-label="6時間後">▶</button>
-        <label class="inl frchk"><input type="checkbox" id="frT8" checked> 寒気（上空1,500m）</label><button type="button" id="frWideBtn" class="btn">広域を見る</button></div>
+        <label class="inl frchk"><input type="checkbox" id="frT8" checked> 寒気</label><button type="button" id="frWideBtn" class="btn">広域</button></div>
       <p id="frWideMsg" class="frwide" role="status" hidden></p>
       <div id="frMap" class="frmap" role="img" aria-label="海面気圧の等圧線と上空の気温の予想図"></div>
-      <p class="frleg"><span><i class="lp"></i><span id="frLegP">等圧線（2hPaごと。太い線は20hPaごと）</span></span><span><i class="l6"></i>上空1,500m −6℃</span><span><i class="l12"></i>−12℃</span><span><i class="l18"></i>−18℃以下</span></p>
+      <p class="frleg"><span><i class="lp"></i><span id="frLegP">等圧線 2hPaごと</span></span><span><i class="l6"></i>上空1,500m −6℃</span><span><i class="l12"></i>−12℃</span><span><i class="l18"></i>−18℃以下</span></p>
       <p id="frStep" class="frstep"></p>
-      <p class="frn">ECMWF の予報（2.5度ごと・6時間ごとの格子）から、このページで等圧線を描いた図です。格子が粗いため、前線や小さな低気圧は表せません（前線は描いていません）。低・高の気圧は格子での値です。地図の海岸線は大まかな形です。広い範囲のデータは、地図を縮小したときに追加で読み込みます。</p>
+      <details class="nfold frnotes"><summary>天気図の注釈</summary><p class="frn">ECMWF の予報（2.5度ごと・6時間ごとの格子）から、このページで等圧線を描いた図です（太い線は20hPaごと）。格子が粗いため、前線や小さな低気圧は表せません（前線は描いていません）。低・高の気圧は格子での値です。地図の海岸線は大まかな形です。広い範囲のデータは、地図を縮小したときに追加で読み込みます。</p></details>
     </div>
     <div id="frCj" hidden>
       <div id="frJtab" class="seg frseg" role="group" aria-label="気象庁の天気図の時刻"></div>
       <figure class="frjma"><img id="frJimg" alt="" loading="lazy"><figcaption id="frJcap"></figcaption></figure>
-      <p class="frn">出典：<a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener">気象庁ホームページ（天気図）</a>。公式の天気図です（このページの解析とは別）。</p>
+      <p class="frsrc">出典：<a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener">気象庁</a></p>
     </div>
   </div>
 </div></section>
@@ -68,12 +70,12 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
       <li><b>期間</b>：今日・明日と3日間は3時間ごとの表つき。7日間は日ごと。10日間は気圧配置や寒気の流れなど「傾向」が中心で、8日目より先は「参考」です。予報データのない日は表示しません。</li>
       <li><b>分析テーマ</b>：総合＝すべての見出しをふつうの量で。気圧配置＝天気図と上空の風・寒気を先に。降雪＝地点ごとの雪の量・雪質を先に。登山リスク＝考察を先に、注意点を多めに。</li>
       <li><b>数値</b>：4つの予報モデル（気象庁・ECMWF・GFS・ICON）の中央値です。かっこ内はモデルの範囲（差が小さいときは省略）。気温は山の標高に合わせた値、稜線の風は上空の風を山の標高に合わせた計算値で、地形で強まる風は入っていません。</li>
-      <li><b>「目安」の◎△×</b>：Nature WEATHER と同じ基準です（雪山の季節は稜線の風 10〜20m/sで△、21m/s以上で×。降水1mmで△、10mmで×、雷は×）。風と降水だけの目安なので、寒さや視界は E の札で別に見てください。</li>
-      <li><b>危険・警戒・注意</b>：E の札。稜線の風（15m/s・20m/s・25m/s）、体感温度（−12℃・−20℃・−30℃）、雪と風が重なる時間、降雪（15cm・30cm）、山の上での雨、雷、気温の上昇、新雪と風による吹きだまりから決めています。</li>
+      <li><b>「目安」の◎△×</b>：Nature WEATHER と同じ基準です（雪山の季節は稜線の風 10〜20m/sで△、21m/s以上で×。降水1mmで△、10mmで×、雷は×）。風と降水だけの目安なので、寒さや視界は 「登山者向けの考察」の札で別に見てください。</li>
+      <li><b>危険・警戒・注意</b>：「登山者向けの考察」の札。稜線の風（15m/s・20m/s・25m/s）、体感温度（−12℃・−20℃・−30℃）、雪と風が重なる時間、降雪（15cm・30cm）、山の上での雨、雷、気温の上昇、新雪と風による吹きだまりから決めています。</li>
       <li><b>モデルの一致度</b>：降水量の差（3mm・10mm）、稜線の風の差（4m/s・8m/s）、上空1,500mの気温の差（2.5℃・5℃）で、高い・ふつう・低いを決めています。当たる確率ではありません。</li>
       <li><b>天気図</b>：「予想天気図（モデル）」は ECMWF の海面気圧から描いた10日先までの図で、◀▶で6時間ずつ動かせます。はじめは北海道のまわりを表示し、「広域を見る」や「−」で縮小すると広い範囲を追加で読み込みます。下の文章はその時刻の解説です。「気象庁の天気図」は気象庁の実況と24・48時間後の予想です。</li>
       <li><b>雪崩</b>：このページでは雪崩の危険度は判定しません。雪崩につながることがある気象の要素だけを書きます。必ず日本雪崩ネットワーク（JAN）と気象庁の情報を確認してください。</li>
-      <li><b>データの新しさ</b>：前もって作ったデータ（7時間以内）があればそれを使い、なければこのページで取得します。「最新の予報に更新」を押すと、その場で取り直します。取得に失敗したときは古い予報を新しいものとして出しません。</li>
+      <li><b>データの新しさ</b>：前もって作ったデータ（7時間以内）があればそれを使い、なければこのページで取得します。「更新」を押すと、その場で取り直します。取得に失敗したときは古い予報を新しいものとして出しません。</li>
       <li><b>文章</b>：取得した数値から決まった規則で作っています（AIは使っていません）。データがない項目は「判断できません」と書きます。山の上の実際の状況を確認したものではありません。</li>
     </ul>
   </details>
@@ -92,20 +94,22 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
   function buildCtl(){
     if(!F.AREA_BY[S.area])S.area='niseko';if(!F.PERIODS[S.period])S.period='d3';
     $('#frArea').innerHTML=F.AREAS.map(a=>`<button type="button" data-a="${a.id}" aria-pressed="${a.id===S.area}"><b>${esc(a.name)}</b><small>${esc(a.all?'12エリアを比べる':a.pts.filter(p=>!p.base).map(p=>p.n).slice(0,3).join('・'))}</small></button>`).join('');
-    $('#frPer').innerHTML=Object.entries(F.PERIODS).map(([k,p])=>`<button type="button" data-p="${k}" aria-pressed="${k===S.period}">${p.t.replace('の傾向','')}</button>`).join('');
-    $('#frTh').innerHTML=Object.entries(F.THEMES).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===S.theme}">${{all:'総合',syn:'気圧配置・寒気・風',snow:'降雪・雪質',risk:'登山リスク'}[k]}</button>`).join('');
+    $('#frPer').innerHTML=Object.entries(F.PERIODS).map(([k,p])=>`<button type="button" data-p="${k}" aria-pressed="${k===S.period}">${p.t.replace('の傾向','').replace(/^今後|間$/g,'')}</button>`).join('');
+    $('#frTh').innerHTML=Object.entries(F.THEMES).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===S.theme}">${{all:'総合',syn:'気圧配置',snow:'降雪',risk:'登山リスク'}[k]}</button>`).join('');
     ptOpts();
   }
+  /* いま選んでいるもの（閉じているときの1行） */
+  function selT(){const p=F.AREA_BY[S.area].pts[S.pt];$('#frSelT').textContent=F.AREA_BY[S.area].name+(S.theme==='all'?'':'・'+$('#frTh [aria-pressed=true]').textContent)+(p?'・'+p.n:'');}
   function ptOpts(){
     const a=F.AREA_BY[S.area],ps=a.pts.map((p,i)=>({p,i})).filter(x=>!x.p.base);
     if(!ps.some(x=>x.i===S.pt))S.pt=ps[0].i;
-    $('#frPt').innerHTML=ps.map(x=>`<option value="${x.i}"${x.i===S.pt?' selected':''}>${esc(x.p.n)}（${x.p.e.toLocaleString('ja-JP')}m${x.p.ar&&a.all?'・'+esc(x.p.ar):''}）</option>`).join('');
+    $('#frPt').innerHTML=ps.map(x=>`<option value="${x.i}"${x.i===S.pt?' selected':''}>${esc(x.p.n)}（${x.p.e.toLocaleString('ja-JP')}m${x.p.ar&&a.all?'・'+esc(x.p.ar):''}）</option>`).join('');selT();
   }
   const press=(box,attr,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===v)));
-  $('#frArea').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.dataset.a===S.area)return;S.area=b.dataset.a;S.pt=0;press($('#frArea'),'a',S.area);ptOpts();save();run(false);};
+  $('#frArea').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.dataset.a===S.area)return;S.area=b.dataset.a;S.pt=0;press($('#frArea'),'a',S.area);ptOpts();save();$('#frSel').open=false;run(false);};
   $('#frPer').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;S.period=b.dataset.p;press($('#frPer'),'p',S.period);save();draw();};
-  $('#frTh').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.theme=b.dataset.t;press($('#frTh'),'t',S.theme);draw();};
-  $('#frPt').onchange=()=>{S.pt=+$('#frPt').value;save();draw();};
+  $('#frTh').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.theme=b.dataset.t;press($('#frTh'),'t',S.theme);selT();draw();};
+  $('#frPt').onchange=()=>{S.pt=+$('#frPt').value;selT();save();draw();};
   $('#frReload').onclick=()=>run(true);
 
   /* ---------- データ ---------- */
@@ -133,14 +137,14 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
   function loading(t){$('#frMsg').innerHTML=`<div class="frload"><span class="frspin" aria-hidden="true"></span>${esc(t)}</div>`;}
   async function run(force){
     const my=++seq,id=S.area;
-    st('');loading(`${F.AREA_BY[id].name}の予報データを取得しています…（4つのモデル × ${F.AREA_BY[id].pts.length}地点と、北海道周辺の天気図）`);
+    st('');loading(`${F.AREA_BY[id].name}の予報を取得しています…`);
     $('#frRep').setAttribute('aria-busy','true');
     const [s,a]=await Promise.allSettled([getData('syn',null,force),getData('area',id,force)]);
     if(my!==seq)return;
     $('#frRep').removeAttribute('aria-busy');
     if(a.status!=='fulfilled'){
       ar=null;$('#frRep').hidden=true;chartHome.append(chartEl);chartEl.hidden=true;
-      $('#frMsg').innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>（${esc(a.reason&&a.reason.message||'理由不明')}）。<br>古い予報や、データのない解説は表示しません。少し待ってから「最新の予報に更新」を押してください。</div>`;
+      $('#frMsg').innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>（${esc(a.reason&&a.reason.message||'理由不明')}）。<br>古い予報や、データのない解説は表示しません。少し待ってから「更新」を押してください。</div>`;
       st('取得できませんでした',true);return;
     }
     syn=s.status==='fulfilled'?s.value:null;ar=a.value;
@@ -183,8 +187,8 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
       if(c!==undefined&&c!==null)report=F.report(sy,a,opt,{obs,clim:c});
       else if(c===undefined)climFor(S.area,seq);}
     const rep=$('#frRep');rep.hidden=false;
-    $('#frTitle').innerHTML=`<span>${F.AREA_BY[S.area].name}</span> <span>${F.PERIODS[S.period].t}</span>`;
-    $('#frUpd').innerHTML=`${esc(F.THEMES[S.theme])} ・ 予報の取得 <b>${F.fmtAt(a.at)}</b>${sy?` ・ 天気図 <b>${F.fmtAt(sy.at)}</b>`:''}`;
+    $('#frTitle').innerHTML=`<span>${F.AREA_BY[S.area].name}</span> <small>${report.ok?`${report.days[0].md}〜${report.days[report.nd-1].md}`:F.PERIODS[S.period].t}</small>`;
+    $('#frUpd').innerHTML=`<b>${F.fmtAt(a.at)}</b> 取得`;
     const w=[];
     for(const x of [ar,syn]){if(x&&x.stale)w.push(`最新の予報を取得できなかったため、<b>${F.fmtAt(x.d.at)}に取得した古い予報</b>を表示しています（最新ではありません。理由：${esc(x.err||'')}）。`);}
     if(!syn)w.push('北海道全体の天気図のデータを取得できなかったため、気圧配置の解析と天気図は表示していません。');
@@ -193,15 +197,18 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     chartHome.append(chartEl);
     if(!report.ok){$('#frSum').innerHTML='';$('#frJump').innerHTML='';$('#frSecs').innerHTML='';chartEl.hidden=true;st('データが足りません',true);return;}
     $('#frSum').innerHTML=`<h3>要点</h3><ul>${report.sum.map(t=>`<li>${t}</li>`).join('')}</ul>`;
-    $('#frJump').innerHTML=report.secs.map(s=>`<button type="button" data-j="${s.id}">${esc(s.t.replace(/^([A-G])\. /,'$1 ').replace(/：.*/,''))}</button>`).join('');
-    $('#frSecs').innerHTML=report.secs.map(s=>`<section class="frs" id="frs-${s.id}"><h3>${esc(s.t)}</h3><div class="frb">${s.html}</div>${s.id==='A'?'<div class="frslot"></div>':''}</section>`).join('');
+    $('#frJump').innerHTML=report.secs.map(s=>`<button type="button" data-j="${s.id}">${esc(s.t.replace(/^[A-G]\. /,'').replace(/[：（].*/,'').replace(/^(エリア別コンディション|日別の予報|気象現象の解説|登山者向けの考察|予報の信頼性|データ情報|気象概況)$/,k=>({'エリア別コンディション':'エリア','日別の予報':'日別','気象現象の解説':'現象','登山者向けの考察':'考察','予報の信頼性':'信頼性','データ情報':'データ','気象概況':'概況'})[k]))}</button>`).join('');
+    /* 解説の文章は開いたまま。データ情報（G）だけは閉じておく */
+    $('#frSecs').innerHTML=report.secs.map(s=>s.id==='G'?`<details class="nfold frs" id="frs-G"><summary><h3>データ情報</h3></summary><div class="frb">${s.html}</div></details>`:`<section class="frs" id="frs-${s.id}"><h3>${esc(s.t.replace(/^[A-G]\. /,'').replace(/：.*/,''))}</h3><div class="frb">${s.html}</div>${s.id==='A'?'<div class="frslot"></div>':''}</section>`).join('');
     glossify($('#frSum'));el.querySelectorAll('#frSecs .frb').forEach(glossify);
+    /* 小さい字の注釈は、見出しごとに1つにまとめて閉じておく */
+    el.querySelectorAll('#frSecs section.frs').forEach(sec=>{const n=[...sec.querySelectorAll('.frb .frn')];if(!n.length)return;const d=document.createElement('details');d.className='nfold frnotes';d.innerHTML='<summary>注釈</summary>';d.append(...n);sec.append(d);});
     /* 天気図は A の中へ（地図を作り直さないように、同じ部品を移す） */
     const slot=$('#frs-A .frslot'),ch=chartEl;
     if(slot&&syn){slot.append(ch);ch.hidden=false;initMap();}else ch.hidden=true;
-    st(`${F.AREA_BY[S.area].name}・${F.PERIODS[S.period].t}のレポート（${report.days[0].md}〜${report.days[report.nd-1].md}）`);
+    st('');
   }
-  $('#frJump').onclick=e=>{const b=e.target.closest('button[data-j]');if(!b)return;const t=$('#frs-'+b.dataset.j);if(t)t.scrollIntoView({behavior:'smooth',block:'start'});};
+  $('#frJump').onclick=e=>{const b=e.target.closest('button[data-j]');if(!b)return;const t=$('#frs-'+b.dataset.j);if(t&&t.tagName==='DETAILS')t.open=true;if(t)t.scrollIntoView({behavior:'smooth',block:'start'});};
 
   /* ---------- 天気図 ---------- */
   const mapState={ready:false,map:null,layer:null,k:0,steps:[]};
@@ -267,8 +274,8 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     const G=syn.d.wide||mapState.G,k=mapState.k,m=mapState.map,ly=mapState.layer,R=mapState.canvas;ly.clearLayers();
     if(mapState.dg!==G){mapState.dg=G;mapState.dsteps=F.synSteps(G);}
     const zin=m.getZoom()>=ZIN,gap=zin?2:4,fineN=zin?16:8;
-    $('#frLegP').textContent=`等圧線（${gap}hPaごと。太い線は20hPaごと）`;
-    $('#frWideBtn').textContent=zin?'広域を見る':'北海道に戻る';
+    $('#frLegP').textContent=`等圧線 ${gap}hPaごと`;
+    $('#frWideBtn').textContent=zin?'広域':'北海道';
     if(zin){if(!m.hasLayer(mapState.city))mapState.city.addTo(m);}else mapState.city.remove();
     const size=m.getSize(),px=p=>m.latLngToContainerPoint(p);
     /* 数字や「高」「低」が重ならないように、置いた場所を覚えておく（左上は拡大ボタン、右下は出典） */
@@ -401,7 +408,7 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
      天気図の部品ごと画面いっぱいに広げる（モデル／気象庁の切り替え・時刻の変更もそのまま使える）。Esc・もう一度押すと戻る */
   function setFull(on){
     chartEl.classList.toggle('frfull',on);document.documentElement.classList.toggle('frnoscroll',on);
-    $('#frFull').setAttribute('aria-pressed',String(on));$('#frFull').textContent=on?'全画面を閉じる':'全画面';
+    $('#frFull').setAttribute('aria-pressed',String(on));$('#frFull').textContent=on?'× 閉じる':'全画面';
     if(mapState.map){const wide=mapState.map.getZoom()<ZIN;/* 全画面ではページが動かないので、スマホでも1本指で地図を動かせるようにする */if(on)mapState.map.dragging.enable();else if(L.Browser.mobile)mapState.map.dragging.disable();setTimeout(()=>{mapState.map.invalidateSize();homeView(wide);},60);}
     if(window.NatureTip)window.NatureTip.close();
   }

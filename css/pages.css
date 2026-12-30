@@ -17,10 +17,19 @@
 .pkhm{flex-basis:100%;font-size:13px}
 .pkhm:empty{display:none}
 .pkgrid{border-bottom:var(--rulei)}
-.pkg{display:grid;grid-template-columns:250px 1fr;grid-template-rows:auto 1fr;gap:0 24px;padding:10px 0;border-top:var(--rule)}
-.pkg h4{grid-area:1/1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;padding-top:9px;font-size:16px}
-.pkgs{grid-area:2/1;font-size:12.5px;line-height:1.55;color:var(--ink2)}
-.pkopts{grid-area:1/2/3/3;display:flex;flex-wrap:wrap;align-content:center;gap:0 4px}
+/* 条件の欄：見出しを押すと開く */
+.pkg{border-top:var(--rule)}
+.pkg>summary{display:flex;align-items:center;min-height:48px;list-style:none;cursor:pointer}
+.pkg>summary::-webkit-details-marker{display:none}
+.pkg>summary::after{content:"＋";margin-left:auto;color:var(--pri);font-weight:700}
+.pkg[open]>summary::after{content:"－"}
+.pkg h4{display:flex;align-items:center;gap:0 10px;margin:0;font-size:16px}
+.pkon{margin-left:14px;font-size:14px;color:var(--pri);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkg[open] .pkopts{padding-bottom:8px}
+@media (min-width:900px){.pkgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;align-items:start}.pkgw{grid-column:1/-1}}
+.mdmaph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px}.mdmaph h3{margin:0}.mdmaph .btn{margin-left:auto}
+.mdarea{margin-top:14px;border-bottom:var(--rule)}.mdarea[open]{padding-bottom:12px}
+.pkopts{display:flex;flex-wrap:wrap;align-content:center;gap:0 4px}
 .pkic{display:none}
 .pkw{font-size:12px;font-weight:600;color:var(--ink2)}
 .pko{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r);background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
@@ -176,9 +185,6 @@ button.mdbd:hover{text-decoration-color:currentColor}
 .md3db{flex:1}
 
 @media (max-width:700px){
-  .pkg{grid-template-columns:1fr;grid-template-rows:none;padding:12px 0 6px}
-  .pkg h4,.pkgs,.pkopts{grid-area:auto}
-  .pkg h4{padding-top:0}
   .pkopts{margin:2px -10px 0;gap:0 2px}
   .pko{padding:0 10px;font-size:14.5px}
   .pkhc{margin-left:0}

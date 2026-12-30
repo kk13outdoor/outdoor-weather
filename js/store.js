@@ -57,6 +57,8 @@ window.NatureTip=(()=>{
   function close(){if(!box||box.hidden)return;box.hidden=true;if(anc)anc.setAttribute('aria-expanded','false');anc=null;}
   function open(a,html){
     const b=el();if(anc&&anc!==a)anc.setAttribute('aria-expanded','false');
+    /* ポップアップ（dialog）や全画面の中から開いたときは、その中に置く（外に置くと後ろに隠れるため） */
+    const host=a.closest('dialog[open]')||(document.fullscreenElement&&document.fullscreenElement.contains(a)?document.fullscreenElement:document.body);if(b.parentNode!==host)host.append(b);
     anc=a;b.innerHTML=html;b.hidden=false;b.scrollTop=0;a.setAttribute('aria-expanded','true');
     if(a.getAttribute('aria-label'))b.setAttribute('aria-label',a.getAttribute('aria-label'));else b.setAttribute('aria-label',a.textContent.trim().slice(0,40));
     place();
@@ -89,6 +91,10 @@ window.NatureTip=(()=>{
   function refresh(a){if(anc===a&&box&&!box.hidden){const f=fns[a.dataset.tip];let h=null;try{h=f&&f(a);}catch(e){}if(h){box.innerHTML=h;place();}}}
   return {reg:(k,f)=>{fns[k]=f;},mark,close,open,refresh,isOpen:()=>!!box&&!box.hidden};
 })();
+
+/* 見出しの横の「?」。押すと説明が小窓で出る（説明は画面に出しっぱなしにしない）。NatureQ('説明のHTML') をそのまま画面のHTMLに入れて使う */
+window.NatureQ=(html,label='説明')=>`<button type="button" class="tq" data-tip="q" aria-label="${label}" aria-expanded="false">?</button><template>${html}</template>`;
+window.NatureTip.reg('q',a=>{const t=a.nextElementSibling;return t&&t.tagName==='TEMPLATE'?`<div class="tqb">${t.innerHTML}</div>`:null;});
 
 /* 出発地。初めは「秀岳荘 白石店」（お店の位置）。
    変えた場所は、この端末のブラウザの中（localStorage）にだけ、約1km四方に丸めて保存する。公開ファイルには入れない。

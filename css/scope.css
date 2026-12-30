@@ -247,7 +247,8 @@ html.scnoscroll,html.scnoscroll body{overflow:hidden}
 }
 
 /* スマホの操作性 */
-.sctouch{margin:6px 0 0;font-size:12px;color:var(--ink2)}
+/* 長い一覧は、はじめは上の数件だけ */
+.scstar:not(.all) tbody tr:nth-child(n+10),.sclist:not(.all) .scold{display:none}
 @media (max-width:640px){
   /* 見る高さの切り替えは、下へ読み進めても上に残す */
   .scmodes{position:sticky;top:0;z-index:700;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:0;background:var(--bg)}

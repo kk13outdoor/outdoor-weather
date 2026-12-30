@@ -60,10 +60,10 @@ function mount(el){
   el.innerHTML=`
 ${window.NatureBand.head('scope','Nature SCOPE')}
 <section class="band scnext"><div class="wrap">
-  <div class="pgt"><h2>いまの北海道をのぞく</h2></div>
-  <div class="sctoday" id="scToday" aria-live="polite"><span class="sctl0">今日の話題を集めています…</span></div>
-  <h2 class="scnh">これから36時間の見どころ</h2>
-  <ol class="sctimeline" id="scLine"><li class="sctl0">計算しています…</li></ol>
+  <div class="pgt"><h2>いまの北海道</h2></div>
+  <div class="sctoday" id="scToday" aria-live="polite"><span class="sctl0">読み込み中…</span></div>
+  <h2 class="scnh">36時間の見どころ</h2>
+  <ol class="sctimeline" id="scLine"><li class="sctl0">計算中…</li></ol>
 </div></section>
 <section class="band scband"><div class="wrap">
   <div class="scmodes" role="tablist" aria-label="見る高さ">${MODES.map(m=>`<button type="button" role="tab" class="scmode" data-m="${m.k}" aria-selected="false">${ico(m.k)}<b>${m.t}</b><small>${m.s}</small></button>`).join('')}</div>
@@ -81,7 +81,6 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       <button type="button" class="scfs" id="scFs" aria-pressed="false">全画面</button>
       <div class="scfsm" id="scFsM">${MODES.map(m=>`<button type="button" data-m="${m.k}">${m.t}</button>`).join('')}</div>
     </div>
-    <p class="sctouch" id="scTouch" hidden>地図は2本指で拡大・移動。指1本で動かすときは「全画面」を押してください。</p>
     <div class="scleg" id="scLeg"></div>
   </div>
   <div class="scpanel" id="scPanel"></div>
@@ -90,6 +89,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
 <section class="band alt"><div class="wrap">
   <details class="scabout"><summary>画面の見方・データの出どころ</summary>
   <ul>
+    <li><b>地図</b>：スマホでは2本指で拡大・移動します。指1本で動かすときは「全画面」を押してください。</li>
     <li>上の絵は、札幌の南の空に見える主な星座です（昼は今夜21時、夜はいま）。左が東、右が西。並びと高さは計算した目安で、小さな点は飾りです。</li>
     <li><b>宇宙</b>：NASA の衛星画像（GIBS / Worldview）。2018年からは NOAA-20 の VIIRS、それより前は Terra の MODIS。1日1〜2回の撮影で、1つの点が約250m（夜の明かりは約750m）。雲があると地面は見えません。「雪と氷を強調」は、雪や氷が水色、雲が白に写る色の組み合わせです。</li>
     <li><b>上空</b>：気象庁 ひまわり9号の日本域の画像（赤外＝夜も見える、見た目の色＝昼だけ、雲頂強調＝雲の高さを強調）と、雨雲レーダー（降水ナウキャストの実況）。</li>
@@ -176,7 +176,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       const l1=$('#scLab1');l1.hidden=false;l1.textContent=`${fmtDay(d)}　${satName(this.p,d)}`;
       if(this.cmp)this.drawCmp();
       if(!fromTB)$('#scDay').value=d;
-      const nt=$('#scSatNote');if(nt)nt.textContent=this.p==='night'?'夜の明かり：夜中（1時半ごろ）の撮影。街の明かり・イカ釣り漁船の光・月明かりの雲や雪が写ります。':'昼すぎ（13時半ごろ）の撮影。白いところは雲か雪。「雪と氷を強調」にすると、雪・氷は水色、雲は白っぽく分かれます。';
+      const nt=$('#scSatNote');if(nt)nt.innerHTML='画像：NASA。曇りの日は雲しか写りません。'+(this.p==='night'?'夜の明かり：夜中（1時半ごろ）の撮影。街の明かり・イカ釣り漁船の光・月明かりの雲や雪が写ります。':'昼すぎ（13時半ごろ）の撮影。白いところは雲か雪。「雪と氷を強調」にすると、雪・氷は水色、雲は白っぽく分かれます。');
     },
     drawCmp(){
       const m2=ensureMap2(),d2=yearsAgo(this.day,this.cmpY);
@@ -192,21 +192,19 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       const b=$('#scCmp');if(b)b.setAttribute('aria-pressed',String(on));
     },
     panel(){
-      $('#scLeg').innerHTML=`<span class="muted">画像：NASA。曇りの日は雲しか写りません。2本指（PCはホイール）で拡大できます。</span>`;
+      $('#scLeg').innerHTML='<span class="muted">画像：NASA</span>';
       $('#scPanel').innerHTML=`
 <div class="scrow">
-  <div class="scgrp"><h3>写し方</h3><div class="scseg" id="scSatP">${Object.entries(SATP).map(([k,P])=>`<button type="button" data-p="${k}" aria-pressed="${k===this.p}">${P.t}</button>`).join('')}</div>
-    <p class="note" id="scSatNote"></p></div>
-  <div class="scgrp"><h3>日付（タイムマシン）</h3>
+  <div class="scgrp"><h3>写し方<button type="button" class="tq" data-tip="q" aria-label="説明" aria-expanded="false">?</button><template id="scSatNote"></template></h3><div class="scseg" id="scSatP">${Object.entries(SATP).map(([k,P])=>`<button type="button" data-p="${k}" aria-pressed="${k===this.p}">${P.t}</button>`).join('')}</div></div>
+  <div class="scgrp"><h3>日付</h3>
     <div class="scline"><input type="date" id="scDay" min="2000-03-01" max="${latestSatDay(this.p)}" value="${this.day}"><button type="button" class="btn" id="scLatest">最新</button></div>
-    <div class="scseg" id="scAgo">${[1,5,10,20].map(n=>`<button type="button" data-y="${n}">${n}年前の同じ日</button>`).join('')}</div>
+    <div class="scseg" id="scAgo">${[1,5,10,20].map(n=>`<button type="button" data-y="${n}">${n}年前</button>`).join('')}</div>
   </div>
-  <div class="scgrp"><h3>比べる</h3>
-    <div class="scline"><button type="button" class="btn" id="scCmp" aria-pressed="${this.cmp}">左右に並べて比べる</button>
-    <select id="scCmpY" aria-label="比べる年">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}"${n===this.cmpY?' selected':''}>${n}年前と</option>`).join('')}</select></div>
-    <p class="note">左が選んだ日、右がその何年前の同じ日。地図は一緒に動きます。</p></div>
+  <div class="scgrp"><h3>比べる${window.NatureQ('左が選んだ日、右がその何年前の同じ日。地図は一緒に動きます。')}</h3>
+    <div class="scline"><button type="button" class="btn" id="scCmp" aria-pressed="${this.cmp}">左右で比べる</button>
+    <select id="scCmpY" aria-label="比べる年">${[1,2,3,5,10,15,20].map(n=>`<option value="${n}"${n===this.cmpY?' selected':''}>${n}年前と</option>`).join('')}</select></div></div>
 </div>
-<h3 class="sch3">見どころへ飛ぶ</h3>
+<h3 class="sch3">場所</h3>
 <div class="scchips" id="scSpots">${SPOTS.map((s,i)=>`<button type="button" class="scchip" data-i="${i}">${esc(s[0])}</button>`).join('')}</div>`;
       $('#scSatP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;this.p=b.dataset.p;
         if(this.day<SATP[this.p].min)this.day=latestSatDay(this.p);
@@ -270,14 +268,13 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       void L0;
     },
     panel(){
-      $('#scLeg').innerHTML=this.radar?`<span class="scramp"><i style="background:#f2f2ff"></i>1<i style="background:#a0d2ff"></i>5<i style="background:#218cff"></i>10<i style="background:#0041ff"></i>20<i style="background:#faf500"></i>30<i style="background:#ff9900"></i>50<i style="background:#ff2800"></i>80<i style="background:#b40068"></i> mm/時</span><span class="muted">雨雲レーダーは過去3時間まで</span>`:'<span class="muted">白いほど高く冷たい雲（赤外）</span>';
+      $('#scLeg').innerHTML=this.radar?`<span class="scramp"><i style="background:#f2f2ff"></i>1<i style="background:#a0d2ff"></i>5<i style="background:#218cff"></i>10<i style="background:#0041ff"></i>20<i style="background:#faf500"></i>30<i style="background:#ff9900"></i>50<i style="background:#ff2800"></i>80<i style="background:#b40068"></i> mm/時</span>`:'<span class="muted">白いほど高く冷たい雲（赤外）</span>';
       $('#scPanel').innerHTML=`
 <div class="scrow">
-  <div class="scgrp"><h3>雲の写し方</h3><div class="scseg" id="scHP">${Object.entries(HP).map(([k,t])=>`<button type="button" data-p="${k}" aria-pressed="${k===this.p}">${t}</button>`).join('')}</div></div>
-  <div class="scgrp"><h3>早回しの長さ</h3><div class="scseg" id="scHR"><button type="button" data-r="3h" aria-pressed="${this.range==='3h'}">3時間（10分ごと）</button><button type="button" data-r="24h" aria-pressed="${this.range==='24h'}">24時間（1時間ごと）</button></div></div>
-  <div class="scgrp"><h3>重ねる</h3><label class="scchk"><input type="checkbox" id="scRad"${this.radar?' checked':''}> 雨雲・雪雲レーダー</label></div>
-</div>
-<p class="note">▶で早回し。冬型の日は、日本海に筋のような雪雲が並び、北海道の日本海側に流れこむ様子が見えます。</p>`;
+  <div class="scgrp"><h3>写し方${window.NatureQ('冬型の日は、日本海に筋のような雪雲が並び、北海道の日本海側に流れこむ様子が見えます。雨雲レーダーは過去3時間までです。')}</h3><div class="scseg" id="scHP">${Object.entries(HP).map(([k,t])=>`<button type="button" data-p="${k}" aria-pressed="${k===this.p}">${t}</button>`).join('')}</div></div>
+  <div class="scgrp"><h3>早回し</h3><div class="scseg" id="scHR"><button type="button" data-r="3h" aria-pressed="${this.range==='3h'}">3時間</button><button type="button" data-r="24h" aria-pressed="${this.range==='24h'}">24時間</button></div></div>
+  <div class="scgrp"><h3>重ねる</h3><label class="scchk"><input type="checkbox" id="scRad"${this.radar?' checked':''}> 雨雲レーダー</label></div>
+</div>`;
       $('#scHP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;this.p=b.dataset.p;this.panel();this.load();};
       $('#scHR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;this.range=b.dataset.r;this.panel();this.load();};
       $('#scRad').onchange=e=>{this.radar=e.target.checked;this.panel();this.load();};
@@ -379,7 +376,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       /* 「今日の」値は、何時までの値か（取れないときはその理由）を書く */
       const dk=this.el==='gustD'?'gust':'mxw',dx=E.day&&this.day&&this.day[dk]&&Object.values(this.day[dk])[0];
       const nt=!E.day?'':dx?`<span>${this.til(dx)}までの値</span>`:`<span>${this.dayS==='load'?'読み込み中…':'気象庁のデータを読み込めなかったため、地図に出せません。'}</span>`;
-      $('#scLeg').innerHTML=`<span><b>${dx?E.t.replace('今日',this.dl(dx)):E.t}</b>（${E.u}）</span>${nt}<span class="muted">数字や点を押すと、その地点の観測値の一覧。重なる所は点で、地図を拡大すると数字になります</span>`;
+      $('#scLeg').innerHTML=`<span><b>${dx?E.t.replace('今日',this.dl(dx)):E.t}</b>（${E.u}）</span>${nt}`;
       this.drawCams();
     },
     /* 数字が重なって読めない地点は、色の点にする（値の大きい・小さい順に数字を残す。拡大すると数字に戻る） */
@@ -446,7 +443,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       const x0=c.s&&a[0]&&a[0].s.d&&a[0].s.d[c.s],when=c.s?(x0?`${x0.day!==J(this.data.t).getUTCDate()?x0.mon+'/'+x0.day+'の値・':''}${this.til(x0)}まで`:''):c.h?hm(new Date(Math.floor(this.data.t/36e5)*36e5)):hm(this.data.t);
       const none=c.s&&!(this.day&&this.day[c.s])?(this.dayS==='load'?'<p class="wait">読み込み中…</p>':'<p class="muted">気象庁のデータを読み込めませんでした。</p>'):'<p class="muted">該当する地点はありません。</p>';
       const nx=L.length<a.length?(n===5?20:999):0;
-      return `<h4>${x0&&this.dl(x0)!=='今日'?c.t.replace('今日',this.dl(x0)):c.t}</h4><p class="scm">${c.m}${when?`<span>${when}</span>`:''}</p>${a.length?`<ol>${L.map(row).join('')}${tail}</ol><div class="scmore">${nx?`<button type="button" class="tlink" data-more="${nx}">${n===5?'下の順位を見る':'のこりもすべて見る'}（全${a.length}地点）</button>`:''}${n>5?'<button type="button" class="tlink" data-more="5">閉じる</button>':''}</div>`:none}`;
+      return `<h4>${x0&&this.dl(x0)!=='今日'?c.t.replace('今日',this.dl(x0)):c.t}</h4><p class="scm">${c.m}${when?`<span>${when}</span>`:''}</p>${a.length?`<ol>${L.map(row).join('')}${tail}</ol><div class="scmore">${nx?`<button type="button" class="tlink" data-more="${nx}">${n===5?'もっと見る':'すべて見る'}</button>`:''}${n>5?'<button type="button" class="tlink" data-more="5">閉じる</button>':''}</div>`:none}`;
     },
     rank(){
       const box=$('#scRank');if(!box||!this.data)return;
@@ -470,15 +467,14 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
     panel(){
       $('#scPanel').innerHTML=`
 <div class="scrow">
-  <div class="scgrp"><h3>地図に出す値</h3><div class="scseg" id="scEl">${Object.entries(EL).map(([k,E])=>`<button type="button" data-k="${k}" aria-pressed="${k===this.el}">${E.t.replace('風速（10分平均）','いまの風速')}</button>`).join('')}</div></div>
-  <div class="scgrp"><h3>重ねる</h3><label class="scchk"><input type="checkbox" id="scCams"${this.cams?' checked':''}> ライブカメラ（${CAMS.length}か所）</label></div>
+  <div class="scgrp"><h3>地図の値${window.NatureQ('数字や点を押すと、その地点の観測値の一覧が出ます。重なる所は点で、地図を拡大すると数字になります。')}</h3><div class="scseg" id="scEl">${Object.entries(EL).map(([k,E])=>`<button type="button" data-k="${k}" aria-pressed="${k===this.el}">${E.t.replace('風速（10分平均）','いまの風速')}</button>`).join('')}</div></div>
+  <div class="scgrp"><h3>重ねる</h3><label class="scchk"><input type="checkbox" id="scCams"${this.cams?' checked':''}> カメラ</label></div>
 </div>
-<h3 class="sch3">今日の北海道一番（アメダスの最新値）</h3>
-<p class="note">地点の名前を押すと、風向・記録した時刻・平年との差・過去の記録など、くわしい値が開きます。札幌はいつも表示します。</p>
+<h3 class="sch3">今日の北海道一番${window.NatureQ('アメダスの最新値です。地点の名前を押すと、風向・記録した時刻・平年との差・過去の記録などが開きます。札幌はいつも表示します。「今日の」値は約1時間ごとに更新される途中の値で、0時からの最大・最低です。')}</h3>
 <div class="scfacts scall" id="scAll"></div>
 <ul class="screcs" id="scRec" hidden></ul>
 <div class="scranks" id="scRank"><p class="wait">読み込み中…</p></div>
-<p class="note scsrc">出典：<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a>、<a href="https://www.data.jma.go.jp/stats/data/mdrr/index.html" target="_blank" rel="noopener">気象庁「最新の気象データ」</a>（加工して作成）。「今日の」値は約1時間ごとに更新される途中の値で、0時からの最大・最低です。</p>`;
+<p class="note scsrc">出典：<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a>、<a href="https://www.data.jma.go.jp/stats/data/mdrr/index.html" target="_blank" rel="noopener">気象庁「最新の気象データ」</a>（加工）</p>`;
       $('#scEl').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;this.el=b.dataset.k;$('#scEl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(this.data)this.draw();};
       $('#scCams').onchange=e=>{this.cams=e.target.checked;this.drawCams();};
       $('#scRank').onclick=e=>{if(!this.data)return;const cd=e.target.closest('.scrk'),i=cd&&+cd.dataset.i;
@@ -544,7 +540,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       for(const v of this.v){const l=vLv(v.w),c=l==null?(v.w?'w':'n'):'l'+l;
         L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:`<span class="scvol ${c}">▲</span>`,iconSize:[22,22],iconAnchor:[11,14]}),title:v.n,zIndexOffset:8000})
           .bindPopup(`<div class="scpp"><b>${esc(v.n)}</b><br>${v.w?`<b>${esc(v.w.name)}</b><br><span class="muted">${esc(v.w.t.slice(0,10))} 発表</span>`:'噴火警報は出ていません（噴火予報）'}<br><a href="https://www.jma.go.jp/bosai/map.html#contents=volcano" target="_blank" rel="noopener">気象庁の火山の情報</a></div>`).addTo(this.lay);}
-      $('#scLeg').innerHTML=`<span class="scvl"><span class="scvol l2">▲</span>レベル2</span><span class="scvl"><span class="scvol l3">▲</span>レベル3以上</span><span class="scvl"><span class="scvol n">▲</span>警報なし</span>　<span class="scramp">地震（丸の色＝最大震度）${['1','2','3','4','5-','6-'].map(s=>`<span><i style="background:${SHINDO[s]}"></i>${s.replace('-','弱')}</span>`).join('')}</span><span class="muted">丸の大きさ＝マグニチュード、薄い丸＝古い地震</span>`;
+      $('#scLeg').innerHTML=`<span class="scvl"><span class="scvol l2">▲</span>レベル2</span><span class="scvl"><span class="scvol l3">▲</span>レベル3以上</span><span class="scvl"><span class="scvol n">▲</span>警報なし</span>　<span class="scramp">震度${['1','2','3','4','5-','6-'].map(s=>`<span><i style="background:${SHINDO[s]}"></i>${s.replace('-','弱')}</span>`).join('')}</span>`;
     },
     list(){
       const since=Date.now()-this.days*864e5,q=this.q.filter(x=>x.t.getTime()>=since);
@@ -552,14 +548,13 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
       const d1=q.filter(x=>Date.now()-x.t.getTime()<864e5).length,big=q.filter(x=>/^[3-7]/.test(x.maxi)).length;
       $('#scEList').innerHTML=`
 <div class="scfacts"><div><small>警報が出ている火山</small><b>${w.length}</b></div><div><small>地震（${this.days}日）</small><b>${q.length}</b></div><div><small>そのうち24時間</small><b>${d1}</b></div><div><small>震度3以上</small><b>${big}</b></div></div>
-${w.length?`<h4>噴火警報が出ている火山</h4><ul class="sclist">${w.map(v=>`<li><button type="button" data-ll="${v.lat},${v.lon}">${esc(v.n)}</button> <span class="scvol ${vLv(v.w)!=null?'l'+vLv(v.w):'w'}">▲</span> ${esc(v.w.name)} <span class="muted">${esc(v.w.t.slice(0,10))}発表</span></li>`).join('')}</ul>`:'<p>北海道の火山に、いま噴火警報は出ていません。</p>'}
-<h4>最近の地震（新しい順、北海道とその周り）</h4>
-${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button" data-ll="${e.lat},${e.lon}">${md(e.t)} ${hm(e.t)}　${esc(e.place)}</button> M${e.mag.toFixed(1)}・<span class="scsd" style="background:${SHINDO[e.maxi]||'#ccc'}">${e.maxi?esc(e.maxi.replace('-','弱').replace('+','強')):'－'}</span></li>`).join('')}</ul>`:'<p class="muted">この期間に表示できる地震はありません。</p>'}
-<p class="note">気象庁の地震の一覧は最近の数百件だけなので、古い期間はすべては入っていません。</p>`;
+${w.length?`<h4>噴火警報</h4><ul class="sclist">${w.map(v=>`<li><button type="button" data-ll="${v.lat},${v.lon}">${esc(v.n)}</button> <span class="scvol ${vLv(v.w)!=null?'l'+vLv(v.w):'w'}">▲</span> ${esc(v.w.name)} <span class="muted">${esc(v.w.t.slice(0,10))}発表</span></li>`).join('')}</ul>`:'<p>北海道の火山に、いま噴火警報は出ていません。</p>'}
+<h4>最近の地震</h4>
+${q.length?`<ul class="sclist">${q.slice(0,25).map((e,i)=>`<li${i>6?' class="scold"':''}><button type="button" data-ll="${e.lat},${e.lon}">${md(e.t)} ${hm(e.t)}　${esc(e.place)}</button> M${e.mag.toFixed(1)}・<span class="scsd" style="background:${SHINDO[e.maxi]||'#ccc'}">${e.maxi?esc(e.maxi.replace('-','弱').replace('+','強')):'－'}</span></li>`).join('')}</ul>${q.length>7?'<button type="button" class="tlink" data-old>もっと見る</button>':''}`:'<p class="muted">この期間に表示できる地震はありません。</p>'}`;
     },
     panel(){
       $('#scPanel').innerHTML=`
-<div class="scrow"><div class="scgrp"><h3>地震の期間</h3><div class="scseg" id="scQD">${[1,7,30].map(n=>`<button type="button" data-d="${n}" aria-pressed="${n===this.days}">${n===1?'24時間':n+'日'}</button>`).join('')}</div></div></div>
+<div class="scrow"><div class="scgrp"><h3>地震の期間${window.NatureQ('地図の丸の色は最大震度、大きさはマグニチュード、薄い丸は古い地震です。北海道とその周りだけを表示しています。気象庁の一覧は最近の数百件だけなので、古い期間はすべては入っていません。')}</h3><div class="scseg" id="scQD">${[1,7,30].map(n=>`<button type="button" data-d="${n}" aria-pressed="${n===this.days}">${n===1?'24時間':n+'日'}</button>`).join('')}</div></div></div>
 <div id="scEList"><p class="wait">読み込み中…</p></div>`;
       $('#scQD').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;this.days=+b.dataset.d;$('#scQD').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(this.q){this.draw();this.list();}};
       $('#scEList').onclick=e=>{const b=e.target.closest('[data-ll]');if(!b)return;const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],9,{duration:1});};
@@ -803,9 +798,8 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       let moon='';
       if(window.Astronomy){const A=window.Astronomy;moon=`<tr class="scmoon"><th>月の明るさ</th>${all.map((x,n)=>`<td class="${n===this.nsel?'on':''}">${Math.round(A.Illumination(A.Body.Moon,new Date(x.night+'T23:00:00+09:00')).phase_fraction*100)}%</td>`).join('')}</tr>`;}
       const order=res.map((a,i)=>i).sort((x,y)=>(res[y].p??-1)-(res[x].p??-1));
-      box.innerHTML=`<table class="scstar"><thead><tr><th>地域</th>${all.map((x,n)=>`<th class="${n===this.nsel?'on':''}"><button type="button" data-n="${n}">${nl(n).replace('の夜','')}<small>${ds(x.night)}</small></button></th>`).join('')}</tr></thead>
-<tbody>${moon}${order.map(i=>`<tr><th><button type="button" data-ll="${res[i].lat},${res[i].lon}">${res[i].n}</button></th>${all.map((x,n)=>{const a=x.res[i];return a.p==null?`<td class="${n===this.nsel?'on':''}">－</td>`:`<td class="${n===this.nsel?'on':''}"><span class="scpc" style="--c:${pctColor(a.p)};--w:${a.p}%"><b>${a.p}%</b></span><small class="c${a.conf}">信頼度${CONF[a.conf]}</small></td>`;}).join('')}</tr>`).join('')}</tbody></table>
-<p class="note">3つの予報モデル（気象庁・欧州・米国）の雲の予報（Open-Meteo、${md(new Date(v.at))} ${hm(new Date(v.at))}取得）の平均で、当たる確率ではありません。<b>信頼度</b>は3モデルのそろい方（差が20ポイント以内＝高、40以内＝中、それより大きい＝低。明後日は中まで）。低い地域は地図の枠が点線です。雲の予報は先ほど当たりにくいので、3夜先までにしています。月明かりは％に含めていません。</p>`;
+      box.innerHTML=`<table class="scstar${this.pctAll?' all':''}"><thead><tr><th>地域</th>${all.map((x,n)=>`<th class="${n===this.nsel?'on':''}"><button type="button" data-n="${n}">${nl(n).replace('の夜','')}<small>${ds(x.night)}</small></button></th>`).join('')}</tr></thead>
+<tbody>${moon}${order.map(i=>`<tr><th><button type="button" data-ll="${res[i].lat},${res[i].lon}">${res[i].n}</button></th>${all.map((x,n)=>{const a=x.res[i];return a.p==null?`<td class="${n===this.nsel?'on':''}">－</td>`:`<td class="${n===this.nsel?'on':''}"><span class="scpc" style="--c:${pctColor(a.p)};--w:${a.p}%"><b>${a.p}%</b></span>${a.conf===2?'':`<small class="c${a.conf}">信頼度${CONF[a.conf]}</small>`}</td>`;}).join('')}</tr>`).join('')}</tbody></table>${res.length>9&&!this.pctAll?'<button type="button" class="tlink" data-all>もっと見る</button>':''}`;
     },
     mapView(v){
       this.view=v;
@@ -813,13 +807,13 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       for(const id of ['#scHGrp','#scNGrp']){const g=$(id);if(g)g.hidden=v!=='pct';}
       if(v==='pct'){
         if(this.lay)map.removeLayer(this.lay);
-        $('#scLeg').innerHTML='<span class="muted">地図の数字＝その地域で星が見える見込み</span>'+[['70%以上',70],['45〜69%',45],['20〜44%',20],['20%未満',0]].map(([l,p])=>`<span><i class="scdot" style="background:${pctColor(p)}"></i>${l}</span>`).join('');
+        $('#scLeg').innerHTML=[['70%以上',70],['45〜69%',45],['20〜44%',20],['20%未満',0]].map(([l,p])=>`<span><i class="scdot" style="background:${pctColor(p)}"></i>${l}</span>`).join('');
         /* 狭い画面では、％の札が重ならないように少し大きく寄る */
         if($('#scMap').clientWidth<520)map.setView([43.45,142.55],6,{animate:false});else map.fitBounds(HB,{animate:false});
         this.stars();
       }else{
         if(this.plg)map.removeLayer(this.plg);
-        $('#scLeg').innerHTML='<span class="muted">地図：ISS（国際宇宙ステーション）のいまの位置と、前後45分の通り道（点線＝過去）。</span>';
+        $('#scLeg').innerHTML='<span class="muted">ISSの位置と前後45分の通り道（点線＝過去）</span>';
         if(this.lay){this.lay.addTo(map);if(this.mk)map.setView(this.mk.getLatLng(),2.5,{animate:false});if(this.tick)this.tick();}
         else $('#scLab1').hidden=true;
       }
@@ -842,8 +836,8 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       const mp=A.MoonPhase(now),ill=A.Illumination(A.Body.Moon,now).phase_fraction,age=mp/360*29.53;
       const mr=A.SearchRiseSet(A.Body.Moon,ob,+1,set.date,1),ms=A.SearchRiseSet(A.Body.Moon,ob,-1,set.date,1);
       $('#scNight').innerHTML=`
-<div class="scfacts"><div><small>日の入り</small><b>${hm(set.date)}</b></div><div><small>星がよく見える</small><b>${dusk?hm(dusk.date):'－'}〜${dawn?hm(dawn.date):'－'}</b></div><div><small>月齢</small><b>${age.toFixed(1)}</b><small>輝いている部分 ${Math.round(ill*100)}%</small></div><div><small>月の出・月の入り</small><b>${mr?hm(mr.date):'－'} / ${ms?hm(ms.date):'－'}</b></div></div>
-<p class="note">${ill<.3?'月明かりが少なく、天の川や暗い星まで見やすい夜です。':ill>.7?'月が明るいので、暗い星や天の川は見えにくい夜です（月が沈んでいる時間はよく見えます）。':'月がほどよく出ます。月が沈んでいる時間がねらい目です。'}</p>`;
+<div class="scfacts"><div><small>日の入り</small><b>${hm(set.date)}</b></div><div><small>星がよく見える</small><b>${dusk?hm(dusk.date):'－'}〜${dawn?hm(dawn.date):'－'}</b></div><div><small>月齢</small><b>${age.toFixed(1)}</b><small>輝き${Math.round(ill*100)}%</small></div><div><small>月の出・月の入り</small><b>${mr?hm(mr.date):'－'} / ${ms?hm(ms.date):'－'}</b></div></div>
+<p class="note">${ill<.3?'月明かりが少なく、暗い星まで見やすい夜':ill>.7?'月が明るく、暗い星は見えにくい夜':'月が沈んでいる時間がねらい目'}</p>`;
       const r=$('#scSkyT');r.max=String(Math.max(0,slots.length-1));r.value=String(i);
     },
     dome(){
@@ -910,7 +904,7 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       const all=Object.entries(this.seen),up=all.filter(x=>x[1].alt>8).sort((a,b)=>b[1].alt-a[1].alt),low=all.filter(x=>x[1].alt<=8);
       const bt=([n,p],dir)=>`<button type="button" data-c="${n}">${conName(n)}${dir?`<small>${dir8(p.az)}</small>`:''}</button>`;
       box.innerHTML=`<div class="sccl">${up.map(x=>bt(x,true)).join('')||'<p class="muted">この時刻に高く出ている星座はありません。</p>'}</div>
-<details class="sccmore"${this.consMore?' open':''}><summary>低い空・地平線の下の星座（${low.length}）</summary><div class="sccl">${low.map(x=>bt(x,false)).join('')}</div></details>`;
+<details class="sccmore"${this.consMore?' open':''}><summary>いま低い・見えない星座（${low.length}）</summary><div class="sccl">${low.map(x=>bt(x,false)).join('')}</div></details>`;
       box.querySelector('details').ontoggle=e=>{this.consMore=e.target.open;};
     },
     async story(n){
@@ -923,8 +917,8 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       const season=p.circ?'北海道では一年中、北の空に出ています（季節で高さと向きが変わります）。':`夜8時ごろにいちばん高くなるのは、${p.season}ごろです。`;
       const parts=[['f','特徴'],['m','ギリシャ神話'],['h','見つけ方']];
       dl.innerHTML=`<div class="mdlgh"><div><h2 id="scStT">${esc(st&&st.t||conName(n))}</h2><p class="muted">${md(d)} ${hm(d)}：${now}</p></div><button type="button" class="dlgx" aria-label="閉じる">×</button></div>
-<div class="mdlgb">${st?`${st.g?starFig(st.g,st.t||conName(n)):''}${parts.map(([k,l])=>`<section class="scstp"><h3>${l}</h3><p>${esc(st[k])}</p>${k==='h'?`<p class="scstn">${season}<br>上の方角と高さは、星図の時刻と場所で計算した目安です。</p>`:''}</section>`).join('')}
-<p class="mdnote2">出典：<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(st.w)}" target="_blank" rel="noopener">ウィキペディア「${esc(st.w)}」</a>（CC BY-SA）を短くまとめました。神話には、ほかの伝わり方もあります。<br>図は北が上（実際の空では、時刻によって傾いて見えます）。星は表面の温度が高いほど青白く、低いほど赤く見えます。図の色は分かりやすく強めています。位置・色・名前は Wikidata とウィキペディアから。</p>`:'<p class="err">解説を読み込めませんでした。通信を確かめて、もう一度押してください。</p>'}</div>`;
+<div class="mdlgb">${st?`${st.g?starFig(st.g,st.t||conName(n)):''}${parts.map(([k,l])=>`<section class="scstp"><h3>${l}</h3><p>${esc(st[k])}</p>${k==='h'?`<p class="scstn">${season}</p>`:''}</section>`).join('')}
+<p class="mdnote2">出典：<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(st.w)}" target="_blank" rel="noopener">ウィキペディア「${esc(st.w)}」</a>（CC BY-SA）を短縮${window.NatureQ('神話には、ほかの伝わり方もあります。方角と高さは、星図の時刻と場所で計算した目安です。図は北が上（実際の空では、時刻によって傾いて見えます）。星は表面の温度が高いほど青白く、低いほど赤く見えます。図の色は分かりやすく強めています。位置・色・名前は Wikidata とウィキペディアから。')}</p>`:'<p class="err">解説を読み込めませんでした。通信を確かめて、もう一度押してください。</p>'}</div>`;
       if(!dl.open)dl.showModal();
     },
     async iss(){
@@ -934,9 +928,9 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       if(cur!==this)return;
       const vis=this.ps.filter(p=>p.visible&&p.end.getTime()>Date.now());
       const nx=vis[0];
-      box.innerHTML=`${nx?`<div class="sciss"><small>次に見えるISS（${esc(o.n)}）</small><b>${md(nx.start)} ${hm(nx.start)}</b><span id="scIssCd" class="sccd"></span>
-<p>${dir8(nx.vis[0].az)}の空から現れ、${dir8(nx.vis[nx.vis.length-1].az)}の空へ。一番高いとき約${Math.round(nx.maxVis.el)}°。とても明るい点がゆっくり動きます（点滅しないのが飛行機との違い）。</p></div>`:'<p>これから3日間、この場所から見やすいISSの通過はありません（昼間や、ISSが地球の影に入る時間です）。</p>'}
-${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist">${vis.map(p=>`<li>${md(p.start)} <b>${hm(p.start)}〜${hm(p.end)}</b>　${dir8(p.vis[0].az)}→${dir8(p.vis[p.vis.length-1].az)}・最高${Math.round(p.maxVis.el)}°</li>`).join('')}</ul>`:''}`;
+      box.innerHTML=`${nx?`<div class="sciss"><small>次に見える時刻（${esc(o.n)}）</small><b>${md(nx.start)} ${hm(nx.start)}</b><span id="scIssCd" class="sccd"></span>
+<p>${dir8(nx.vis[0].az)}の空から${dir8(nx.vis[nx.vis.length-1].az)}の空へ・最高${Math.round(nx.maxVis.el)}°</p></div>`:'<p>3日以内に見やすい通過はありません</p>'}
+${vis.length>1?`<h4>3日間の通過</h4><ul class="sclist">${vis.map(p=>`<li>${md(p.start)} <b>${hm(p.start)}〜${hm(p.end)}</b>　${dir8(p.vis[0].az)}→${dir8(p.vis[p.vis.length-1].az)}・最高${Math.round(p.maxVis.el)}°</li>`).join('')}</ul>`:''}`;
       this.dome();
       /* 地図：ISSのいまの位置と、前後の通り道 */
       if(this.lay)map.removeLayer(this.lay);
@@ -963,11 +957,11 @@ ${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist"
       if(cur!==this)return;
       if(!kp){box.innerHTML='<p class="err">宇宙天気の情報を取れませんでした。</p>';return;}
       const v=kp.kp,ang=-90+v/9*180,col=v>=7?'var(--badtx)':v>=5?'var(--warntx)':'var(--goodtx)';
-      const lv=v>=7?'北海道でも、北の空にオーロラが写る可能性があります！':v>=5?'地磁気が乱れています（磁気嵐）。北海道で見えるのは、もっと強いときです。':'おだやか。北海道でオーロラが見える状態ではありません。';
+      const lv=v>=7?'北海道でも写る可能性があります！':v>=5?'磁気嵐。北海道で見えるのは、もっと強いとき':'おだやか';
       box.innerHTML=`<div class="scaur"><svg viewBox="0 0 200 116" class="scgauge" aria-hidden="true"><path d="M20 100A80 80 0 0 1 180 100" class="g0"/><path d="M20 100A80 80 0 0 1 100 20" class="g1"/><path d="M100 20A80 80 0 0 1 157 43" class="g2"/><path d="M157 43A80 80 0 0 1 180 100" class="g3"/>
 <line x1="100" y1="100" x2="100" y2="32" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${ang.toFixed(1)} 100 100)"/><circle cx="100" cy="100" r="7" fill="${col}"/>
 <text x="16" y="114" class="gl">0</text><text x="96" y="14" class="gl">5</text><text x="178" y="114" class="gl">9</text></svg>
-<div><small>いまの Kp 指数（地磁気の乱れ）</small><b style="color:${col}">${v.toFixed(1)}</b><p>${lv}</p>${fc?`<p class="muted">3日以内の予想の最大：Kp ${fc.kp.toFixed(1)}（${md(new Date(fc.t+'Z'))} ${hm(new Date(fc.t+'Z'))}ごろ）</p>`:''}</div></div>`;
+<div><small>いまの Kp</small><b style="color:${col}">${v.toFixed(1)}</b><p>${lv}</p>${fc?`<p class="muted">3日以内の最大 Kp ${fc.kp.toFixed(1)}（${md(new Date(fc.t+'Z'))} ${hm(new Date(fc.t+'Z'))}ごろ）</p>`:''}</div></div>`;
     },
     meteor(){
       const A=window.Astronomy,now=new Date(),j=J(now),y=j.getUTCFullYear();
@@ -979,38 +973,37 @@ ${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist"
     panel(){
       $('#scPanel').innerHTML=`
 <div class="scrow">
-  <div class="scgrp"><h3>地図の表示</h3><div class="scseg" id="scSkyMap"><button type="button" data-v="pct">星が見える％</button><button type="button" data-v="iss">ISSの位置</button></div></div>
-  <div class="scgrp" id="scNGrp"><h3>どの夜</h3><div class="scseg" id="scNS">${['今晩','明日','明後日'].map((l,n)=>`<button type="button" data-n="${n}" aria-pressed="${n===this.nsel}">${l}</button>`).join('')}</div></div>
+  <div class="scgrp"><h3>地図</h3><div class="scseg" id="scSkyMap"><button type="button" data-v="pct">星が見える％</button><button type="button" data-v="iss">ISSの位置</button></div></div>
+  <div class="scgrp" id="scNGrp"><h3>夜</h3><div class="scseg" id="scNS">${['今晩','明日','明後日'].map((l,n)=>`<button type="button" data-n="${n}" aria-pressed="${n===this.nsel}">${l}</button>`).join('')}</div></div>
   <div class="scgrp" id="scHGrp"><h3>時刻</h3><div class="scseg" id="scHS">${SHOURS.map(([k,l])=>`<button type="button" data-h="${k}" aria-pressed="${k===this.hsel}">${l}</button>`).join('')}</div></div>
 </div>
-<h3 class="sch3">地域と星の名所ごとの星空（3夜先まで）</h3><div id="scPct"><p class="wait">雲の予報を読み込んでいます…</p></div>
-<div class="scrow" style="margin-top:18px"><div class="scgrp"><h3>星図とISSを見る場所</h3><select id="scPlace" aria-label="見る場所">${PLACES.map(p=>`<option value="${p[0]}"${p[0]===this.place?' selected':''}>${p[1]}</option>`).join('')}</select></div></div>
+<h3 class="sch3">地域ごとの星空${window.NatureQ('気象庁・欧州・米国の3つのモデルの雲の予報（Open-Meteo）の平均で、当たる確率ではありません。3モデルの差が大きい所にだけ「信頼度中・低」と出します（低い地域は地図の枠が点線）。先ほど当たりにくいので3夜先までです。月明かりは％に含めていません。')}</h3><div id="scPct"><p class="wait">雲の予報を読み込んでいます…</p></div>
+<div class="scrow" style="margin-top:18px"><div class="scgrp"><h3>星図${window.NatureQ('空を見上げて、上を北に合わせた図です（だから東が左）。オレンジの線は、次に見えるISSの通り道。黄色の点線（黄道）の近くに月や惑星が並びます。流星群の時期には、放射点も出ます。場所を選ぶと、星図とISSの計算もその場所になります。')}</h3><select id="scPlace" aria-label="見る場所">${PLACES.map(p=>`<option value="${p[0]}"${p[0]===this.place?' selected':''}>${p[1]}</option>`).join('')}</select></div></div>
 <div class="scsky">
   <div class="scdomew">
     <div class="scdomes" id="scDomeS"><svg viewBox="-20 -20 440 440" id="scDome" class="scdome" role="img" aria-label="今夜の星空の図。上が北、左が東"></svg></div>
-    <div class="scdz"><button type="button" id="scDZ" aria-pressed="false">星図を大きくする</button></div>
+    <div class="scdz"><button type="button" id="scDZ" aria-pressed="false">拡大</button></div>
     <div class="scdl" id="scDL">${LAYERS.map(([k,l])=>`<button type="button" data-l="${k}" aria-pressed="${DOME[k]}">${l}</button>`).join('')}</div>
     <div class="scline"><input type="range" id="scSkyT" min="0" max="0" value="0" aria-label="時刻"><b id="scSkyTL"></b></div>
     <p class="note" id="scSkyVis"></p>
-    <h3 class="scch">星座の話</h3><p class="note">名前を押すと、特徴・ギリシャ神話・見つけ方が読めます。星図の星座名を押しても開きます。</p><div id="scCons"></div>
-    <p class="note">空を見上げて、上を北に合わせた図です（だから東が左）。オレンジの線は、次に見えるISSの通り道。黄色の点線（黄道）の近くに月や惑星が並びます。流星群の時期には、放射点も出ます。</p>
+    <details class="nfold scch"><summary><h3>星座の話${window.NatureQ('名前を押すと、星座の形・特徴・ギリシャ神話・見つけ方が読めます。星図の星座名を押しても開きます。')}</h3></summary><div id="scCons"></div></details>
   </div>
   <div class="scskyr">
     <h3>今夜の空</h3><div id="scNight"></div>
-    <h3>ISS（国際宇宙ステーション）</h3><div id="scIss"></div>
-    <h3>オーロラの見張り番</h3><div id="scAur"></div>
-    <h3>次の流星群</h3><div id="scMet"></div>
+    <h3>ISS${window.NatureQ('国際宇宙ステーション。空が暗く、ISSに日が当たっているときに、明るい点が動いて見えます。')}</h3><div id="scIss"></div>
+    <h3>オーロラ${window.NatureQ('Kp 指数は地磁気の乱れ（0〜9）です。北海道で見える目安は Kp7 以上です。')}</h3><div id="scAur"></div>
+    <h3>流星群</h3><div id="scMet"></div>
   </div>
 </div>`;
       $('#scPlace').onchange=e=>{this.place=e.target.value;LS.set('nature.scope.place',this.place);this.ps=null;if(window.Astronomy){this.night();this.dome();this.iss();}timeline();};
       $('#scDL').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;DOME[k]=!DOME[k];b.setAttribute('aria-pressed',String(DOME[k]));LS.set('nature.scope.dome',DOME);if(window.Astronomy&&this.slots)this.dome();};
-      $('#scDZ').onclick=()=>{const s=$('#scDomeS'),on=s.classList.toggle('big'),b=$('#scDZ');b.textContent=on?'星図を元の大きさに戻す':'星図を大きくする';b.setAttribute('aria-pressed',String(on));if(on){s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;}};
+      $('#scDZ').onclick=()=>{const s=$('#scDomeS'),on=s.classList.toggle('big'),b=$('#scDZ');b.textContent=on?'縮小':'拡大';b.setAttribute('aria-pressed',String(on));if(on){s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;}};
       $('#scSkyT').oninput=e=>{this.slot=+e.target.value;this.dome();};
       $('#scDome').onclick=$('#scCons').onclick=e=>{const c=e.target.closest('[data-c]');if(c)this.story(c.dataset.c);};
       $('#scSkyMap').onclick=e=>{const b=e.target.closest('[data-v]');if(b)this.mapView(b.dataset.v);};
       $('#scHS').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;this.hsel=b.dataset.h;$('#scHS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));this.stars();};
       $('#scNS').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;this.nsel=+b.dataset.n;this.stars();};
-      $('#scPct').onclick=e=>{const h=e.target.closest('[data-n]');if(h){this.nsel=+h.dataset.n;this.stars();return;}const b=e.target.closest('[data-ll]');if(!b)return;if(this.view!=='pct')this.mapView('pct');const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],8,{duration:1});$('#scMapW').scrollIntoView({behavior:'smooth',block:'start'});};
+      $('#scPct').onclick=e=>{const al=e.target.closest('[data-all]');if(al){this.pctAll=true;$('#scPct .scstar').classList.add('all');al.remove();return;}const h=e.target.closest('[data-n]');if(h){this.nsel=+h.dataset.n;this.stars();return;}const b=e.target.closest('[data-ll]');if(!b)return;if(this.view!=='pct')this.mapView('pct');const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],8,{duration:1});$('#scMapW').scrollIntoView({behavior:'smooth',block:'start'});};
     }
   };
 
@@ -1091,9 +1084,8 @@ ${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist"
       const {v,ctx,res,today,tom}=C;
       const dayLab=d=>d===today?'今日':d===tom?'明日':md(jdate(d));
       const wlab={unkai:dayLab(ctx.morning),dd:dayLab(ctx.morning),muhyo:dayLab(ctx.morning),asa:dayLab(ctx.morning),yuu:dayLab(ctx.evening),star:dayLab(ctx.night)};
-      $('#scView').innerHTML=`<p class="note">予報：${md(new Date(v.at))} ${hm(new Date(v.at))} に取得（Open-Meteo）。このページの規則で出した「チャンス」の目安です。</p>
-<div class="scvgrid">${Object.entries(VK).map(([k,V])=>{const top=res[k][0];return `<article class="scvc" style="--lc:${LVC[top?top.b.s:0]}"><h4>${V.t}<small>${wlab[k]}の${V.w}</small></h4>
-${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x.b.s]}"></span><button type="button" data-ll="${x.s.lat},${x.s.lon}">${esc(x.s.n)}</button><b>${LVT[x.b.s]}</b><small>${esc(why(k,x.b))}</small></div>`).join('')}</article>`;}).join('')}</div>`;
+      $('#scView').innerHTML=`<div class="scvgrid">${Object.entries(VK).map(([k,V])=>{const top=res[k][0];return `<article class="scvc" style="--lc:${LVC[top?top.b.s:0]}"><h4>${V.t}<small>${wlab[k]}の${V.w}</small></h4>
+${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x.b.s]}"></span><button type="button" data-ll="${x.s.lat},${x.s.lon}">${esc(x.s.n)}</button><b>${LVT[x.b.s]}</b>${x.b.s>=2?`<small>${esc(why(k,x.b))}</small>`:''}</div>`).join('')}</article>`;}).join('')}</div>`;
       $('#scView').onclick=e=>{const b=e.target.closest('[data-ll]');if(!b)return;const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],9,{duration:1});};
       if(this.lay)map.removeLayer(this.lay);this.lay=L.layerGroup().addTo(map);
       VSP.forEach(s=>{const items=Object.keys(VK).map(k=>{const x=res[k].find(y=>y.s===s);return x?{k,b:x.b}:null;}).filter(Boolean);const mx=Math.max(...items.map(x=>x.b.s));
@@ -1106,7 +1098,7 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
   /* ---------- 今日のひとこと（いろいろな話題を少しずつ集める） ---------- */
   async function today(){
     const box=$('#scToday'),chips=[];
-    const put=()=>{box.innerHTML=chips.length?chips.sort((a,b)=>a.o-b.o).map(c=>`<button type="button" class="sctc" data-m="${c.m}">${c.h}</button>`).join(''):'<span class="sctl0">今日の話題を集めています…</span>';};
+    const put=()=>{box.innerHTML=chips.length?chips.sort((a,b)=>a.o-b.o).map(c=>`<button type="button" class="sctc" data-m="${c.m}">${c.h}</button>`).join(''):'<span class="sctl0">読み込み中…</span>';};
     const add=(o,m,h)=>{chips.push({o,m,h});put();};
     amedas().then(d=>{const a=d.list.map(s=>({s,v:val(s,'temp')})).filter(x=>x.v!=null).sort((x,y)=>x.v-y.v);
       if(a.length)add(1,'ground',`いま一番寒い <b>${esc(a[0].s.n)} ${f1(a[0].v)}℃</b>`);
@@ -1132,7 +1124,7 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
       /* パソコンは2行に収める（列の数＝件数の半分） */
       $('#scLine').style.setProperty('--cols',String(Math.max(4,Math.ceil((items.length+(done?0:1))/2))));
       $('#scLine').innerHTML=items.map((x,i)=>{const d=ymd(x.t);return `<li><button type="button" data-i="${i}" style="--lc:${x.lv<0?'#d9a21b':LVC[x.lv]}"><time>${d===today?'今日':d===tom?'明日':md(x.t)} <b>${hm(x.t)}</b></time><strong>${esc(x.title)}</strong><small>${esc(x.sub)}</small></button></li>`;}).join('')
-        +(done?(items.length?'':'<li class="sctl0">この36時間の見どころは出せませんでした。</li>'):'<li class="sctl0">計算しています…</li>');};
+        +(done?(items.length?'':'<li class="sctl0">この36時間の見どころは出せませんでした。</li>'):'<li class="sctl0">計算中…</li>');};
     try{
       await lib('astro');
       const A=window.Astronomy,ob=new A.Observer(o.lat,o.lon,0);
@@ -1150,7 +1142,7 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
           else if(k==='asa'||k==='yuu')t=new Date((k==='asa'?ctx.morning:ctx.evening)+'T'+top.b.ev+':00+09:00');
           else t=new Date(top.b.r.t+':00+09:00');
           const others=res[k].filter(x=>x!==top&&x.b.s>=2).length;
-          add(t,'view',VK[k].t+'のチャンス',`${top.s.n}${others?`ほか${others}か所`:''}（${LVT[top.b.s]}）`,top.b.s,[top.s.lat,top.s.lon]);}
+          add(t,'view',VK[k].t+'のチャンス',`${top.s.n}${others?` ほか${others}`:''}`,top.b.s,[top.s.lat,top.s.lon]);}
         render(false);}).catch(()=>{})
     ]);
     render(true);
@@ -1173,6 +1165,8 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
     setTimeout(resize,60);
   }
   $('#scFs').onclick=()=>setFull(!full);
+  /* 長い一覧の「もっと見る」（地震） */
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-old]');if(b){b.previousElementSibling.classList.add('all');b.remove();}});
   $('#scFsM').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&b.dataset.m!==st.mode)setMode(b.dataset.m);};
   document.addEventListener('keydown',e=>{if(!full)return;
     if(e.key==='Escape')setFull(false);
@@ -1239,7 +1233,6 @@ ${r?`<p class="scgot">${esc(r.d)} に発見</p><input type="text" maxlength="40"
   setMode(st.mode);
   logDraw();
   dragSet();
-  if(touch)$('#scTouch').hidden=false;
   setTimeout(()=>{today();timeline();},600);
   let lineAt=Date.now();
   el._show=()=>{setTimeout(resize,60);if(Date.now()-lineAt>30*60e3){lineAt=Date.now();timeline();}};

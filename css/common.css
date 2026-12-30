@@ -103,4 +103,16 @@ select,input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-r
 .ntip .tipb{margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap}
 .ntip .tipb .btn{min-height:40px;font-size:14px;padding:0 14px}
 .ntip a{color:var(--pri)}
+/* 見出しの横の「?」（説明は押したときだけ） */
+.tq{display:inline-grid;place-items:center;width:20px;height:20px;margin:0 0 0 8px;padding:0;border:1px solid var(--axis);border-radius:50%;background:none;color:var(--ink2);font:700 12px/1 var(--num,inherit);vertical-align:middle;position:relative;cursor:pointer}
+.tq::after{content:"";position:absolute;inset:-12px}
+.tq:hover,.tq[aria-expanded=true]{border-color:var(--pri);color:var(--pri)}
+.tqb{font-size:14px;line-height:1.75}.tqb p{margin:0 0 8px}.tqb p:last-child{margin:0}.tqb ul{margin:0;padding-left:1.2em}
+/* 初めは閉じておく欄 */
+.nfold{border-top:var(--rule)}
+.nfold>summary{display:flex;align-items:center;gap:8px;min-height:48px;list-style:none;font-weight:700;cursor:pointer}
+.nfold>summary::-webkit-details-marker{display:none}
+.nfold>summary::before{content:"＋";color:var(--pri)}
+.nfold[open]>summary::before{content:"－"}
+.nfold>summary h3,.nfold>summary h4{margin:0;padding:0;border:0;font-size:17px}
 .ntip .tipb a.btn{color:var(--ink)}

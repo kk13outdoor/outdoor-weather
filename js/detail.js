@@ -53,8 +53,8 @@ function open3d(m){
     dlg3.addEventListener('close',kill3d);
   }
   const d=dlg3;kill3d();d.dataset.mid=m.id;
-  d.innerHTML=`<div class="mdlgh"><div><h2 id="md3dT">${esc(m.name)}の3D</h2><p class="muted">標高 ${U.fmtE(m.elev)}m ・ ${esc(m.city||m.area)}</p></div><button type="button" class="btn" id="md3dBack">← 詳しい情報にもどる</button></div>
-<div class="mdlgb md3db"><div id="md3dw"></div><p class="mdnote2">国土地理院の標高タイルとシームレス空中写真を加工した3Dです（標高は強調して表示）。ボタンで見る方角を変えられます。ドラッグで回転、スマホは2本指で動かし、つまむと拡大縮小します。山の形や尾根の位置を知るための目安で、登山道は写っていません。</p></div>`;
+  d.innerHTML=`<div class="mdlgh"><div><h2 id="md3dT">${esc(m.name)}の3D</h2><p class="muted">標高 ${U.fmtE(m.elev)}m ・ ${esc(m.city||m.area)}</p></div><button type="button" class="btn" id="md3dBack">← もどる</button></div>
+<div class="mdlgb md3db"><div id="md3dw"></div><details class="nfold"><summary>説明</summary><p class="mdnote2">国土地理院の標高タイルとシームレス空中写真を加工した3Dです（標高は強調して表示）。ドラッグで回転、スマホは2本指で動かし、つまむと拡大縮小します。山の形や尾根の位置を知るための目安で、登山道は写っていません。</p></details></div>`;
   d.querySelector('#md3dBack').onclick=()=>d.close();
   if(!d.open)d.showModal();
   start3d(d,m);
@@ -95,10 +95,10 @@ function openRed(m){
     document.body.append(dlgR);dlgR.addEventListener('close',killRed);
   }
   const d=dlgR;killRed();d.dataset.mid=m.id;
-  d.innerHTML=`<div class="mdlgh"><div><h2 id="mdRedT">${esc(m.name)}の赤色立体地図</h2><p class="muted">標高 ${U.fmtE(m.elev)}m ・ ${esc(m.city||m.area)}</p></div><button type="button" class="btn" id="mdRedBack">← 詳しい情報にもどる</button></div>
-<div class="mdlgb md3db"><div class="md3dbar" role="group" aria-label="重ねる地図"><button type="button" class="btn" data-bg="none" aria-pressed="true">赤色立体地図だけ</button><button type="button" class="btn" data-bg="std" aria-pressed="false">地図と重ねる</button><button type="button" class="btn" data-bg="photo" aria-pressed="false">空中写真と重ねる</button></div>
+  d.innerHTML=`<div class="mdlgh"><div><h2 id="mdRedT">${esc(m.name)}の赤色立体地図</h2><p class="muted">標高 ${U.fmtE(m.elev)}m ・ ${esc(m.city||m.area)}</p></div><button type="button" class="btn" id="mdRedBack">← もどる</button></div>
+<div class="mdlgb md3db"><div class="md3dbar" role="group" aria-label="重ねる地図"><button type="button" class="btn" data-bg="none" aria-pressed="true">赤色だけ</button><button type="button" class="btn" data-bg="std" aria-pressed="false">＋地図</button><button type="button" class="btn" data-bg="photo" aria-pressed="false">＋写真</button></div>
 <div id="mdRedMap" class="md3d" role="img" aria-label="${esc(m.name)}の赤色立体地図"></div>
-<p class="mdnote2"><b>見かた：</b>傾斜が急なところほど赤く、尾根は明るく、谷は暗く表示されます。ガレ場・沢・尾根・崖・雪崩の通り道など、地形のくせを読む目安になります（登山道は写っていません）。ドラッグで動かし、ボタンやつまみ操作で拡大縮小できます。<br>これは国土地理院が全国で公開している赤色立体地図（地理院タイル）で、画像の細かさは標高データの細かさ（5〜10mメッシュ）までです。1mメッシュの標高データは、北海道では一部の地域しか公開されておらず、地図タイルとしても配信されていないため、いまは使っていません。赤色立体地図はアジア航測株式会社の登録商標・特許技術です。</p></div>`;
+<p class="mdnote2">急なほど赤く、尾根は明るく、谷は暗く表示されます。</p><details class="nfold"><summary>説明</summary><p class="mdnote2">傾斜が急なところほど赤く、尾根は明るく、谷は暗く表示されます。ガレ場・沢・尾根・崖・雪崩の通り道など、地形のくせを読む目安になります（登山道は写っていません）。ドラッグで動かし、ボタンやつまみ操作で拡大縮小できます。<br>これは国土地理院が全国で公開している赤色立体地図（地理院タイル）で、画像の細かさは標高データの細かさ（5〜10mメッシュ）までです。1mメッシュの標高データは、北海道では一部の地域しか公開されておらず、地図タイルとしても配信されていないため、いまは使っていません。赤色立体地図はアジア航測株式会社の登録商標・特許技術です。</p></details></div>`;
   d.querySelector('#mdRedBack').onclick=()=>d.close();
   if(!d.open)d.showModal();
   const el=d.querySelector('#mdRedMap');
@@ -140,43 +140,43 @@ function photo(m){
 function thwBlock(m){
   if(!m.thw||!m.thw.length)return '';
   const src=m.dsrc?`<a href="${esc(m.dsrc.u)}" target="_blank" rel="noopener">Wikipedia「${esc(m.dsrc.t)}」</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a>）`:'Wikipedia';
-  return `<div class="mdthw"><b>登山口・アクセスについての記述</b><ul class="mdul">${m.thw.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><p class="mdnote2">出典：${src}より。記事の内容は古くなっていることがあるので、出発前に最新の情報（通行止めなど）を確認してください。</p></div>`;
+  return `<div class="mdthw"><b>アクセス</b><ul class="mdul">${m.thw.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><p class="mdnote2">出典：${src}（古い場合があります）</p></div>`;
 }
 function thBlock(m){
   const ths=m.th||[];
-  if(!ths.length)return '<p class="muted">登山口は、まだ登録がありません。YAMAPや地図アプリで、登山口と駐車場を確かめてください。</p>'+thwBlock(m);
+  if(!ths.length)return '<p class="muted">登山口は未登録です</p>'+thwBlock(m);
   return thwBlock(m)+'<ul class="mdul">'+ths.map(t=>{
     const t1=t.kind==='t';
-    const gain=t1&&t.elev!=null?`　山頂まで標高差 約${U.fmtE(m.elev-t.elev)}m`:'';
-    const park=t.park?`<br><span class="mdk">駐車場</span> ${esc(t.park)}`:'<br><span class="mdk">駐車場</span> <span class="muted">情報がありません（現地・自治体で確認）</span>';
+    const gain=t1&&t.elev!=null?`・標高差 ${U.fmtE(m.elev-t.elev)}m`:'';
+    const park=t.park?`<br><span class="mdk">駐車場</span> ${esc(t.park)}`:'';
     return `<li><span class="ptag ${t1?'tt':''}">${t1?'登山口':'最寄りの拠点'}</span> <b>${esc(t.name)}</b>
-<span class="muted">（標高 ${U.fmtE(t.elev)}m${gain}）</span>${park}
-<span class="mdthbtn"><a class="btn gnav" href="${esc(U.gmapNavURL(t.lat,t.lon))}" target="_blank" rel="noopener">Googleマップで「${esc(t.name)}」へ行く</a><a class="btn" href="${esc(U.mapURL(t.lat,t.lon))}" target="_blank" rel="noopener">地理院地図で見る</a></span></li>`;
+<span class="muted">（${U.fmtE(t.elev)}m${gain}）</span>${park}
+<span class="mdthbtn"><a class="btn gnav" href="${esc(U.gmapNavURL(t.lat,t.lon))}" target="_blank" rel="noopener">Googleマップ</a><a class="btn" href="${esc(U.mapURL(t.lat,t.lon))}" target="_blank" rel="noopener">地理院地図</a></span></li>`;
   }).join('')+'</ul>';
 }
 /* 登山ガイド本（伊藤健次『改訂版 北海道の山』）の掲載データを、作者が要約した目安 */
 function gdBlock(m){
   const g=m.gd;if(!g)return '';
   const row=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
-  return `<section class="mdsec"><h3>登山ガイドから（コースの目安）</h3>
+  return `<section class="mdsec"><h3>コースの目安</h3>
 <dl class="mdfacts">${row('登山口',esc(g.t))}${row('歩行時間',esc(g.h))}${row('歩行距離',g.km?esc(g.km)+'<small>km</small>':'')}${row('累積標高差',g.g?'約'+U.fmtE(g.g)+'<small>m</small>':'')}${row('登れる時期',esc(g.s||''))}</dl>
 ${g.n?`<p class="muted" style="margin-top:6px">${esc(g.n)}</p>`:''}
-<p class="mdnote2">伊藤健次『改訂版 北海道の山』（新・分県登山ガイド）に載っているコースの数字を、作者が要約した目安です（本の文章や写真は使っていません）。時間・時期は年や天候で変わります。最新の情報を必ず確認してください。</p></section>`;
+<p class="mdnote2">伊藤健次『改訂版 北海道の山』の数字を要約</p></section>`;
 }
 function wxBlock(ctx){
   if(!ctx||!ctx.days||!ctx.days.length)return '';
   const d=ctx.days[ctx.day||0];if(!d)return '';
-  const lv=d.j.lv,why=d.j.why.slice(0,4).map(w=>w.t).join('、')||'目立った注意点なし';
+  const lv=d.j.lv,why=d.j.why.slice(0,4).map(w=>w.t).join('、')||'';
   const strip=ctx.days.map((x,k)=>`<span class="mdwk"><small>${k===0?'今日':esc(x.md)}</small><span class="sbd ${x.j.lv==null?'sn':'s'+x.j.lv}">${x.j.lv==null?'－':SYM[x.j.lv]}</span></span>`).join('');
   return `<section class="mdsec"><h3>この山の天気（${esc(d.md)}(${esc(d.w)})）</h3>
 <p><span class="sbd ${lv==null?'sn':'s'+lv}">${lv==null?'－':SYM[lv]}</span> <b>${lv==null?'判定なし':LVN[lv]}</b>　${esc(d.wx.t)}　山頂付近 ${d.tmax==null?'—':Math.round(d.tmax)}／${d.tmin==null?'—':Math.round(d.tmin)}℃${d.ridge!=null?'　稜線の風 '+Math.round(d.ridge)+'m/s':''}</p>
-<p class="muted">${lv===0?'目立った注意点なし':'注意点：'+esc(why)}</p><div class="mdwks">${strip}</div></section>`;
+<p class="muted">${lv===0?'':esc(why)}</p><div class="mdwks">${strip}</div></section>`;
 }
 /* この山の7日間の天気。Nature WEATHER と同じ判定と同じ表示（マスを押すと、WEATHERの詳しい予報へ） */
 function fillWx(d,m){
   const box=d.querySelector('#mdWx');if(!box)return;
-  const head=`<h3>この山の天気（7日間の予報）</h3>`;
-  const btn=`<p class="mdln"><button type="button" class="btn primary" data-wxopen="1">天気の詳細を見る（Nature WEATHER） →</button></p>`;
+  const head=`<h3>7日間の天気</h3>`;
+  const btn=`<p class="mdln"><button type="button" class="btn primary" data-wxopen="1">くわしい天気 →</button></p>`;
   const alive=()=>d.open&&d.dataset.mid===m.id;
   box.innerHTML=head+'<p class="note">天気の予報を取得中…</p>';
   box.onclick=async e=>{
@@ -190,7 +190,7 @@ function fillWx(d,m){
       await window.NatureNav.ready('weather');
       const w=await window.NatureWx.mountainWeek(m);
       if(!alive())return;
-      box.innerHTML=head+`<p class="muted">山頂（標高 ${U.fmtE(m.elev)}m）付近の予報です。◎行きやすい　△注意　×厳しい（登山の基準で、Nature WEATHER と同じ判定です）。マスを押すと、その日の1時間ごとの予報が開きます。</p>${w.html}`+btn;
+      box.innerHTML=head+w.html+btn;
     }catch(x){
       if(!alive())return;
       box.innerHTML=head+'<p class="note">天気の予報を取得できませんでした。通信を確かめてください。</p>'+btn;
@@ -212,7 +212,7 @@ function fillRelated(d,m,ctx){
     const all=j.mountains||[];if(!d.open||d.dataset.mid!==m.id)return;
     const rank=all.filter(x=>x.elev>m.elev).length+1;
     const ar=all.filter(x=>x.area===m.area),ra=ar.filter(x=>x.elev>m.elev).length+1;
-    const r=d.querySelector('#mdRank');if(r)r.innerHTML=`データの${all.length}座中 <b>${rank}位</b>　／　${esc(m.area)}の${ar.length}座中 <b>${ra}位</b>`;
+    const r=d.querySelector('#mdRank');if(r)r.innerHTML=`全${all.length}座中 <b>${rank}位</b>　／　${esc(m.area)}の${ar.length}座中 <b>${ra}位</b>`;
     const near=all.filter(x=>x.id!==m.id).map(x=>({x,k:hav(m.lat,m.lon,x.lat,x.lon)})).filter(o=>o.k<=25).sort((a,b)=>a.k-b.k).slice(0,6);
     const s=d.querySelector('#mdNear');
     if(s)s.innerHTML=near.length?'<h3>近くの山</h3><div class="mdnear">'+near.map(o=>`<button type="button" class="btn nearb" data-near="${esc(o.x.id)}">▲ ${esc(o.x.name)} <small class="muted">${U.fmtE(o.x.elev)}m・${Math.round(o.k)}km</small></button>`).join('')+'</div>':'';
@@ -224,33 +224,33 @@ function show(m,ctx){
   kill3d();
   d.dataset.mid=m.id;
   const tags=(m.tags||[]).map(t=>`<span class="ptag">${esc(t)}</span>`).join(' ');
-  const dr=ctx&&ctx.dr?`<div><dt>出発地から</dt><dd>下道で ${esc(U.fmtMin(ctx.dr.min))}<small>（約${Math.round(ctx.dr.km)}km${ctx.dr.approx?'・直線からの概算':''}）</small></dd></div>`:'';
+  const dr=ctx&&ctx.dr?`<div><dt>車で</dt><dd>${esc(U.fmtMin(ctx.dr.min)).replace('約','')}<small>（${Math.round(ctx.dr.km)}km${ctx.dr.approx?'・直線からの概算':''}）</small></dd></div>`:'';
   d.innerHTML=`<div class="mdlgh"><div><h2 id="mdlgT">${esc(m.name)}</h2><p class="muted">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}${m.verified?'':' ・ 位置は目安'}</p>${badgeRow(m)}</div><button type="button" class="dlgx" id="mdlgX" aria-label="閉じる">×</button></div>
 <div class="mdlgb">
 ${photo(m)}
 <dl class="mdfacts">
 <div><dt>標高</dt><dd>${U.fmtE(m.elev)}<small>m</small></dd></div>
-<div><dt>日帰りの目安</dt><dd>${m.overnight?'泊まり向き':hoursText(m.hours)}</dd></div>
-<div><dt>登山口からの標高差</dt><dd>${gain==null?'—':'約'+U.fmtE(gain)+'<small>m</small>'}</dd></div>
-<div><dt>難しさ</dt><dd>${m.level?LVL[m.level]:'—'}</dd></div>
-<div><dt>登れる時期</dt><dd>${esc(m.season||'—')}</dd></div>
+${m.overnight||m.hours!=null?`<div><dt>日帰り</dt><dd>${m.overnight?'泊まり向き':hoursText(m.hours)}</dd></div>`:''}
+${gain==null?'':`<div><dt>標高差</dt><dd>約${U.fmtE(gain)}<small>m</small></dd></div>`}
+${m.level?`<div><dt>難しさ</dt><dd>${LVL[m.level]}</dd></div>`:''}
+${m.season?`<div><dt>時期</dt><dd>${esc(m.season)}</dd></div>`:''}
 ${m.city?`<div><dt>所在地</dt><dd>${esc(m.city)}</dd></div>`:''}
 ${m.park?`<div><dt>公園など</dt><dd>${esc(m.park)}</dd></div>`:''}
 ${dr}
 </dl>
 <p class="muted" id="mdRank" style="margin-top:8px"></p>
-${m.level?`<p class="muted" style="margin-top:4px">難しさ：${esc(LVD[m.level])}</p>`:''}
+${m.level?`<p class="muted" style="margin-top:4px">${esc(LVD[m.level])}</p>`:''}
 ${tags?`<p style="margin-top:10px">${tags}</p>`:''}
 ${wxBlock(ctx)}
 <section class="mdsec" id="mdWx"></section>
-<section class="mdsec"><h3>この山について</h3><p>${m.desc?esc(m.desc):esc(autoDesc(m,th0))+'<br><span class="muted">日帰りの時間や難しさなど、くわしい説明はまだありません。YAMAPや地図アプリで、登山口やコースを確かめてください。</span>'}</p>${m.dsrc?`<p class="mdnote2" style="margin-top:6px">説明の出典：<a href="${esc(m.dsrc.u)}" target="_blank" rel="noopener">Wikipedia「${esc(m.dsrc.t)}」</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a>）の冒頭を短くしたものです。</p>`:''}</section>
-<section class="mdsec"><h3>登山口と駐車場</h3>${thBlock(m)}</section>
+<section class="mdsec"><h3>紹介</h3><p>${m.desc?esc(m.desc):esc(autoDesc(m,th0))}</p>${m.dsrc?`<p class="mdnote2" style="margin-top:6px">出典：<a href="${esc(m.dsrc.u)}" target="_blank" rel="noopener">Wikipedia「${esc(m.dsrc.t)}」</a>（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a>）を短縮</p>`:''}</section>
+<section class="mdsec"><h3>登山口</h3>${thBlock(m)}</section>
 ${gdBlock(m)}
-${(m.course&&m.course.length)?`<section class="mdsec"><h3>登山道・コース</h3><ul class="mdul">${m.course.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></section>`:''}
-${(m.caution&&m.caution.length)?`<section class="mdsec"><h3>気をつけること</h3><ul class="mdul">${m.caution.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></section>`:''}
+${(m.course&&m.course.length)?`<section class="mdsec"><h3>コース</h3><ul class="mdul">${m.course.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></section>`:''}
+${(m.caution&&m.caution.length)?`<section class="mdsec"><h3>注意</h3><ul class="mdul">${m.caution.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></section>`:''}
 <section class="mdsec" id="mdNear"></section>
-<p class="mdln">${th0?`<a class="btn gnav" href="${esc(U.gmapNavURL(th0.lat,th0.lon))}" target="_blank" rel="noopener">Googleマップで登山口へ行く</a>`:''}<button type="button" class="btn primary" id="md3dBtn">3Dで見る →</button><button type="button" class="btn redrel" id="mdRedBtn">赤色立体地図で見る →</button><a class="btn yamap" href="${esc(U.yamapURL(m.name))}" target="_blank" rel="noopener">YAMAPの最新の記録</a><a class="btn yamap" href="${esc(U.yamapMtURL(m.name))}" target="_blank" rel="noopener">YAMAPの山の情報</a><a class="btn summit" href="${esc(U.mapURL(m.lat,m.lon))}" target="_blank" rel="noopener">山頂を地図で見る</a></p>
-<p class="mdnote2">山頂の位置：北緯${m.lat.toFixed(4)}°・東経${m.lon.toFixed(4)}°。位置と標高・所在地は国土地理院のデータで確認しています（山名・よみ・一部の標高は OpenStreetMap のデータも使っています）。3Dは国土地理院の標高タイルとシームレス空中写真を加工したものです。バッジは、Wikipedia などの名山の一覧を元に付けています。所要時間・難しさ・コース・公園名などの説明は、作者がまとめた<b>目安</b>で、公式の情報ではありません。写真は Wikipedia / Wikimedia Commons から表示しており、権利は撮影者にあります。登る前に、最新の登山情報・入山規制・道路や駐車場の状況を、自治体や管理者で必ず確認してください。</p>
+<p class="mdln">${th0?`<a class="btn gnav" href="${esc(U.gmapNavURL(th0.lat,th0.lon))}" target="_blank" rel="noopener">Googleマップ</a>`:''}<button type="button" class="btn primary" id="md3dBtn">3D</button><button type="button" class="btn redrel" id="mdRedBtn">赤色立体地図</button><a class="btn yamap" href="${esc(U.yamapURL(m.name))}" target="_blank" rel="noopener">YAMAP記録</a><a class="btn yamap" href="${esc(U.yamapMtURL(m.name))}" target="_blank" rel="noopener">YAMAP情報</a><a class="btn summit" href="${esc(U.mapURL(m.lat,m.lon))}" target="_blank" rel="noopener">山頂の地図</a></p>
+<details class="nfold"><summary>注意と出どころ</summary><p class="mdnote2">山頂の位置：北緯${m.lat.toFixed(4)}°・東経${m.lon.toFixed(4)}°。位置と標高・所在地は国土地理院のデータで確認しています（山名・よみ・一部の標高は OpenStreetMap のデータも使っています）。3Dは国土地理院の標高タイルとシームレス空中写真を加工したものです。バッジは、Wikipedia などの名山の一覧を元に付けています。所要時間・難しさ・コース・公園名などの説明は、作者がまとめた<b>目安</b>で、公式の情報ではありません。写真は Wikipedia / Wikimedia Commons から表示しており、権利は撮影者にあります。登る前に、最新の登山情報・入山規制・道路や駐車場の状況を、自治体や管理者で必ず確認してください。</p></details>
 </div>`;
   d.querySelector('#mdlgX').onclick=()=>d.close();
   d.querySelectorAll('[data-bdpick]').forEach(x=>x.onclick=async()=>{

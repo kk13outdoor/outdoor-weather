@@ -2,6 +2,13 @@
    報告書として上から読めるように、節は罫線と見出しで分け、本文は1行を長くしすぎない */
 .frctl .wrap{display:grid;gap:18px}
 .frctl.band{padding-top:clamp(20px,3vw,36px);padding-bottom:clamp(20px,3vw,36px)}
+.frsel{border-bottom:var(--rule)}
+.frsel>summary{font-size:17px}.frsel>summary small{margin-left:auto;font-size:13px;color:var(--pri)}
+.frsel[open]{padding-bottom:16px}
+.frrow2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frnotes{margin-top:14px}.frnotes>summary{font-size:13px;color:var(--ink2);min-height:44px}
+.frsrc{font-size:12px;color:var(--ink2)}
+#frTitle small{font-size:.6em;font-weight:600;color:var(--ink2);white-space:nowrap}
 .frctl h4{margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
 /* 山域：名前と主な山を、罫線の表のように並べる */
 .frchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:0 20px;margin-top:6px}
@@ -107,7 +114,7 @@ html.frnoscroll,html.frnoscroll body{overflow:hidden}
 .frfull .frmap{flex:1;height:auto;min-height:200px;width:100%;max-width:none}
 .frfull .frleg{margin:2px 0}
 .frfull .frstep{max-height:24vh;overflow:auto;margin:0;font-size:13.5px}
-.frfull #frCm>.frn,.frfull #frCj>.frn{display:none}
+.frfull #frCm>.frnotes,.frfull #frCj>.frsrc{display:none}
 .frfull .frjma{flex:1;min-height:0;margin:6px 0 0;display:flex;flex-direction:column}
 .frfull .frjma img{flex:1;min-height:0;width:100%;object-fit:contain;max-width:none}
 #frAbout .legend{font-size:14px}
@@ -141,3 +148,5 @@ html.frnoscroll,html.frnoscroll body{overflow:hidden}
   .frt{font-size:13px}
   .frt th,.frt td{padding:7px 7px}
 }
+.frsel .frrow{margin-top:14px}
+.frrow2{flex-wrap:nowrap}.frrow2 #frPer{flex:1;width:auto}

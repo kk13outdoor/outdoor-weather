@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="北海道のアウトドア（登山・バックカントリー・カヤック・キャンプ）のための、天気と行き先探しのページ">
 <title>Nature WEATHER</title>
-<link rel="icon" href="favicon.ico?v=20261231p" sizes="48x48">
-<link rel="icon" href="icon.svg?v=20261231p" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261231p">
+<link rel="icon" href="favicon.ico?v=20261231q" sizes="48x48">
+<link rel="icon" href="icon.svg?v=20261231q" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261231q">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<!-- ファイルを直したら、下のcss・script・NV の「20261231p」を同じ新しい文字に変える（古い表示が残らないように） -->
-<link rel="stylesheet" href="css/common.css?v=20261231p">
-<link rel="stylesheet" href="css/shell.css?v=20261231p">
-<link rel="stylesheet" href="css/weather.css?v=20261231p">
-<link rel="stylesheet" href="css/pages.css?v=20261231p">
-<link rel="stylesheet" href="css/forecast.css?v=20261231p">
-<link rel="stylesheet" href="css/scope.css?v=20261231p">
-<link rel="stylesheet" href="css/ski.css?v=20261231p">
-<link rel="stylesheet" href="css/motion.css?v=20261231p">
+<!-- ファイルを直したら、下のcss・script・NV の「20261231q」を同じ新しい文字に変える（古い表示が残らないように） -->
+<link rel="stylesheet" href="css/common.css?v=20261231q">
+<link rel="stylesheet" href="css/shell.css?v=20261231q">
+<link rel="stylesheet" href="css/weather.css?v=20261231q">
+<link rel="stylesheet" href="css/pages.css?v=20261231q">
+<link rel="stylesheet" href="css/forecast.css?v=20261231q">
+<link rel="stylesheet" href="css/scope.css?v=20261231q">
+<link rel="stylesheet" href="css/ski.css?v=20261231q">
+<link rel="stylesheet" href="css/motion.css?v=20261231q">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -70,15 +70,15 @@
         <h2>週間一覧</h2>
         <p id="ovRange" class="ovr"></p>
         <div class="acts">
-          <button type="button" id="btnAdd" class="btn primary"><span>＋ スポット<span class="lg">を</span>追加</span></button>
+          <button type="button" id="btnAdd" class="btn primary"><span>＋ 追加</span></button>
           <button type="button" id="btnReorder" class="btn" aria-pressed="false">並び替え・削除</button>
-          <button type="button" id="btnShareAll" class="btn"><span><span class="lg">一覧を友だちに</span>共有</span></button>
+          <button type="button" id="btnShareAll" class="btn"><span>共有</span></button>
         </div>
       </div>
       <div class="ovs">
         <p id="status" class="status" role="status">予報を取得中…</p>
         <p id="updInfo" class="upd" hidden></p>
-        <button type="button" id="btnReload" class="tlink"><span><span class="lg">最新の予報に</span>更新</span></button>
+        <button type="button" id="btnReload" class="tlink"><span>更新</span></button>
       </div>
       <!-- 1段目：表に出す内容と日数。2段目：表に出すスポットのしぼり込みと順番 -->
       <div class="ovc">
@@ -100,17 +100,16 @@
           <button type="button" data-v="town" aria-pressed="false">街</button>
         </div>
         <span id="viewNote" class="note"></span>
-        <label class="inl">並び順 <select id="sortSel" aria-label="週間一覧の並び順"></select></label>
+        <select id="sortSel" class="sortsel" aria-label="週間一覧の並び順"></select>
       </div>
       <div id="quick" class="quick" hidden></div>
-      <p id="reorderNote" class="note" hidden>▲▼で順番を入れかえ、「削除」で一覧から消せます。終わったら「完了」。</p>
+      <p id="reorderNote" class="note" hidden>▲▼で並び替え、「削除」で消せます。</p>
       <div class="ovwrap">
         <!-- 下へ読み進めても、何日の列かが分かるように上に残す日付（renderOvBar） -->
         <div id="ovBar" class="ovbar" aria-hidden="true"><div></div></div>
         <div class="scroll"><table id="ovTable" class="ov"></table></div>
       </div>
-      <p id="ovEmpty" class="empty" hidden>スポットがありません。「＋ スポット追加」から登録してください。</p>
-      <p id="sampleNote" class="sample" hidden>標準の北海道のスポットが入っています。「＋ スポット追加」で登録、「並び替え・削除」で整理できます。</p>
+      <p id="ovEmpty" class="empty" hidden>スポットがありません。「＋ 追加」から登録してください。</p>
     </div>
   </section>
 
@@ -123,17 +122,17 @@
           <p id="dMeta" class="meta"></p>
         </div>
         <div class="dctl">
-          <label for="modelSel">予報モデル</label>
+          <label for="modelSel">モデル</label>
           <select id="modelSel"></select>
         </div>
       </div>
       <div class="dbtns">
-        <button type="button" id="dEdit" class="btn">編集<span class="lg">・削除</span></button>
-        <button type="button" id="dShare" class="btn"><span class="lg">このスポットを</span>共有</button>
-        <a id="dWindy" class="btn" target="_blank" rel="noopener">Windy<span class="lg">で見る</span></a>
-        <a class="btn" href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener"><span class="lg">気象庁の</span>雨雲<span class="lg">の動き</span></a>
-        <a id="dRiver" class="btn primary wide" target="_blank" rel="noopener" hidden>水位を見る<span class="lg">（川の防災情報）</span></a>
-        <a id="dRiverMap" class="btn wide" target="_blank" rel="noopener" hidden>近くの水位観測所<span class="lg">（地図）</span></a>
+        <button type="button" id="dEdit" class="btn">編集</button>
+        <button type="button" id="dShare" class="btn">共有</button>
+        <a id="dWindy" class="btn" target="_blank" rel="noopener">Windy</a>
+        <a class="btn" href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener">雨雲</a>
+        <a id="dRiver" class="btn primary wide" target="_blank" rel="noopener" hidden>水位</a>
+        <a id="dRiverMap" class="btn wide" target="_blank" rel="noopener" hidden>近くの水位観測所</a>
       </div>
       <p id="dRiverNote" class="note rnote" hidden></p>
       <p id="dState" class="state" role="status"></p>
@@ -141,23 +140,23 @@
       <nav id="jump" class="jump" aria-label="この場所の情報へ移動">
         <button type="button" data-j="hDays">日ごと</button><button type="button" data-j="snowNow" hidden>積雪</button><button type="button" data-j="thSec">登山口</button><button type="button" data-j="mg">時間ごと</button><button type="button" data-j="hCmp">一致度</button><button type="button" data-j="hSkill">当たり具合</button><button type="button" data-j="hPast">過去の天気</button><button type="button" data-j="hCam">道路・カメラ</button>
       </nav>
-      <h3 id="hDays">日ごとのまとめ</h3>
+      <h3 id="hDays">日ごと</h3>
       <div id="days" class="days"></div>
       <div id="dayDet" class="daydet" hidden></div>
 
       <div class="duo">
       <div id="snowNow" hidden></div>
       <div id="thSec" hidden>
-        <h3>山頂と登山口の比較</h3>
+        <h3>山頂と登山口</h3>
         <div id="thBody"></div>
       </div>
       </div>
 
-      <h3>時間ごとの予報</h3>
+      <h3>時間ごと</h3>
       <div id="mg" class="mg"></div>
 
-      <h3 id="hCmp">予報モデルの比較</h3>
-      <p id="runInfo" class="upd"></p>
+      <details class="nfold" id="hCmp"><summary><h3>モデルの比較</h3><button type="button" class="tq" data-tip="help" data-h="予報モデルの比較|モデル間の一致度" data-t="モデルの比較" aria-label="モデルの比較の説明" aria-expanded="false">?</button></summary>
+      <div id="runInfo"></div>
       <div id="cmpSeg" class="seg" role="group" aria-label="比べる項目">
         <button type="button" data-m="pr" aria-pressed="true">降水量</button>
         <button type="button" data-m="snow" aria-pressed="false">降雪量</button>
@@ -165,32 +164,35 @@
       </div>
       <div class="scroll"><table id="cmp" class="cmp"></table></div>
       <div id="cmpLeg"></div>
+      </details>
 
-      <h3 id="hSkill">予報の当たり具合（過去60日）</h3>
+      <details class="nfold" id="hSkill"><summary><h3>予報の当たり具合</h3><button type="button" class="tq" data-tip="help" data-h="予報の当たり具合" data-t="予報の当たり具合" aria-label="予報の当たり具合の説明" aria-expanded="false">?</button></summary>
       <div id="skill"></div>
+      </details>
 
-      <h3 id="hPast">過去の天気</h3>
+      <details class="nfold" id="hPast"><summary><h3>過去の天気</h3><button type="button" class="tq" data-tip="help" data-h="過去の天気" data-t="過去の天気" aria-label="過去の天気の説明" aria-expanded="false">?</button></summary>
       <div class="pastctl">
-        <label class="inl">日付 <input id="pDate" type="date"></label>
-        <button type="button" id="pDay" class="btn primary">この日の天気</button>
-        <button type="button" id="pClim" class="btn">この時期の過去10年</button>
+        <input id="pDate" type="date" aria-label="日付">
+        <button type="button" id="pDay" class="btn primary">見る</button>
+        <button type="button" id="pClim" class="btn">この時期の10年</button>
       </div>
       <div id="pastOut" aria-live="polite"></div>
+      </details>
 
-      <h3 id="hCam">道路の状況と近くのライブカメラ</h3>
+      <details class="nfold" id="hCam"><summary><h3>道路・カメラ</h3><button type="button" class="tq" data-tip="help" data-h="道路・カメラ|ライブカメラ|道路の画像" data-t="道路・カメラ" aria-label="道路・カメラの説明" aria-expanded="false">?</button></summary>
       <div id="nearCam"></div>
+      </details>
     </div>
   </section>
 
   <section class="band" id="mapSec">
     <div class="wrap">
-      <h2>地図で見る</h2>
-      <p class="note tch">地図は2本指で動かせます（全画面表示中は1本指）</p>
+      <h2>地図<button type="button" class="tq" data-tip="help" data-h="地図" data-t="地図" aria-label="地図の説明" aria-expanded="false">?</button></h2>
       <div id="mapWrap" class="mapwrap">
         <div class="mapctl">
-          <label class="inl">日付 <select id="mapDay" aria-label="地図に出す日付"></select></label>
-          <button type="button" id="btnCam" class="btn" aria-pressed="false">ライブカメラ</button>
-          <button type="button" id="btnFull" class="btn" aria-pressed="false">全画面表示</button>
+          <select id="mapDay" aria-label="地図に出す日付"></select>
+          <button type="button" id="btnCam" class="btn" aria-pressed="false">カメラ</button>
+          <button type="button" id="btnFull" class="btn" aria-pressed="false">全画面</button>
         </div>
         <div id="ovMap" class="ovmap"></div>
         <div id="camBox" class="cambox" hidden></div>
@@ -205,6 +207,7 @@
         <summary>画面の見方・使い方</summary>
         <ul class="legend">
           <li><b>小窓の説明</b>：見出し（週間一覧・日ごとのまとめなど）、詳しい予報の山の名前や「雪山」などの札、早見の◎△×の数、雪崩の気象要因を押すと、その場で説明や山の情報が小窓で出ます。小窓の外を触るか、画面を動かすと閉じます。</li>
+          <li><b>スポット</b>：初めは標準の北海道のスポットが入っています。「＋ 追加」で登録、「並び替え・削除」で整理できます。</li>
           <li><b>週間一覧</b>：名前を押すと詳しい予報、マスを押すとその日の1時間ごとの予報が出ます。</li>
           <li>判定：<span class="bd b0">◎</span> 行きやすい　<span class="bd b1">△</span> 注意　<span class="bd b2">×</span> 厳しい（アクティビティごとの目安。基準は下の「◎△× の判定基準」）。</li>
           <li>◎△×の右の印＝モデル間の一致度：<i class="rdot rd0"></i> 高い　<i class="rdot rd1"></i> ふつう　<i class="rdot rd2"></i> 低い　印なし＝データ不足。<b>当たる確率ではありません</b>（4つの予報がそろって外れることもあります）。</li>
@@ -228,9 +231,10 @@
           <li>時間ごとのグラフ：なぞる（タップする）と、その時間の値が出ます。灰色の帯は夜です。</li>
           <li><b>いまの積雪と降雪</b>：「実測」は近くのアメダス（ふもと）の値で、山の上はもっと多いのがふつうです。「推定」は予報モデルの値で、山の上では大きくずれることがあります。48・72時間先はとくに変わりやすい予想です。降雪は色が濃いほど多い量です。</li>
           <li><b>山頂と登山口</b>：差＝山頂から登山口を引いた値。山頂は稜線（上空）の風、登山口は地面近くの風です。谷や林の中ではもっと弱いことがあります。</li>
-          <li><b>予報モデルの比較</b>：世界の4つの予報を並べ、数字が離れているほど一致度が下がります。欠測がある日は一致度を出しません。日付のカードの一致度の下の数字は、4つの予報の最小〜最大です（「少し差」「差が大きい」はそのばらつき）。</li>
+          <li><b>予報モデルの比較</b>：世界の4つの予報を並べ、数字が離れているほど一致度が下がります。5日以上先は、そろっていても外れやすくなります。欠測がある日は一致度を出しません。日付のカードの一致度の下の数字は、4つの予報の最小〜最大です（「少し差」「差が大きい」はそのばらつき）。</li>
           <li><b>予報の当たり具合</b>：何日か前の予報が、その日の最新の計算とどれくらい合っていたか。的中＝雨や雪が「降る・降らない」が合った日の割合。見逃し＝降った日のうち予報になかった割合。空振り＝降らなかった日のうち降る予報だった割合。ずれ＝最高気温と最大風速の平均の差。雨・雪は1日1mm以上を「降った」と数え、風は地上10mの値です。現地の観測との比較ではないので、実際のずれはこれより大きいことがあります。</li>
-          <li><b>地図</b>：マークを押すとその日の判定と「詳しい予報を見る」ボタン。マークのない場所を押すと、その地点の天気が出ます。拡大するとスポットの名前も出ます。</li>
+          <li><b>地図</b>：スマホでは2本指で動かせます（全画面のときは1本指）。マークを押すとその日の判定と「詳しい予報を見る」ボタン。マークのない場所を押すと、その地点の天気が出ます。拡大するとスポットの名前も出ます。</li>
+          <li><b>川の水位</b>：国土交通省「川の防災情報」の観測所ページをボタンで開きます（このページには取り込めないため）。未登録なら「近くの水位観測所」で観測所を開き、そのページのURLを「編集」から登録してください。雨による増水の目安は◎△×の判定に入っています。</li>
           <li><b>道路・カメラ</b>：国の「道路情報提供システム」や外部のサイトが開きます。開いた地図のカメラのマークを押すと画像が出ます。峠は直線距離で近い順で、通る道とは限りません。映像が止まっていることもあるので、撮影時刻を確認してください。</li>
         </ul>
         <div id="helpLeg"></div>
@@ -260,7 +264,7 @@
           <li>川の水位は、国土交通省<a href="https://www.river.go.jp/index" target="_blank" rel="noopener">「川の防災情報」</a>のページを開いて確認します（データをこのページに取り込むことは許可されていないため）。</li>
           <li>波の高さはOpen-Meteoの海洋予報です（カヤックの「海」のみ）。</li>
           <li>地名検索・標高：国土地理院。地図：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>。</li>
-          <li>山頂と登山口の比較：標準の山には代表的な登山口を1か所入れてあります（「編集・削除」で変えられます）。冬は通行止めで入れない登山口もあるので、行く前に確認してください。</li>
+          <li>山頂と登山口の比較：標準の山には代表的な登山口を1か所入れてあります（「編集」で変えられます）。冬は通行止めで入れない登山口もあるので、行く前に確認してください。</li>
           <li>追加画面の「主な場所」の位置と標高は目安です。キャンプ場の営業期間や、漕げる場所かどうかは、各施設・自治体で確認してください。</li>
           <li>ライブカメラは外部のサイト（<a href="https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php" target="_blank" rel="noopener">気象庁の監視カメラ</a>、<a href="https://www.sizenken.biodic.go.jp/" target="_blank" rel="noopener">環境省インターネット自然研究所</a>、スキー場・ロープウェイの公式ページ、<a href="https://weathernews.jp/onebox/livecam/hokkaido/" target="_blank" rel="noopener">ウェザーニュース</a>、STV、Windy、道路の各サイト）を開きます。映像が止まっていることもあるので、撮影時刻を確認してください。マークの位置はおおよそです。</li>
           <li>道路の画像と通行規制は、国土交通省の<a href="https://www.road-info-prvs.mlit.go.jp/" target="_blank" rel="noopener">道路情報提供システム</a>を、場所を指定して開いています。載っていない道路もあります。出かける前に、通行止めを必ず確認してください。</li>
@@ -285,35 +289,33 @@
     <div id="areaBar" class="areabar" role="group" aria-label="地図に出す主なエリアの種類"></div>
     <select id="areaSel" class="areasel" aria-label="主なエリアから選ぶ"></select>
     <div id="lstBox" class="lstbox">
-      <p class="lsth">名山リストから選んで追加（北海道にある山）</p>
+      <p class="lsth">名山リスト</p>
       <div id="lstBar" class="lstbar" role="group" aria-label="名山リスト"></div>
       <div id="lstPane" class="lstpane" hidden></div>
     </div>
     <div id="map" class="map"></div>
-    <p id="mapHint" class="hint">地図のマーク（北海道の主な場所）を押すと、名前や標高が自動で入ります。拡大するとマークの名前が出ます。マークのない場所をタップしても選べます。</p>
+    <p id="mapHint" class="hint">地図を押すと、名前や標高が入ります。</p>
     <div class="fields">
       <label class="full">名前<input id="fName" maxlength="40" autocomplete="off"></label>
       <label>アクティビティ<select id="fAct"></select></label>
-      <label>標高（m）<input id="fElev" inputmode="numeric" placeholder="例：1500"></label>
+      <label>標高（m）<input id="fElev" inputmode="numeric" placeholder="天気を知りたい高さ"></label>
       <label>緯度<input id="fLat" inputmode="decimal"></label>
       <label>経度<input id="fLon" inputmode="decimal"></label>
       <label id="fWaterL" class="full">漕ぐ場所<select id="fWater"><option value="sea">海（波の高さも見る）</option><option value="lake">湖（風を中心に見る）</option><option value="river">川（雨による増水を見る）</option></select></label>
-      <label id="fRiverL" class="full">水位観測所のページ（川の防災情報のURL・なくても大丈夫）<input id="fRiver" type="url" inputmode="url" autocomplete="off" placeholder="https://www.river.go.jp/kawabou/mb/tm?…"></label>
-      <p id="fRiverH" class="hint full"><a id="fRiverMap" href="https://www.river.go.jp/index" target="_blank" rel="noopener">地図で近くの水位観測所を探す</a>（川の防災情報が開きます）→ 観測所のマークを押す → そのページのURL（アドレス）をコピーして、上に貼り付けます。</p>
+      <label id="fRiverL" class="full">水位観測所のURL（任意）<input id="fRiver" type="url" inputmode="url" autocomplete="off" placeholder="https://www.river.go.jp/kawabou/mb/tm?…"></label>
+      <p id="fRiverH" class="hint full"><a id="fRiverMap" href="https://www.river.go.jp/index" target="_blank" rel="noopener">川の防災情報</a>で観測所のマークを押し、開いたページのURLを貼り付けます。</p>
     </div>
     <p id="fActH" class="hint"></p>
-    <fieldset id="fThBox" class="thbox">
-      <legend>登山口（なくても大丈夫）</legend>
+    <details id="fThBox" class="thbox nfold">
+      <summary>登山口（任意）</summary>
       <div class="thbtns"><button type="button" id="thPick" class="btn" aria-pressed="false">地図で登山口を選ぶ</button><button type="button" id="thClear" class="btn">登山口を消す</button></div>
       <div class="fields">
-        <label class="full">登山口の名前<input id="fThName" maxlength="40" autocomplete="off"></label>
-        <label class="full">登山口の標高（m）<input id="fThElev" inputmode="numeric"></label>
-        <label>登山口の緯度<input id="fThLat" inputmode="decimal"></label>
-        <label>登山口の経度<input id="fThLon" inputmode="decimal"></label>
+        <label class="full">名前<input id="fThName" maxlength="40" autocomplete="off"></label>
+        <label class="full">標高（m）<input id="fThElev" inputmode="numeric"></label>
+        <label>緯度<input id="fThLat" inputmode="decimal"></label>
+        <label>経度<input id="fThLon" inputmode="decimal"></label>
       </div>
-      <p class="hint">登録すると、詳しい予報に「山頂と登山口の気温・風の差」が出ます。</p>
-    </fieldset>
-    <p class="hint">標高は「天気を知りたい高さ」です。山頂や漕ぐ場所などに合わせると、気温や雨・雪の判定が正確になります。</p>
+    </details>
     <p id="fErr" class="err" role="alert"></p>
     <div class="dbar">
       <button type="button" id="fDel" class="btn danger">削除</button>
@@ -331,14 +333,14 @@
 <div id="toast" role="status" hidden></div>
 <noscript><p style="padding:16px">このページを使うには JavaScript を有効にしてください。</p></noscript>
 
-<script>window.NV='20261231p';</script>
+<script>window.NV='20261231q';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/store.js?v=20261231p"></script>
-<script src="js/skiwx.js?v=20261231p"></script>
-<script src="js/skiart.js?v=20261231p"></script>
-<script src="js/band.js?v=20261231p"></script>
-<script src="js/detail.js?v=20261231p"></script>
-<script src="js/shell.js?v=20261231p"></script>
-<script src="js/motion.js?v=20261231p"></script>
+<script src="js/store.js?v=20261231q"></script>
+<script src="js/skiwx.js?v=20261231q"></script>
+<script src="js/skiart.js?v=20261231q"></script>
+<script src="js/band.js?v=20261231q"></script>
+<script src="js/detail.js?v=20261231q"></script>
+<script src="js/shell.js?v=20261231q"></script>
+<script src="js/motion.js?v=20261231q"></script>
 </body>
 </html>

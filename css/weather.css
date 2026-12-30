@@ -225,7 +225,10 @@
 .jump button{flex:0 0 auto;min-height:46px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .jump button:hover{box-shadow:inset 0 -3px var(--pri)}
 /* 節の見出し：上に1本、墨色の線 */
-#detail h3{margin:var(--s7) 0 14px;padding-top:14px;border-top:var(--rulei);font-size:clamp(20px,2.2vw,24px)}
+#detail .nfold{margin:0}#detail .nfold:first-of-type{margin-top:var(--s7)}
+#detail .nfold[open]{padding-bottom:20px}
+.thtop select{min-width:120px}
+#detail h3:not(.nfold h3){margin:var(--s7) 0 14px;padding-top:14px;border-top:var(--rulei);font-size:clamp(20px,2.2vw,24px)}
 #detail #hDays{margin-top:var(--s4);border-top:0}
 /* 予報がまだ届いていない・取得できなかったとき、見出しだけが並ばないようにする */
 #days:empty::before,#mg:empty::before,#thBody:empty::before,#skill:empty::before,.scroll:has(>#cmp:empty)::before{content:"—　予報を取得できると、ここに表示します";display:block;padding:10px 0;font-size:14px;color:var(--ink2);white-space:nowrap}
@@ -637,7 +640,7 @@ dialog::backdrop{background:rgba(8,20,36,.6)}
   .dbtns .wide{grid-column:span 2}
   .jump{gap:0 18px;margin:10px calc(-1*max(4vw,16px)) 0;padding:0 max(4vw,16px)}
   .jump button{font-size:14px}
-  #detail h3{margin-top:var(--s6)}
+  #detail h3:not(.nfold h3){margin-top:var(--s6)}
   .days{grid-auto-columns:172px;margin-right:calc(-1*max(4vw,16px))}
   .ddj{font-size:13px}
   .hrs{font-size:13px;min-width:460px}

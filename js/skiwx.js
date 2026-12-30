@@ -76,9 +76,9 @@ function dayStat(d,side,day){
 }
 function card(t,x){
   return `<div class="skpt"><h4>${t}</h4><p class="skpw">${icon(x.k)}<b>${r(x.hi)}<small>／</small>${r(x.lo)}<small>℃</small></b></p><dl>
-<div><dt>降雪（1日）</dt><dd><b>${r(x.sn)}</b>cm</dd></div><div><dt>雨</dt><dd><b>${r1(x.rn)}</b>mm</dd></div>
-<div><dt>風（最大）</dt><dd class="${x.w>=20?'bad':x.w>=12?'warn':''}"><b>${r(x.w)}</b>m/s</dd></div><div><dt>突風</dt><dd><b>${r(x.g)}</b>m/s</dd></div>
-<div><dt>体感（最低）</dt><dd><b>${r(x.feel)}</b>℃</dd></div><div><dt>積雪（予報）</dt><dd><b>${r(x.sd)}</b>cm</dd></div></dl></div>`;
+<div><dt>降雪</dt><dd><b>${r(x.sn)}</b>cm</dd></div><div><dt>雨</dt><dd><b>${r1(x.rn)}</b>mm</dd></div>
+<div><dt>風</dt><dd class="${x.w>=20?'bad':x.w>=12?'warn':''}"><b>${r(x.w)}</b>m/s</dd></div><div><dt>突風</dt><dd><b>${r(x.g)}</b>m/s</dd></div>
+<div><dt>体感</dt><dd><b>${r(x.feel)}</b>℃</dd></div><div><dt>積雪</dt><dd><b>${r(x.sd)}</b>cm</dd></div></dl></div>`;
 }
 function chart(d,day){
   const ix=d.t.map((t,i)=>t.startsWith(day)?i:-1).filter(i=>i>=0),W=720,L=44,R=8,cw=(W-L-R)/24;
@@ -91,7 +91,7 @@ function chart(d,day){
     ix.forEach(i=>{const h=+d.t[i].slice(11,13),sn=d[s].sn[i]||0,rn=d[s].rn[i]||0;if(sn+rn<.05)return;const v=sn>=rn?sn:rn,H=Math.max(1.5,v/mx*32);o+=`<rect x="${(L+cw*h+2).toFixed(1)}" y="${(base-H).toFixed(1)}" width="${(cw-4).toFixed(1)}" height="${H.toFixed(1)}" class="${sn>=rn?'sksn':'skrn'}"/>`;});});
   for(let h=0;h<24;h+=3)o+=`<text x="${(L+cw*(h+.5)).toFixed(1)}" y="200" text-anchor="middle" class="sky">${h}時</text>`;
   return `<svg class="skch" viewBox="0 0 ${W} 204" role="img" aria-label="時間ごとの気温と降雪のグラフ"><rect class="skcur" x="${(L+cw*st.hour).toFixed(1)}" y="4" width="${cw.toFixed(1)}" height="182"/>${o}</svg>
-<p class="skchl"><span><i class="l1"></i>気温・山頂</span><span><i class="l2"></i>気温・山麓</span><span><i class="b1"></i>雪（cm）</span><span><i class="b2"></i>雨（mm）</span><span>棒のいちばん高い所＝${r1(mx)}</span></p>`;
+<p class="skchl"><span><i class="l1"></i>気温・山頂</span><span><i class="l2"></i>気温・山麓</span><span><i class="b1"></i>雪（cm）</span><span><i class="b2"></i>雨（mm）</span><span>棒の最大 ${r1(mx)}</span></p>`;
 }
 function table(d,day){
   const ix=d.t.map((t,i)=>t.startsWith(day)?i:-1).filter(i=>i>=0),today=day===jst().slice(0,10),now=nowHour();
@@ -109,20 +109,20 @@ ${row('降水確率',i=>d.top.PP[i]==null?'—':d.top.PP[i]+'%')}${row('0℃の�
 </tbody></table></div>`;
 }
 function week(d){
-  return `<div class="scroll"><table class="sktab skwt"><thead><tr><th scope="col">日</th><th scope="col">天気</th><th scope="col">山頂<br>最高／最低</th><th scope="col">降雪<br>山頂</th><th scope="col">降雪<br>山麓</th><th scope="col">山頂の<br>最大風速</th></tr></thead><tbody>
+  return `<div class="scroll"><table class="sktab skwt"><thead><tr><th scope="col">日</th><th scope="col">天気</th><th scope="col">気温</th><th scope="col">雪</th><th scope="col">雪・山麓</th><th scope="col">風</th></tr></thead><tbody>
 ${days(d).map(day=>{const a=dayStat(d,'top',day),b=dayStat(d,'base',day);return `<tr class="${day===st.day?'sel':''}"><th scope="row"><button type="button" data-day="${day}">${md(day)}</button></th><td>${icon(a.k)}</td><td>${r(a.hi)}／${r(a.lo)}℃</td><td><b>${r(a.sn)}</b>cm</td><td>${r(b.sn)}cm</td><td class="${a.w>=20?'bad':a.w>=12?'warn':''}">${r(a.w)}m/s</td></tr>`;}).join('')}</tbody></table></div>`;
 }
 function render(box,d){
   if(!d.t.some(t=>t.startsWith(st.day))){box.innerHTML='<p class="muted">この日の詳しい予報はありません。</p>';return;}
   const a=dayStat(d,'top',st.day),b=dayStat(d,'base',st.day),sun=d.sun[st.day];
-  const sc=box.querySelector('.skhx')?.scrollLeft;
-  box.innerHTML=`<h4 class="skh4">${md(st.day)} の山頂と山麓</h4><div class="skpts">${card(`山頂 <small>${U.fmtE(d.top.el)}m</small>`,a)}${card(`山麓 <small>${U.fmtE(d.base.el)}m</small>`,b)}</div>
-<p class="skm">${sun?`日の出 ${sun[0]}・日の入り ${sun[1]}　`:''}${a.fl0!=null?`0℃の高さ ${U.fmtE(Math.round(a.fl0/50)*50)}〜${U.fmtE(Math.round(a.fl1/50)*50)}m`:''}</p>
-<h4 class="skh4">時間ごとの変化</h4>${chart(d,st.day)}
-<h4 class="skh4">1時間ごとの予報<small>時刻を押すと、地図の天気札もその時刻になります</small></h4>${table(d,st.day)}
-<h4 class="skh4">7日間</h4>${week(d)}
-<p class="skm">Open-Meteo の予報（${new Date(d.at+9*36e5).toISOString().slice(11,16)} 取得）。標高に合わせた目安で、地形で強まる風は含みません。雪の量は降水量からの換算です。上の評価（A・B・C）は山の中腹の値で出しているため、数字が少し違うことがあります。</p>`;
-  const x=box.querySelector('.skhx');if(x){if(sc!=null)x.scrollLeft=sc;else{const c=x.querySelector('thead th.sel');if(c)x.scrollLeft=Math.max(0,c.offsetLeft-140);}}
+  const sc=box.querySelector('[data-k=tb][open] .skhx')?.scrollLeft;
+  box.innerHTML=`<h4 class="skh4">${md(st.day)}${window.NatureQ(`Open-Meteo の予報（${new Date(d.at+9*36e5).toISOString().slice(11,16)} 取得）。風・突風はその日の最大、体感は最低です。標高に合わせた目安で、地形で強まる風は含みません。雪の量は降水量からの換算です。評価（A・B・C）は山の中腹の値で出しているため、数字が少し違うことがあります。`)}</h4><div class="skpts">${card(`山頂 <small>${U.fmtE(d.top.el)}m</small>`,a)}${card(`山麓 <small>${U.fmtE(d.base.el)}m</small>`,b)}</div>
+<p class="skm">${sun?`日の出${sun[0]}・日の入り${sun[1]}　`:''}${a.fl0!=null?`0℃の高さ ${U.fmtE(Math.round(a.fl0/50)*50)}〜${U.fmtE(Math.round(a.fl1/50)*50)}m`:''}</p>
+<h4 class="skh4">時間ごと</h4>${chart(d,st.day)}
+<details class="skper2" data-k="tb"${st.tb?' open':''}><summary>1時間ごとの表</summary>${table(d,st.day)}</details>
+<h4 class="skh4">7日間<small>山頂</small></h4>${week(d)}`;
+  const tb=box.querySelector('[data-k=tb]');if(tb)tb.ontoggle=()=>{if(tb.open===!!st.tb)return;st.tb=tb.open;const c=tb.querySelector('thead th.sel');if(tb.open&&c)tb.querySelector('.skhx').scrollLeft=Math.max(0,c.offsetLeft-140);};
+  const x=st.tb&&box.querySelector('.skhx');if(x){if(sc!=null)x.scrollLeft=sc;else{const c=x.querySelector('thead th.sel');if(c)x.scrollLeft=Math.max(0,c.offsetLeft-140);}}
 }
 /* 詳細画面の枠に、取得して描く */
 function mount(box,o){

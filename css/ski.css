@@ -151,7 +151,6 @@
   .skws{grid-template-columns:repeat(3,1fr)}
   .skctl{gap:6px 14px}
   .skctl .inl{flex:1 1 44%}.skctl .inl select{flex:1;width:100%}
-  .skq{flex-basis:100%!important}.skq input{flex:1;width:auto}
   .skdays{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0 6px}.skdays button{font-size:14px}.skdays small{font-size:11px}
   .skck{font-size:14px;gap:6px}
   .skrow .c3 .skic{width:24px;height:24px}
@@ -222,7 +221,7 @@ i.sksn{background:#2f86d8}i.skrn{background:#d8457a}
 .skblab span{justify-content:flex-start;font-size:11px;color:var(--ink2)}
 .sktime input[type=range]{width:calc(100% - 32px);margin-left:32px;min-height:32px;accent-color:var(--pri)}
 /* 詳しい天気の欄 */
-.skh4{margin:18px 0 8px;font-size:15px}.skh4 small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
+.skh4{margin:18px 0 8px;font-size:15px}.skh4 small{font-size:12px;font-weight:400;color:var(--ink2)}
 .skpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .skpt{border-top:var(--rulei);padding-top:6px}
 .skpt h4{margin:0;font-size:15px}.skpt h4 small{font-weight:400;color:var(--ink2)}
@@ -270,7 +269,7 @@ i.sksn{background:#2f86d8}i.skrn{background:#d8457a}
 .skinfo[hidden]{display:none}
 .skinfo .mdsec:first-of-type{margin-top:8px}
 .skquick{margin-bottom:4px}
-@media (max-width:560px){.skacts{gap:6px}.skacts .btn{flex:1 1 28%;justify-content:center;padding:0 4px;white-space:nowrap}}
+@media (max-width:560px){.skacts{gap:6px}.skdlg .skacts .btn{font-size:13px}.skacts .btn{flex:1 1 22%;justify-content:center;padding:0 4px;white-space:nowrap}}
 
 /* オリジナル図 */
 .skartd{width:min(1400px,calc(100vw - 16px))}
@@ -302,11 +301,29 @@ dialog.skdlg.skfsd{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;m
 
 /* 公式の運行状況へのボタン */
 .skli{position:relative}
-.sklist li.hasops .skrow{border-bottom:0}
-.skopl{display:flex;align-items:center;min-height:40px;margin:0;padding:0 0 0 66px;border-bottom:var(--rule);color:var(--pri);font-size:13.5px;font-weight:700}
+.skopl{position:absolute;z-index:1;right:48px;bottom:0;display:flex;align-items:center;min-height:36px;color:var(--pri);font-size:13px;font-weight:700}
 .skops{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px}
 .skops small{font-size:12px;color:var(--ink2)}
-@media (max-width:760px){.skopl{padding-left:58px;min-height:44px}.skops .btn{flex:1 1 100%;justify-content:center}}
-.sklist li.hasops .skrow{padding-bottom:2px}
+@media (max-width:760px){.skops .btn{flex:1 1 100%;justify-content:center}}
 /* 狭い画面：風・天気の文は折り返して、値段と重ならないようにする */
 @media (max-width:560px){.skrow{grid-template-columns:44px minmax(48px,.6fr) minmax(0,1.4fr) auto}.skrow .c3{min-width:0;gap:6px}.skrow .c3 b{white-space:nowrap}.skrow .c3 small{white-space:normal}}
+/* 文字を減らした一覧の上（期間は1行、説明は「?」へ） */
+.skwin .seg{gap:0 14px;align-items:center}
+.skwin .seg>span{font-size:13px;color:var(--ink2);margin-right:-6px}
+.skctl .skq{width:180px}
+.mdlgh .sksz,.skct .sksz{font-size:13px;font-weight:700;font-family:inherit;vertical-align:middle;margin:0 0 0 6px}
+.skct .sksz{font-size:12px}
+.skpick:empty{display:none}
+.skrow .c2 b,.skrow .c3 b{white-space:nowrap}
+.skh4 small{margin-left:8px;font-weight:400;color:var(--ink2)}
+@media (max-width:760px){
+  .skwin .seg{display:flex;flex-wrap:nowrap;gap:0;justify-content:space-between}
+  .skwin .seg>span{font-size:12px;margin-right:0}
+  .skwin .seg button{padding-inline:4px;text-align:center}
+  .skctl .skq,.skctl>select{flex:1 1 40%;width:auto;min-width:0}
+}
+.skrow .skun{display:none}
+@media (max-width:1180px){.skrow .c2 b::before{content:"新雪 ";font-size:12px;font-weight:400;color:var(--ink2)}.skrow .nil{visibility:hidden}}
+@media (max-width:619px){.skrow .c5::before,.skrow .c6::before{content:attr(data-l) " ";font-size:12px;color:var(--ink2)}}
+@media (max-width:1180px){.skopl{bottom:auto;top:25px;right:calc(25% + 24px)}}
+@media (max-width:619px){.skopl{right:0;top:27px}.skctl .skq{flex:1 1 40%}}

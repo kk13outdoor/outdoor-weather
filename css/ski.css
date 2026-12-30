@@ -249,3 +249,48 @@ i.sksn{background:#2f86d8}i.skrn{background:#d8457a}
 .skhx thead button,.skwt th button{min-height:32px;border:0;background:none;color:var(--pri);font:inherit;font-weight:700;cursor:pointer;padding:0}
 .skwt tr.sel{background:var(--sel)}
 .skwt th,.skwt td{white-space:nowrap}
+
+/* ---------- 比較の選択・名前を押して開く情報 ---------- */
+.skth,.skrow{padding-right:48px}
+@media (min-width:1181px){.sklist .skst{margin-top:-40px}}
+.skcb{position:absolute;right:-6px;top:50%;margin-top:2px;z-index:1;width:48px;min-height:36px;padding:0;border:1px solid var(--axis);background:var(--bg);color:var(--pri);font:700 11px/1.2 inherit;font-family:inherit;cursor:pointer}
+.skcb[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
+.sktray{position:sticky;bottom:0;z-index:900;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:var(--rulei)}
+.sktray[hidden]{display:none}
+.sktri{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 220px}
+.skchip{min-height:36px;padding:0 10px;border:1px solid var(--axis);background:var(--sel);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.skadd{margin:0 0 12px}.skadd select{max-width:min(100%,320px)}
+.skrm{display:block;margin-top:2px;padding:4px 0;border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.skct td .btn{min-height:36px;font-size:13px;white-space:nowrap}
+.skname{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.skname span{font-size:.7em;color:var(--pri);transition:transform .2s}
+.skname[aria-expanded="true"] span{transform:rotate(180deg)}
+.skacts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.skinfo{margin-bottom:16px;border-bottom:var(--rulei);padding-bottom:12px}
+.skinfo[hidden]{display:none}
+.skinfo .mdsec:first-of-type{margin-top:8px}
+.skquick{margin-bottom:4px}
+@media (max-width:560px){.skacts .btn{flex:1 1 40%;justify-content:center}}
+
+/* オリジナル図 */
+.skartd{width:min(1400px,calc(100vw - 16px))}
+.skart canvas{display:block;width:100%;height:auto;border:1px solid var(--axis);cursor:zoom-in}
+.skart.big{overflow:auto;max-height:72dvh}
+.skart.big canvas{max-width:none}
+
+/* このスキー場について */
+.skabout dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.skabout dt{font-weight:700;white-space:nowrap}
+.skabout dd{margin:0;line-height:1.7}
+.skabout dd ul{margin:0;padding:0;list-style:none}
+.skabout dd small{display:block;color:var(--axis)}
+
+/* 立体地図の全画面 */
+.skfsw{position:relative}
+.skfsx{position:absolute;top:8px;left:8px;z-index:6;min-height:36px;padding:0 12px;background:var(--bg);color:var(--ink);border:1px solid var(--ink2);font:700 13px inherit;font-family:inherit;cursor:pointer}
+.skfsw:fullscreen,.skfsw.skfs{display:flex;flex-direction:column;background:var(--bg);color:var(--ink)}
+.skfsw.skfs{position:fixed;inset:0;z-index:50}
+.skfsw:fullscreen .skmapbox,.skfsw.skfs .skmapbox{flex:1;min-height:0}
+.skdlg .skfsw:fullscreen .sk3d,.skdlg .skfsw.skfs .sk3d{height:100%}
+.skfsw:fullscreen .sktime,.skfsw.skfs .sktime{flex:none;padding:0 8px 8px;max-height:38dvh;overflow:auto}
+dialog.skdlg.skfsd{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;transform:none;animation:none}

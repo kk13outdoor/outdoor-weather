@@ -6,6 +6,7 @@ const r0=v=>v==null?'—':String(Math.round(v)+0);
 const r1=v=>v==null?'—':String(Math.round(v*10)/10+0);
 const fmtE=v=>v==null?'—':Math.round(v).toLocaleString('ja-JP');
 const WD='日月火水木金土';
+const snowRate=window.NatureUtil.snowRate;   /* 雪の水1mm→積もる深さcm（store.js） */
 const dlabel=d=>{const [y,m,dd]=d.split('-').map(Number);const wi=new Date(y,m-1,dd).getDay();return {md:`${m}/${dd}`,w:WD[wi],wi};};
 const sumN=(a,k)=>{let t=0,c=0;for(const h of a){if(h[k]!=null){t+=h[k];c++;}}return c?t:null;};
 const maxN=(a,k)=>{let m=null;for(const h of a){if(h[k]!=null&&(m==null||h[k]>m))m=h[k];}return m;};
@@ -224,7 +225,7 @@ function hoursOf(h,m,s,wv){
     if(L.length){const pts=L.map(([z,w,dd])=>[num(z[i]),num(w[i]),num(dd[i])]).filter(q=>q[0]!=null&&q[1]!=null).sort((a,b)=>a[0]-b[0]);ridge=interp(pts,s.elev,wind);
       /* 稜線の風向き：山の標高にいちばん近い高さの風向き（山より上空がなければ地上の風向き） */
       if(pts.length&&s.elev>=pts[0][0]){let b=pts[0];for(const q of pts)if(Math.abs(q[0]-s.elev)<Math.abs(b[0]-s.elev))b=q;rdir=b[2];}else rdir=wdir;}
-    return {ts,d:ts.slice(0,10),hr:+ts.slice(11,13),temp,pr,rain:pr==null?null:pr*(1-sf),snowW:pr==null?null:pr*sf,snowCm:pr==null?null:pr*sf*0.7,
+    return {ts,d:ts.slice(0,10),hr:+ts.slice(11,13),temp,pr,rain:pr==null?null:pr*(1-sf),snowW:pr==null?null:pr*sf,snowCm:pr==null?null:temp==null?0:pr*sf*snowRate(temp),
       wind,wdir,gust:num(G[i]),ridge,rdir,code:num(C[i]),pp:num(PP[i]),fl:num(FL[i]),feel:temp==null?null:chill(temp,s.act==='mtn'?ridge:wind),
       depth:sd==null?null:sd*100,depthAlt:sdAlt,wave:wm?(wm.get(ts)??null):null,cloud:num(CC[i]),rh:num(RH[i])};
   });
@@ -1496,8 +1497,10 @@ async function showClim(){
   try{
     const res=await Promise.all(years.map(async yy=>{const c=`${yy}-${md}`;const j=arr(await getRetry(ARCH+'?'+qs({...locP([s]),daily:'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max',start_date:addDays(c,-3),end_date:addDays(c,3),timezone:'auto',wind_speed_unit:'ms'}),()=>{if(my===pastSeq)box.innerHTML='<p class="wait">時間がかかっているため、もう一度取りに行っています…</p>';}))[0];return {yy,d:j.daily};}));
     if(my!==pastSeq)return;
+    /* 元の値は1mm＝0.7cmで計算されているので、予報と同じ換算にそろえる（気温は最高と最低の真ん中） */
+    const snowOf=r=>(r.d.snowfall_sum||[]).map((v,i)=>{const a=r.d.temperature_2m_max?.[i],b=r.d.temperature_2m_min?.[i];return v==null||a==null||b==null?null:v/.7*snowRate((a+b)/2);}).filter(v=>v!=null);
     const col=(r,k)=>(r.d[k]||[]).filter(v=>v!=null),all=k=>res.flatMap(r=>col(r,k));
-    const hi=all('temperature_2m_max'),lo=all('temperature_2m_min'),pr=all('precipitation_sum'),sn=all('snowfall_sum'),wd=all('wind_speed_10m_max');
+    const hi=all('temperature_2m_max'),lo=all('temperature_2m_min'),pr=all('precipitation_sum'),sn=res.flatMap(r=>snowOf(r)),wd=all('wind_speed_10m_max');
     if(!hi.length)throw new Error('データがありません');
     const share=(a,t)=>a.length?a.filter(v=>v>=t).length/a.length:null;
     const L=dlabel(`${y}-${md}`),label=`${L.md}の前後3日`;
@@ -1507,7 +1510,7 @@ async function showClim(){
     /* いまの予報がこの時期なら、過去の中央値とくらべる */
     let now='';
     if(cur&&cur.spot.id===s.id){const f=cur.days.find(z=>z.d.slice(5)===md);if(f&&f.tmax!=null){const df=Math.round(f.tmax-quant(hi,.5));now=`<p class="thsum">いまの予報の${f.md}の最高気温 ${r0(f.tmax)}℃は、過去10年のこの時期の真ん中の値${df===0?'とほぼ同じです。':`より${Math.abs(df)}℃${df>0?'高め':'低め'}です。`}</p>`;}}
-    const rows=res.map(r=>{const a=col(r,'temperature_2m_max'),b=col(r,'temperature_2m_min');return `<tr><th scope="row">${r.yy}年</th><td>${a.length?r0(Math.max(...a)):'—'}</td><td>${b.length?r0(Math.min(...b)):'—'}</td><td>${f1p(col(r,'precipitation_sum').reduce((x,v)=>x+v,0))}</td><td>${f0(col(r,'snowfall_sum').reduce((x,v)=>x+v,0))}</td><td>${col(r,'wind_speed_10m_max').length?r0(Math.max(...col(r,'wind_speed_10m_max'))):'—'}</td></tr>`;}).join('');
+    const rows=res.map(r=>{const a=col(r,'temperature_2m_max'),b=col(r,'temperature_2m_min');return `<tr><th scope="row">${r.yy}年</th><td>${a.length?r0(Math.max(...a)):'—'}</td><td>${b.length?r0(Math.min(...b)):'—'}</td><td>${f1p(col(r,'precipitation_sum').reduce((x,v)=>x+v,0))}</td><td>${f0(snowOf(r).reduce((x,v)=>x+v,0))}</td><td>${col(r,'wind_speed_10m_max').length?r0(Math.max(...col(r,'wind_speed_10m_max'))):'—'}</td></tr>`;}).join('');
     box.innerHTML=`<div class="pbox"><h4>${label}：過去10年（${years[9]}〜${years[0]}年・${hi.length}日分）　${esc(s.name)}</h4>${now}
       <div class="snowgrid">${stat('最高気温（真ん中の値）',temp(hi),span(hi))}${stat('最低気温（真ん中の値）',temp(lo),span(lo))}${stat('雨・雪が降った日（1mm以上）',pct(share(pr,1)),days(share(pr,1))+`・10mm以上は${pct(share(pr,10))}`)}${stat('雪が降った日（1cm以上）',pct(share(sn,1)),`10cm以上の日は${pct(share(sn,10))}`)}${stat('地上の風が強い日（最大8m/s以上）',pct(share(wd,8)),`真ん中の値 ${r0(quant(wd,.5))}m/s・最大 ${wd.length?r0(Math.max(...wd)):'—'}m/s`)}</div>
       <details class="runs"><summary>年ごとに見る（各7日間）</summary><div class="scroll"><table class="tht"><thead><tr><th scope="col">年</th><th scope="col">最高℃</th><th scope="col">最低℃</th><th scope="col">降水の<br>合計mm</th><th scope="col">雪の<br>合計cm</th><th scope="col">地上の<br>最大風速</th></tr></thead><tbody>${rows}</tbody></table></div></details>

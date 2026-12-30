@@ -6,13 +6,14 @@
 <meta name="description" content="北海道のアウトドア（登山・バックカントリー・カヤック・キャンプ）のための、天気と行き先探しのページ">
 <title>Nature WEATHER</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<!-- ファイルを直したら、下のcss・script・NV の「20261226f」を同じ新しい文字に変える（古い表示が残らないように） -->
-<link rel="stylesheet" href="css/common.css?v=20261226f">
-<link rel="stylesheet" href="css/shell.css?v=20261226f">
-<link rel="stylesheet" href="css/weather.css?v=20261226f">
-<link rel="stylesheet" href="css/pages.css?v=20261226f">
-<link rel="stylesheet" href="css/forecast.css?v=20261226f">
-<link rel="stylesheet" href="css/scope.css?v=20261226f">
+<!-- ファイルを直したら、下のcss・script・NV の「20261231d」を同じ新しい文字に変える（古い表示が残らないように） -->
+<link rel="stylesheet" href="css/common.css?v=20261231d">
+<link rel="stylesheet" href="css/shell.css?v=20261231d">
+<link rel="stylesheet" href="css/weather.css?v=20261231d">
+<link rel="stylesheet" href="css/pages.css?v=20261231d">
+<link rel="stylesheet" href="css/forecast.css?v=20261231d">
+<link rel="stylesheet" href="css/scope.css?v=20261231d">
+<link rel="stylesheet" href="css/ski.css?v=20261231d">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -208,7 +209,7 @@
           <li><b>7日／14日</b>：14日にすると2週間先まで出ます。8日目より先は外れやすく、モデル間の一致度の印も出ません。詳しい予報（グラフなど）は7日先までです。</li>
           <li><b>星空</b>：マスがその日の夜の星空指数（0〜100）になります。夜（日の入りの1.5時間後〜翌朝の日の出の1.5時間前）の雲の少なさを、いちばん晴れる3時間と夜全体の平均で見て、月が明るいほど（満月に近いほど）、湿度が高いほど下げた目安です。<span class="bd b0">◎</span> 70以上＝よく見える　<span class="bd b1">△</span> 40〜69＝まあまあ　<span class="bd b2">×</span> 40未満＝見えにくい。マスの中は上から：判定 → 指数 → いちばん晴れる3時間の雲量 → 月齢（0と30ごろが新月、15ごろが満月。赤字は月が明るい夜） → いちばん晴れる3時間の始まりの時刻。月の出・月の入りの時刻は考えていません。</li>
           <li><b>雪</b>：1つのマスに、その日の朝9時までの降雪（新しく降る雪の量）と、雪崩の気象要因を並べて出します。マスの中は上から：雪のマーク・新雪の判定（◎△×）・要因のマーク（3本の棒） → 24時間の降雪 → 48時間（48h）の降雪 → 要因の多さ（なし・少・中・多） → 主な要因（要因がない日や、対象外のスポットは雪の質。降っていたときの気温で −8℃以下＝軽い、−3℃以下＝ふつう、それより高い＝重い）。上の早見の枠には、新雪のいい場所と、雪崩の気象要因が「やや多い」以上の場所が出ます。「? 4段階の意味」を押すと、段階の意味が小窓で出ます。</li>
-          <li><b>新雪の判定</b>：パウダーを滑る前提で、<b>新雪は多いほど良い</b>として判定します（24時間の降雪に、その前の24時間の分を半分足した量）：<span class="bd b0">◎</span> 15cm以上＝いい雪　<span class="bd b1">△</span> 5cm以上＝まあまあ　<span class="bd b2">×</span> 5cm未満＝少ない。雨がまじった日だけ1段下げます。並び順「いい雪の順」もこの量で並べます。雪の量は降水量からの換算（1mm＝約0.7cm）で、実際は雪質や地形で大きく変わります。</li>
+          <li><b>新雪の判定</b>：パウダーを滑る前提で、<b>新雪は多いほど良い</b>として判定します（24時間の降雪に、その前の24時間の分を半分足した量）：<span class="bd b0">◎</span> 15cm以上＝いい雪　<span class="bd b1">△</span> 5cm以上＝まあまあ　<span class="bd b2">×</span> 5cm未満＝少ない。雨がまじった日だけ1段下げます。並び順「いい雪の順」もこの量で並べます。雪の量は降水量からの換算（1mm＝1.2〜1.7cm、寒いほど多い）で、実際は雪質や地形で大きく変わります。</li>
           <li><b>雪崩の気象要因</b>：<b>予報の気象だけ</b>から、雪崩につながる要因がどれくらい重なっているかを数えたものです。<b>雪崩の危険度ではありません。</b>雪のある季節（11〜4月）の山だけに出します。次の要因の点数を足して4段階にします（合計 0点＝なし、1〜2点＝少ない、3〜4点＝やや多い、5点以上＝多い）。
             <ul>
               <li>大雪・降雪：朝9時までの24時間の降雪 10cm以上＝1点、20cm以上＝2点、30cm以上＝3点</li>
@@ -234,7 +235,7 @@
         <summary>◎△× の判定基準</summary>
         <ul>
           <li><b>登山（5〜10月）</b>（5〜15時で判定）：稜線の風 10m/s以上で△、15m/s以上で×。降水 1mm以上で△、10mm以上で×。雷は×。気温・体感温度は判定に入れず、参考として表示します。</li>
-          <li><b>雪山：登山・山スキー・バックカントリー（11〜4月）</b>（5〜15時）：稜線の風 10〜20m/sで△、21m/s以上で×。雪（約1cm以上）や雨（1mm以上）が降れば△、大雨・大雪（水にして10mm以上）で×。雪崩の気象要因（「雪」の表示と同じ4段階）が「やや多い」で△、「多い」で×。雷は×。気温・体感温度は判定に入れず、参考として表示します。</li>
+          <li><b>雪山：登山・山スキー・バックカントリー（11〜4月）</b>（5〜15時）：稜線の風 10〜20m/sで△、21m/s以上で×。雪（水にして1mm以上＝約1.2cm以上）や雨（1mm以上）が降れば△、大雨・大雪（水にして10mm以上）で×。雪崩の気象要因（「雪」の表示と同じ4段階）が「やや多い」で△、「多い」で×。雷は×。気温・体感温度は判定に入れず、参考として表示します。</li>
           <li><b>キャンプ</b>（12時〜翌朝9時）：雨 1mm以上で△、10mm以上で×。瞬間風速 10m/s以上で△、15m/s以上で×。最低気温 0℃以下で△。雷は×。</li>
           <li><b>街</b>（9〜18時）：雨 1mm以上で△、10mm以上で×。瞬間風速 10m/s以上で△、15m/s以上で×。雷は×。</li>
           <li><b>カヤック（海）</b>（6〜16時）：平均風速 4m/s以上で△、7m/s以上で×。瞬間風速 8m/s以上で△、12m/s以上で×。波 0.5m以上で△、1.0m以上で×。雨 1mm以上で△。雷は×。</li>
@@ -249,7 +250,7 @@
         <ul>
           <li>天気予報：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。気象庁・ECMWF（ヨーロッパ）・GFS（アメリカ）・ICON（ドイツ）の数値予報を使っています。「おまかせ」はその場所に合う予報をOpen-Meteoが自動で組み合わせたものです。</li>
           <li>気温は、登録した標高に合わせて補正しています。</li>
-          <li>雨か雪かは気温から推定しています（0℃以下は雪、2℃以上は雨、その間は混ざる）。雪の量（cm）は、降る水の量を「1mm＝約0.7cm」で積もる深さに換算した目安で、実際は雪質で変わります。</li>
+          <li>雨か雪かは気温から推定しています（0℃以下は雪、2℃以上は雨、その間は混ざる）。雪の量（cm）は、降る水の量を「1mm＝1.2cm（−4℃以上）〜1.7cm（−10℃以下）」で積もる深さに換算した目安です。2026年12月25〜30日の道内アメダス114地点の実測に合わせました。実際は雪質で変わり、せまい範囲の大雪は予想できないことがあります。</li>
           <li>稜線の風は、上空（およそ標高750〜4,200m）の風を、その山の標高に合わせて計算した目安です。地形で強まる風は含みません。地上の風は、地面から10mの高さの予報で、ふもと付近の風の目安です。</li>
           <li>いまの積雪：観測は<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a>の積雪計（40km以内の近い2か所）。推定は予報モデルの値で、モデルの地形はなだらかなため、山の上ではずれが大きくなります。</li>
           <li>川の水位は、国土交通省<a href="https://www.river.go.jp/index" target="_blank" rel="noopener">「川の防災情報」</a>のページを開いて確認します（データをこのページに取り込むことは許可されていないため）。</li>
@@ -326,10 +327,11 @@
 <div id="toast" role="status" hidden></div>
 <noscript><p style="padding:16px">このページを使うには JavaScript を有効にしてください。</p></noscript>
 
-<script>window.NV='20261226f';</script>
+<script>window.NV='20261231d';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/store.js?v=20261226f"></script>
-<script src="js/detail.js?v=20261226f"></script>
-<script src="js/shell.js?v=20261226f"></script>
+<script src="js/store.js?v=20261231d"></script>
+<script src="js/band.js?v=20261231d"></script>
+<script src="js/detail.js?v=20261231d"></script>
+<script src="js/shell.js?v=20261231d"></script>
 </body>
 </html>

@@ -46,15 +46,11 @@ const bdHtml=(m,n)=>{const b=bdSort(m.badges);if(!b.length)return '';const s=n?b
 
 function mount(el){
   el.innerHTML=`
-<header class="phd band"><div class="wrap">
-  <h1>Nature Mt.DATA</h1>
-  <p class="lead">北海道の山のデータ。条件を組み合わせて、行きたい山を選べます。</p>
-  <p class="status" id="mdStat" role="status">読み込み中…</p>
-</div></header>
+${window.NatureBand.head('mtdata','Nature Mt.DATA')}
 <section class="band pkband"><div class="wrap">
   <div class="pk" id="mdFil">
     <div class="pkhd">
-      <div><h2>山を選ぶ</h2><p class="pksub">当てはまるものを押すと、下に山が出ます。いくつ組み合わせてもOKです。</p></div>
+      <div class="pgt"><h2>山を選ぶ</h2><p class="status" id="mdStat" role="status">読み込み中…</p><p class="pksub">当てはまるものを押すと、下に山が出ます。いくつ組み合わせてもOKです。</p></div>
       <div class="pkres" aria-live="polite"><b id="pkN">–</b><span>座が<br>見つかりました</span></div>
     </div>
     <div class="pkhome" id="pkHome"></div>
@@ -84,6 +80,7 @@ function mount(el){
   <div class="mdnote">
     <h3>データの出どころと、使うときの注意</h3>
     <ul>
+      <li>上の絵は、収録した山を南から見た稜線です。左右は東西の位置、高さは標高で、白い所が南、うすい色ほど北の山です。</li>
       <li>山の位置・標高・所在地は、国土地理院のデータで確かめています（「位置は目安」の印がある山は、山頂の位置が少しずれている可能性があります）。</li>
       <li>写真は Wikipedia / Wikimedia Commons のものを表示しています（撮影者・ライセンスは「詳しい情報」に載せています）。まだ写真が見つかっていない山は「準備中」です。</li>
       <li>登山口の位置は、国土地理院・OpenStreetMap・このサイトの既存データから拾っています。「最寄りの拠点」は、登山口が林道の先などにある山で、近くの温泉・山荘などの位置です。</li>
@@ -347,6 +344,7 @@ function mount(el){
     all=j.mountains||[];
     for(const m of all)if(!areaIx.has(m.area))areaIx.set(m.area,areaIx.size);
     $('#mdStat').textContent=`${all.length}座を収録（${j.updated} 更新）`;
+    window.NatureBand.set('mtdata',all);
     areas();refresh();calcDrive();
     if(pendBd){const t=pendBd;pendBd=null;pickBadge(t);}
   }).catch(()=>{$('#mdStat').textContent='読み込めませんでした';$('#mdStat').classList.add('err');

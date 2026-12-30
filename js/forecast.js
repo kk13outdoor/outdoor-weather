@@ -17,12 +17,9 @@ function loadCore(){
 
 function mount(el){
   el.innerHTML=`
-<header class="phd band"><div class="wrap">
-  <h1>Nature FORECAST</h1>
-  <p class="lead">北海道の山域ごとの気象解析レポート。気圧配置・寒気・風・降雪から、山のコンディションと今後の傾向を解説します。</p>
-  <p class="status" id="frSt" role="status"></p>
-</div></header>
+${window.NatureBand.head('forecast','Nature FORECAST')}
 <section class="band frctl"><div class="wrap">
+  <div class="pgt"><h2>山域の気象解析</h2><p class="status" id="frSt" role="status"></p></div>
   <div class="frg"><h4>エリア</h4><div id="frArea" class="frchips" role="group" aria-label="エリア"></div></div>
   <div class="frrow">
     <div class="frg"><h4>期間</h4><div id="frPer" class="seg frseg" role="group" aria-label="予報の期間"></div></div>
@@ -47,11 +44,12 @@ function mount(el){
       <button type="button" id="frFull" class="btn" aria-pressed="false">全画面</button></div>
     <div id="frCm">
       <div class="frcbar"><button type="button" id="frPrev" class="btn" aria-label="6時間前">◀</button><select id="frTime" aria-label="天気図の日時"></select><button type="button" id="frNext" class="btn" aria-label="6時間後">▶</button>
-        <label class="inl frchk"><input type="checkbox" id="frT8" checked> 寒気（上空1,500m）</label></div>
+        <label class="inl frchk"><input type="checkbox" id="frT8" checked> 寒気（上空1,500m）</label><button type="button" id="frWideBtn" class="btn">広域を見る</button></div>
+      <p id="frWideMsg" class="frwide" role="status" hidden></p>
       <div id="frMap" class="frmap" role="img" aria-label="海面気圧の等圧線と上空の気温の予想図"></div>
-      <p class="frleg"><span><i class="lp"></i>等圧線（4hPaごと。太い線は20hPaごと）</span><span><i class="l6"></i>上空1,500m −6℃</span><span><i class="l12"></i>−12℃</span><span><i class="l18"></i>−18℃以下</span></p>
+      <p class="frleg"><span><i class="lp"></i><span id="frLegP">等圧線（2hPaごと。太い線は20hPaごと）</span></span><span><i class="l6"></i>上空1,500m −6℃</span><span><i class="l12"></i>−12℃</span><span><i class="l18"></i>−18℃以下</span></p>
       <p id="frStep" class="frstep"></p>
-      <p class="frn">ECMWF の予報（2.5度ごと・6時間ごとの格子）から、このページで等圧線を描いた図です。格子が粗いため、前線や小さな低気圧は表せません（前線は描いていません）。低・高の気圧は格子での値です。</p>
+      <p class="frn">ECMWF の予報（2.5度ごと・6時間ごとの格子）から、このページで等圧線を描いた図です。格子が粗いため、前線や小さな低気圧は表せません（前線は描いていません）。低・高の気圧は格子での値です。地図の海岸線は大まかな形です。広い範囲のデータは、地図を縮小したときに追加で読み込みます。</p>
     </div>
     <div id="frCj" hidden>
       <div id="frJtab" class="seg frseg" role="group" aria-label="気象庁の天気図の時刻"></div>
@@ -64,6 +62,7 @@ function mount(el){
   <details>
     <summary>画面の見方・使い方</summary>
     <ul class="legend">
+      <li><b>上の絵</b>：北緯43度（札幌のあたり）の気圧を、西の大陸から東の太平洋へ並べた断面図です。高気圧が山、低気圧が谷になります。白い線は4hPaごと。データが取れないときは、平らな線だけになります。</li>
       <li><b>用語の説明</b>：レポートの中の点線の下線がある言葉（西高東低の冬型・地衡風・上空1,500mなど）を押すと、その場で説明が小窓で出ます。同じ言葉は見出しごとに最初の1か所だけ押せます。小窓の外を触るか、画面を動かすと閉じます。</li>
       <li><b>使い方</b>：エリア・期間・分析テーマを選ぶと、その場でレポートが変わります。「表の地点」で、日別の表と文章の数値に使う山を変えられます。</li>
       <li><b>期間</b>：今日・明日と3日間は3時間ごとの表つき。7日間は日ごと。10日間は気圧配置や寒気の流れなど「傾向」が中心で、8日目より先は「参考」です。予報データのない日は表示しません。</li>
@@ -72,7 +71,7 @@ function mount(el){
       <li><b>「目安」の◎△×</b>：Nature WEATHER と同じ基準です（雪山の季節は稜線の風 10〜20m/sで△、21m/s以上で×。降水1mmで△、10mmで×、雷は×）。風と降水だけの目安なので、寒さや視界は E の札で別に見てください。</li>
       <li><b>危険・警戒・注意</b>：E の札。稜線の風（15m/s・20m/s・25m/s）、体感温度（−12℃・−20℃・−30℃）、雪と風が重なる時間、降雪（15cm・30cm）、山の上での雨、雷、気温の上昇、新雪と風による吹きだまりから決めています。</li>
       <li><b>モデルの一致度</b>：降水量の差（3mm・10mm）、稜線の風の差（4m/s・8m/s）、上空1,500mの気温の差（2.5℃・5℃）で、高い・ふつう・低いを決めています。当たる確率ではありません。</li>
-      <li><b>天気図</b>：「予想天気図（モデル）」は ECMWF の海面気圧から描いた10日先までの図で、◀▶で6時間ずつ動かせます。下の文章はその時刻の解説です。「気象庁の天気図」は気象庁の実況と24・48時間後の予想です。</li>
+      <li><b>天気図</b>：「予想天気図（モデル）」は ECMWF の海面気圧から描いた10日先までの図で、◀▶で6時間ずつ動かせます。はじめは北海道のまわりを表示し、「広域を見る」や「−」で縮小すると広い範囲を追加で読み込みます。下の文章はその時刻の解説です。「気象庁の天気図」は気象庁の実況と24・48時間後の予想です。</li>
       <li><b>雪崩</b>：このページでは雪崩の危険度は判定しません。雪崩につながることがある気象の要素だけを書きます。必ず日本雪崩ネットワーク（JAN）と気象庁の情報を確認してください。</li>
       <li><b>データの新しさ</b>：前もって作ったデータ（7時間以内）があればそれを使い、なければこのページで取得します。「最新の予報に更新」を押すと、その場で取り直します。取得に失敗したときは古い予報を新しいものとして出しません。</li>
       <li><b>文章</b>：取得した数値から決まった規則で作っています（AIは使っていません）。データがない項目は「判断できません」と書きます。山の上の実際の状況を確認したものではありません。</li>
@@ -145,6 +144,7 @@ function mount(el){
       st('取得できませんでした',true);return;
     }
     syn=s.status==='fulfilled'?s.value:null;ar=a.value;
+    if(syn&&syn.d.grid){const G=syn.d.grid,now=F.nowJST();let k=G.time.findIndex(t=>t>=now);if(k<0)k=0;window.NatureBand.set('forecast',{G,k});}
     $('#frMsg').innerHTML='';
     draw();
     extras(id,my);
@@ -205,15 +205,48 @@ function mount(el){
 
   /* ---------- 天気図 ---------- */
   const mapState={ready:false,map:null,layer:null,k:0,steps:[]};
+  /* 海岸線の略図（緯度,経度）。地図は位置の目安なので大まかな形にして、気圧の線を目立たせる */
+  const HOKKAIDO='45.52,141.94 45.25,142.25 44.93,142.6 44.58,142.97 44.36,143.36 44.12,143.9 44.02,144.27 43.93,144.7 44.07,144.95 44.34,145.33 44.02,145.19 43.66,145.13 43.55,145.3 43.36,145.55 43.38,145.82 43.17,145.5 43.05,145.1 42.93,144.75 42.98,144.38 42.82,143.8 42.6,143.55 42.3,143.33 41.93,143.25 42.13,142.9 42.34,142.37 42.55,141.9 42.63,141.6 42.5,141.3 42.31,140.97 42.45,140.85 42.58,140.6 42.55,140.42 42.35,140.3 42.13,140.57 41.95,140.95 41.8,141.18 41.71,140.95 41.77,140.73 41.7,140.6 41.55,140.42 41.4,140.2 41.47,140.03 41.87,140.12 42.17,139.91 42.45,139.84 42.63,139.95 42.79,140.2 42.98,140.5 43.05,140.45 43.2,140.33 43.37,140.47 43.25,140.62 43.21,140.8 43.19,141.01 43.26,141.33 43.55,141.38 43.73,141.33 43.86,141.52 43.95,141.65 44.36,141.7 44.73,141.77 45.0,141.67 45.3,141.62 45.45,141.65 45.41,141.75';
+  const LAND=[
+    /* 本州・四国・九州 */
+    '41.53,140.91 41.43,141.46 40.95,141.38 40.55,141.55 39.95,141.95 39.55,142.07 39.02,141.75 38.35,141.55 38.27,141.05 37.8,140.99 37.0,141.0 36.4,140.62 35.73,140.87 35.3,140.4 34.9,139.87 35.15,139.83 35.65,139.82 35.3,139.65 35.15,139.62 35.3,139.15 35.05,139.1 34.6,138.85 35.1,138.88 34.97,138.5 34.6,138.22 34.68,137.6 34.58,137.02 34.75,137.3 35.05,136.85 34.55,136.55 34.5,136.85 34.25,136.83 33.9,136.2 33.45,135.78 33.9,135.1 34.25,135.1 34.68,135.4 34.65,134.7 34.45,133.45 34.35,132.7 34.3,132.3 33.95,132.15 34.05,131.3 33.95,130.93 34.4,130.9 34.45,131.4 34.9,132.05 35.45,132.65 35.57,133.3 35.5,134.2 35.65,135.0 35.77,135.22 35.5,135.45 35.6,135.75 35.75,136.0 35.98,135.96 36.3,136.3 36.75,136.72 37.35,136.73 37.53,137.33 37.15,136.9 36.8,137.05 36.98,137.6 37.18,138.25 37.6,138.7 37.95,139.05 38.5,139.45 39.1,139.87 39.92,139.7 40.0,139.95 40.6,139.93 41.25,140.34 40.95,140.65 40.83,140.75 40.95,141.1 41.27,141.18 41.15,140.8 41.4,140.8',
+    '34.35,134.05 34.2,134.62 33.85,134.73 33.25,134.18 33.55,133.7 33.4,133.3 32.72,133.0 33.2,132.45 33.35,132.02 33.65,132.65 34.07,132.98 33.95,133.5',
+    '33.95,130.95 33.6,131.72 33.25,131.65 33.3,131.9 32.8,131.95 31.9,131.47 31.37,131.35 31.0,130.67 31.55,130.65 31.2,130.6 31.25,130.25 31.7,130.3 32.1,130.18 32.6,130.45 33.1,130.3 32.7,129.8 33.35,129.55 33.5,130.0 33.6,130.35 33.9,130.55',
+    '38.33,138.5 37.82,138.57 37.82,138.22 38.02,138.25',
+    /* サハリン・千島 */
+    '45.9,142.08 46.6,141.85 47.3,142.05 48.0,142.2 49.0,142.05 50.3,142.1 51.4,141.65 52.2,141.65 53.3,141.8 54.0,142.3 54.42,142.72 53.7,143.0 52.5,143.3 51.4,143.5 50.0,143.95 49.2,144.0 48.65,144.75 49.25,143.1 48.5,142.75 47.5,142.8 46.8,143.2 46.05,143.45 46.65,142.75 46.6,142.4',
+    '45.65,149.45 46.2,150.5 46.05,150.55 45.6,149.65',
+    '46.85,151.75 47.15,152.2 47.0,152.25 46.8,151.85',
+    '49.2,154.55 49.65,154.85 49.4,154.9',
+    '50.05,155.2 50.75,156.15 50.55,156.45 50.2,155.6',
+    /* 大陸（朝鮮半島・沿海地方・カムチャツカ） */
+    '62.5,178 60.5,170 60.0,166 58.0,163.0 56.2,163.3 54.9,162.1 54.0,159.9 53.0,159.0 51.5,158.0 50.87,156.65 52.0,156.4 54.0,155.6 56.0,155.7 57.8,156.8 59.0,159.0 60.5,160.5 61.8,164.0 62.5,163.0 61.0,160.0 61.8,157.0 60.0,155.0 59.5,151.0 59.2,148.0 59.36,143.2 57.0,138.5 55.0,135.4 54.6,137.0 54.3,139.2 53.6,140.7 53.1,141.3 52.2,141.3 51.5,140.9 50.0,140.55 49.0,140.32 47.0,138.8 45.5,137.2 44.0,135.5 42.8,133.9 42.75,132.4 43.25,132.0 43.1,131.75 42.3,130.7 41.8,129.8 40.8,129.7 40.0,128.2 39.2,127.5 38.6,128.35 37.5,129.1 36.05,129.55 35.1,129.1 34.8,128.0 34.4,127.3 34.35,126.5 34.8,126.3 36.0,126.6 37.0,126.3 37.6,126.6 37.75,125.7 38.1,124.7 39.0,125.2 39.8,124.3 39.0,121.65 40.5,122.2 40.9,121.1 39.9,119.6 39.1,117.8 38.2,118.0 37.5,118.9 37.15,119.3 37.75,120.7 37.4,122.7 36.7,121.5 36.05,120.3 35.0,119.2 34.3,120.3 32.5,121.0 31.7,121.9 30.9,121.8 30.2,121.0 29.9,122.1 28.0,121.0 26.0,119.7 24.5,118.2 22.7,115.5 22.3,113.5 20.0,108 20.0,90 75.0,90 75.0,178',
+    '25.3,121.55 24.6,121.85 23.0,121.35 21.9,120.85 22.6,120.25 24.2,120.5 25.1,121.2',
+    '33.55,126.5 33.5,126.95 33.22,126.55 33.3,126.17',
+  ];
+  /* 利尻・礼文・奥尻・色丹・国後・択捉 */
+  const ISLES=['45.24,141.23 45.22,141.31 45.14,141.32 45.1,141.24 45.13,141.15 45.2,141.14','45.45,140.96 45.38,141.04 45.27,141.05 45.28,140.99 45.38,140.97','42.25,139.44 42.2,139.55 42.06,139.47 42.1,139.41','43.84,146.9 43.86,146.78 43.75,146.6 43.72,146.72','43.72,145.43 43.83,145.47 43.98,145.66 44.1,145.93 44.27,146.1 44.46,146.47 44.42,146.57 44.3,146.42 44.12,146.22 43.95,146.02 43.86,145.8 43.76,145.6','44.45,146.87 44.6,147.02 44.72,147.2 44.95,147.55 45.08,147.68 45.22,148.0 45.33,148.4 45.52,148.85 45.38,148.9 45.22,148.72 45.1,148.35 44.93,147.92 44.8,147.75 44.65,147.45 44.48,147.1'];
+  /* 位置の目安の町（拡大しているときだけ出す） */
+  const CITY=[['稚内',45.41,141.68],['網走',44.02,144.27],['旭川',43.77,142.37],['札幌',43.06,141.35],['帯広',42.92,143.2],['釧路',42.98,144.38],['函館',41.77,140.73]];
+  const ZIN=5.75;  /* これより拡大していれば「北海道のまわり」の表示 */
+  const ring=s=>s.split(' ').map(p=>p.split(',').map(Number));
   function initMap(){
     if(mapState.ready){setTimeout(()=>mapState.map.invalidateSize(),0);drawMap();return;}
     if(!window.L){$('#frMap').innerHTML='<p class="frn">地図の部品を読み込めませんでした。</p>';return;}
-    const m=L.map($('#frMap'),{zoomSnap:0.5,minZoom:2,maxZoom:7,dragging:!L.Browser.mobile,tap:false,scrollWheelZoom:false,attributionControl:true});
-    /* 地図はうすく（線を目立たせるため） */
-    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:7,opacity:.35,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>・ECMWF（Open-Meteo）'}).addTo(m);
+    const m=L.map($('#frMap'),{zoomSnap:0.25,zoomDelta:0.5,minZoom:3,maxZoom:8,dragging:!L.Browser.mobile,tap:false,scrollWheelZoom:false,attributionControl:true});
     mapState.map=m;homeView();
-    mapState.map=m;mapState.layer=L.layerGroup().addTo(m);mapState.ready=true;mapState.canvas=L.canvas({padding:.2});
+    /* 海岸線は線の下の段に描く */
+    m.createPane('frcoast').style.zIndex=250;
+    const base=L.canvas({pane:'frcoast',padding:.5});
+    for(const s of LAND)L.polygon(ring(s),{renderer:base,color:'#8a9692',weight:1,fillColor:'#e2e5de',fillOpacity:1,interactive:false}).addTo(m);
+    L.polygon([HOKKAIDO,...ISLES].map(s=>[ring(s)]),{renderer:base,color:'#a9540f',weight:1.6,fillColor:'#fbe8cc',fillOpacity:1,interactive:false}).addTo(m);
+    mapState.city=L.layerGroup(CITY.map(([n,la,lo])=>L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'frcity',html:`<i></i><span>${n}</span>`,iconSize:[0,0]})})));
+    m.attributionControl.addAttribution('ECMWF（Open-Meteo）・海岸線は略図');
+    mapState.layer=L.layerGroup().addTo(m);mapState.ready=true;mapState.canvas=L.canvas({padding:.2});
     mapState.k=-1;drawMap();
+    /* 地図を動かしたら、数字の位置を置き直す。広い範囲が見えたら、そのぶんを追加で読み込む */
+    m.on('moveend',()=>{drawLines();loadWide();});
+    loadWide();
   }
   const tLabel=ts=>`${F.mdw(ts.slice(0,10))} ${+ts.slice(11,13)}時`;
   function drawMap(){
@@ -224,27 +257,76 @@ function mount(el){
       $('#frTime').innerHTML=G.time.map((t,i)=>`<option value="${i}">${tLabel(t)}${i>=28?'（参考）':''}</option>`).join('');}
     const k=mapState.k;$('#frTime').value=String(k);
     $('#frPrev').disabled=k<=0;$('#frNext').disabled=k>=G.time.length-1;
-    const ly=mapState.layer;ly.clearLayers();
-    const R=mapState.canvas;
-    /* 等圧線 */
-    const P=up(G,'p',k,5);
-    if(P){let lo=Infinity,hi=-Infinity;for(const v of P.v)if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v);}
-      for(let L0=Math.ceil(lo/4)*4;L0<=hi;L0+=4){const segs=contour(P,L0);if(!segs.length)continue;
-        /* 白いふちどりを下に敷いて、地図の上でも線が見えるように */
-        const thick=L0%20===0;
-        L.polyline(segs,{renderer:R,color:'#ffffff',weight:thick?5.5:3.6,opacity:.75,interactive:false}).addTo(ly);
-        L.polyline(segs,{renderer:R,color:'#10263f',weight:thick?2.8:1.6,opacity:1,interactive:false}).addTo(ly);
-        /* 数字は、いま見えている範囲の東と西の端の少し内側に置く */
-        const bb=mapState.map.getBounds(),lE=Math.min(160,bb.getEast()-3),lW=Math.max(121,bb.getWest()+3);
-        for(const lab of [pickLabel(segs,lE),pickLabel(segs,lW)])if(lab)L.marker(lab,{interactive:false,icon:L.divIcon({className:'frlab',html:String(L0),iconSize:[34,14],iconAnchor:[17,7]})}).addTo(ly);}}
-    /* 寒気（850hPa） */
-    if($('#frT8').checked){const T=up(G,'t8',k,5);if(T)[[-6,'#6aa9e9'],[-12,'#2b66a8'],[-18,'#6a4ce2'],[-24,'#a32cc4']].forEach(([lv,c])=>{const segs=contour(T,lv);if(segs.length){L.polyline(segs,{renderer:R,color:'#ffffff',weight:4.5,opacity:.6,interactive:false}).addTo(ly);L.polyline(segs,{renderer:R,color:c,weight:2.6,dashArray:'7 5',opacity:1,interactive:false}).addTo(ly);}});}
-    /* 高・低 */
+    drawLines();loadWide();
     const s=mapState.steps[k];
-    if(s){for(const [list,t,c] of [[s.lows,'低','#c92f31'],[s.highs,'高','#1f6fd6']])for(const x of list){L.marker([x.la,x.lo],{interactive:false,icon:L.divIcon({className:'frhl',html:`<b style="color:${c}">${t}</b><small>${Math.round(x.p)}</small>`,iconSize:[40,34],iconAnchor:[20,17]})}).addTo(ly);}}
-    L.circleMarker([43.5,142.8],{radius:3,color:'#d9600f',weight:2,fill:false,interactive:false}).addTo(ly);
     $('#frStep').innerHTML=`<b>${tLabel(G.time[k])}の解説</b>${k>=28?'<small>（7日より先：参考）</small>':''}<br>${esc(F.stepText(s))}`;
     glossify($('#frStep'));
+  }
+  function drawLines(){
+    if(!syn||!mapState.ready||!mapState.G)return;
+    const G=syn.d.wide||mapState.G,k=mapState.k,m=mapState.map,ly=mapState.layer,R=mapState.canvas;ly.clearLayers();
+    if(mapState.dg!==G){mapState.dg=G;mapState.dsteps=F.synSteps(G);}
+    const zin=m.getZoom()>=ZIN,gap=zin?2:4,fineN=zin?16:8;
+    $('#frLegP').textContent=`等圧線（${gap}hPaごと。太い線は20hPaごと）`;
+    $('#frWideBtn').textContent=zin?'広域を見る':'北海道に戻る';
+    if(zin){if(!m.hasLayer(mapState.city))mapState.city.addTo(m);}else mapState.city.remove();
+    const size=m.getSize(),px=p=>m.latLngToContainerPoint(p);
+    /* 数字や「高」「低」が重ならないように、置いた場所を覚えておく（左上は拡大ボタン、右下は出典） */
+    const at=m.attributionControl.getContainer(),aw=at.offsetWidth,ah=at.offsetHeight;
+    const used=[{x:25,y:45,w:50,h:90},{x:size.x-aw/2,y:size.y-ah/2,w:aw,h:ah+4}];
+    const free=(q,w,h)=>used.every(u=>Math.abs(u.x-q.x)*2>=u.w+w||Math.abs(u.y-q.y)*2>=u.h+h);
+    if(zin)for(const [,la,lo] of CITY){const q=px([la,lo]);used.push({x:q.x+18,y:q.y,w:48,h:18});}
+    /* 高・低（数字より先に場所を取る） */
+    const s=mapState.dsteps[k];
+    if(s){for(const [list,t,c] of [[s.lows,'低','#c22326'],[s.highs,'高','#1458bd']])for(const x of list){const q=px([x.la,x.lo]);
+      if(q.x<22||q.x>size.x-22||q.y<22||q.y>size.y-22)continue;  /* 端で半分に切れるものは出さない */
+      used.push({x:q.x,y:q.y,w:40,h:46});
+      L.marker([x.la,x.lo],{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'frhl',html:`<b style="color:${c}">${t}</b><small>${Math.round(x.p)}</small>`,iconSize:[48,42],iconAnchor:[24,21]})}).addTo(ly);}}
+    /* 線1本ごとに数字を置く。画面の端に近い場所を選ぶ（北海道の上をふさがないように）。長い線は2か所 */
+    const label=(path,text,cls,color)=>{
+      const w=text.length*8+10,h=18,pts=path.map(p=>({p,q:px(p)}));
+      let len=0;const c=[];
+      for(let i=0;i<pts.length;i++){const q=pts[i].q,inside=q.x>w/2+4&&q.x<size.x-w/2-4&&q.y>13&&q.y<size.y-13;
+        if(inside){c.push({p:pts[i].p,q,e:Math.min(q.x,size.x-q.x,q.y,size.y-q.y)});if(i)len+=Math.hypot(q.x-pts[i-1].q.x,q.y-pts[i-1].q.y);}}
+      if(len<50)return;
+      c.sort((a,b)=>a.e-b.e);
+      let first=null;
+      for(const x of c){if(!free(x.q,w,h))continue;if(first&&Math.hypot(x.q.x-first.x,x.q.y-first.y)<Math.min(420,size.x*.6))continue;
+        used.push({x:x.q.x,y:x.q.y,w,h});
+        L.marker(x.p,{interactive:false,icon:L.divIcon({className:cls,html:color?`<span style="color:${color}">${text}</span>`:text,iconSize:[w,h],iconAnchor:[w/2,h/2]})}).addTo(ly);
+        if(first||len<520)break;first=x.q;}
+    };
+    /* 等圧線 */
+    const P=up(G,'p',k,fineN);
+    if(P){let lo=Infinity,hi=-Infinity;for(const v of P.v)if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+      for(let L0=Math.ceil(lo/gap)*gap;L0<=hi;L0+=gap){const paths=join(contour(P,L0));if(!paths.length)continue;
+        const thick=L0%20===0;
+        L.polyline(paths,{renderer:R,color:'#ffffff',weight:thick?6:4.6,opacity:.7,interactive:false}).addTo(ly);
+        L.polyline(paths,{renderer:R,color:'#0e1f36',weight:thick?3.4:2.2,opacity:1,interactive:false}).addTo(ly);
+        for(const path of paths)label(path,String(L0),'frlab');}}
+    /* 寒気（850hPa）。等圧線より細い点線にする */
+    if($('#frT8').checked){const T=up(G,'t8',k,fineN);if(T)[[-6,'#2f8fd8'],[-12,'#1b5fc0'],[-18,'#6a3fd0'],[-24,'#a3249c']].forEach(([lv,c])=>{const paths=join(contour(T,lv));if(!paths.length)return;
+      L.polyline(paths,{renderer:R,color:c,weight:1.8,dashArray:'6 6',opacity:.9,interactive:false}).addTo(ly);
+      for(const path of paths)label(path,'−'+(-lv)+'℃','frtl',c);});}
+  }
+
+  /* ---------- 広域の追加読み込み ----------
+     標準の格子（北緯32.5〜57.5度・東経117.5〜160度）の外が見えたときだけ取りに行く */
+  function wideMsg(t){const e=$('#frWideMsg');t=t||'';if(e.textContent===t)return;e.textContent=t;e.hidden=!t;
+    if(mapState.map)mapState.map.invalidateSize();  /* 文が出ると地図の高さが変わる（全画面中） */}
+  async function loadWide(){
+    const d=syn&&syn.d,m=mapState.map;if(!d||!m||!mapState.ready)return;
+    const b=m.getBounds(),g=d.grid;
+    const out=b.getSouth()<g.lat[0]||b.getNorth()>g.lat[g.lat.length-1]||b.getWest()<g.lon[0]||b.getEast()>g.lon[g.lon.length-1];
+    if(d.wide||!out){wideMsg('');return;}
+    if(mapState.busy===d)return;
+    if(mapState.fail&&mapState.fail.d===d&&Date.now()-mapState.fail.at<60e3){wideMsg(mapState.fail.t);return;}
+    mapState.busy=d;wideMsg('広い範囲の天気図を読み込んでいます…');
+    try{d.wide=await F.fetchWide(g);mapState.fail=null;}
+    catch(e){mapState.fail={d,at:Date.now(),t:`広い範囲のデータを読み込めませんでした（${e.message}）。北海道のまわりだけ表示しています。1分ほどたってから、もう一度縮小してください。`};}
+    if(mapState.busy===d)mapState.busy=null;
+    if(!syn||syn.d!==d)return;
+    wideMsg(d.wide?'':mapState.fail.t);drawLines();
   }
 
   /* ---------- 用語の説明（言葉を押すと小窓。中身は fcore.js の GLOSS） ----------
@@ -267,13 +349,30 @@ function mount(el){
   }
   if(window.NatureTip)window.NatureTip.reg('frgl',a=>{const g=F&&F.GLOSS.find(x=>x.k===a.dataset.g);if(!g)return null;
     return `<p class="tiph">${esc(g.t)}</p>${g.fig?`<div class="tipfig">${g.fig}</div>`:''}<p class="tipd">${esc(g.d)}</p>${g.n?`<p class="tipn">${esc(g.n)}</p>`:''}`;});
-  /* 格子を細かくする（直線で按分）。f：1マスを何等分するか */
+  /* 格子を細かくする。まわりの4×4の値からなめらかに（Catmull-Rom）。足りない所は直線で按分。f：1マスを何等分するか */
   function up(G,key,k,f){
-    const R=G.lat.length,C=G.lon.length,A=G[key];if(!A)return null;const g=(r,c)=>{const a=A[r*C+c];return a?a[k]:null;};
+    const R=G.lat.length,C=G.lon.length,A=G[key];if(!A)return null;
+    const g=(r,c)=>{const a=A[Math.max(0,Math.min(R-1,r))*C+Math.max(0,Math.min(C-1,c))];return a?a[k]:null;};
+    const cr=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
     const ny=(R-1)*f+1,nx=(C-1)*f+1,v=new Array(nx*ny);
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const r=Math.min(R-2,Math.floor(y/f)),c=Math.min(C-2,Math.floor(x/f)),fy=y/f-r,fx=x/f-c;
-      const a=g(r,c),b=g(r,c+1),d=g(r+1,c),e=g(r+1,c+1);v[y*nx+x]=a==null||b==null||d==null||e==null?null:a*(1-fx)*(1-fy)+b*fx*(1-fy)+d*(1-fx)*fy+e*fx*fy;}
+      const n=[];for(let i=-1;i<3;i++)for(let j=-1;j<3;j++)n.push(g(r+i,c+j));
+      let z=null;
+      if(n.every(q=>q!=null))z=cr(cr(n[0],n[1],n[2],n[3],fx),cr(n[4],n[5],n[6],n[7],fx),cr(n[8],n[9],n[10],n[11],fx),cr(n[12],n[13],n[14],n[15],fx),fy);
+      else{const a=n[5],b=n[6],d=n[9],e=n[10];if(a!=null&&b!=null&&d!=null&&e!=null)z=a*(1-fx)*(1-fy)+b*fx*(1-fy)+d*(1-fx)*fy+e*fx*fy;}
+      v[y*nx+x]=z;}
     return {nx,ny,la0:G.lat[0],lo0:G.lon[0],dl:(G.lat[1]-G.lat[0])/f,dn:(G.lon[1]-G.lon[0])/f,v};
+  }
+  /* ばらばらの線分を、端どうしをつないで1本の線にする */
+  function join(segs){
+    const key=p=>p[0].toFixed(4)+','+p[1].toFixed(4),at=new Map(),done=new Array(segs.length),out=[];
+    segs.forEach((s,i)=>s.forEach(p=>{const k=key(p);(at.get(k)||at.set(k,[]).get(k)).push(i);}));
+    for(let i=0;i<segs.length;i++){if(done[i])continue;done[i]=true;const path=segs[i].slice();
+      for(const head of [false,true]){
+        for(;;){const end=head?path[0]:path[path.length-1],ek=key(end),j=at.get(ek).find(x=>!done[x]);if(j===undefined)break;
+          done[j]=true;const [a,b]=segs[j],nx=key(a)===ek?b:a;if(head)path.unshift(nx);else path.push(nx);}}
+      out.push(path);}
+    return out;
   }
   /* 等値線（マーチングスクエア）。線分の配列 [[緯度,経度],[緯度,経度]] を返す */
   const TB={1:[[3,0]],2:[[0,1]],3:[[3,1]],4:[[1,2]],5:[[3,0],[1,2]],6:[[0,2]],7:[[3,2]],8:[[2,3]],9:[[0,2]],10:[[0,1],[2,3]],11:[[1,2]],12:[[1,3]],13:[[0,1]],14:[[3,0]]};
@@ -291,21 +390,19 @@ function mount(el){
     }
     return out;
   }
-  /* 等圧線の数字を置く場所：東の端（東経160度）と西の端（東経121度）の近くで、北緯28〜57度の線分 */
-  function pickLabel(segs,lon0){let b=null,bd=1e9;for(const [p,q] of segs){const la=(p[0]+q[0])/2,lo=(p[1]+q[1])/2;if(la<28||la>57)continue;const d=Math.abs(lo-lon0);if(d<bd){bd=d;b=[la,lo];}}return bd<3?b:null;}
-  /* 地図の初めの範囲：格子の全体（北緯25〜60度・東経115〜165度）が入るように */
-  const fitB=()=>[[26,116],[59,164]];
-  /* 初めの表示：格子の全体が入る大きさから、わずかに引いて（小さく）表示する（ユーザー指定） */
-  function homeView(){const m=mapState.map;if(!m)return;
-    /* スマホの縦長の画面では全体を入れると小さすぎるので、北海道のまわり（北緯30〜56度・東経126〜160度）を入れる */
-    if(m.getSize().x<520){m.fitBounds([[30,126],[56,160]],{animate:false});return;}
-    m.fitBounds(fitB(),{animate:false});m.setZoom(m.getZoom()-0.5,{animate:false});}
+  /* 表示の大きさ。標準は北海道が画面いっぱい（Windy の図の大きさ）。広域は日本海〜千島の東 */
+  function homeView(wide){const m=mapState.map;if(!m)return;
+    if(!wide){m.fitBounds([[41.25,139.3],[45.65,146.1]],{animate:false});return;}
+    m.fitBounds(m.getSize().x<520?[[36,132.5],[51,153.5]]:[[35,131],[52,155]],{animate:false});
+    /* 横に広い画面では、データのない左右が目立たないように少し寄せる（横はおよそ経度54度ぶんまで） */
+    const z=Math.round(Math.log2(m.getSize().x/54*360/256)*4)/4;if(z>m.getZoom())m.setView([43.8,141.5],z,{animate:false});}
+  $('#frWideBtn').onclick=()=>{if(mapState.map)homeView(mapState.map.getZoom()>=ZIN);};
   /* ---------- 全画面 ----------
      天気図の部品ごと画面いっぱいに広げる（モデル／気象庁の切り替え・時刻の変更もそのまま使える）。Esc・もう一度押すと戻る */
   function setFull(on){
     chartEl.classList.toggle('frfull',on);document.documentElement.classList.toggle('frnoscroll',on);
     $('#frFull').setAttribute('aria-pressed',String(on));$('#frFull').textContent=on?'全画面を閉じる':'全画面';
-    if(mapState.map){/* 全画面ではページが動かないので、スマホでも1本指で地図を動かせるようにする */if(on)mapState.map.dragging.enable();else if(L.Browser.mobile)mapState.map.dragging.disable();setTimeout(()=>{mapState.map.invalidateSize();homeView();},60);}
+    if(mapState.map){const wide=mapState.map.getZoom()<ZIN;/* 全画面ではページが動かないので、スマホでも1本指で地図を動かせるようにする */if(on)mapState.map.dragging.enable();else if(L.Browser.mobile)mapState.map.dragging.disable();setTimeout(()=>{mapState.map.invalidateSize();homeView(wide);},60);}
     if(window.NatureTip)window.NatureTip.close();
   }
   $('#frFull').onclick=()=>setFull(!chartEl.classList.contains('frfull'));

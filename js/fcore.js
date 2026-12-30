@@ -96,15 +96,34 @@ const arr=x=>Array.isArray(x)?x:[x];
 const rd1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
 const rd0=v=>v==null||!isFinite(v)?null:Math.round(v);
 
-/* 天気図用の格子（ECMWF、6時間ごと、北緯25〜60度・東経115〜165度を2.5度ごと＝315地点）。
-   大陸の高気圧・日本の南の低気圧・千島の東の低気圧まで入る広さ */
+/* 天気図用の格子（ECMWF、6時間ごと、2.5度ごと）。API の消費を抑えるため2段階で取る。
+   - 標準：北緯32.5〜57.5度・東経117.5〜160度＝198地点。北海道のまわりの図と解説に使う。低気圧は24時間前の位置までさかのぼって発達を見るので、大陸側まで少し広めに取る
+   - 広域：北緯25〜60度・東経115〜165度＝315地点。地図を縮小したときだけ、足りない117地点を追加で取る（fetchWide） */
 const GLAT=[],GLON=[];for(let a=25;a<=60.01;a+=2.5)GLAT.push(a);for(let o=115;o<=165.01;o+=2.5)GLON.push(o);
-async function fetchGrid(){
-  const la=[],lo=[];for(const a of GLAT)for(const o of GLON){la.push(a);lo.push(o);}
+const CLAT=GLAT.filter(a=>a>=32.5&&a<=57.5),CLON=GLON.filter(o=>o>=117.5&&o<=160);
+const GKEYS=['p','t8','t5','w8','d8'];
+async function fetchPts(la,lo){
   const j=arr(await getJSON(FC+'?'+qs({latitude:la.join(','),longitude:lo.join(','),hourly:'pressure_msl,temperature_850hPa,temperature_500hPa,wind_speed_850hPa,wind_direction_850hPa',models:'ecmwf_ifs025',timezone:'Asia/Tokyo',forecast_days:11,temporal_resolution:'hourly_6',wind_speed_unit:'ms'}),60000));
   if(j.length!==la.length||!j[0].hourly)throw new Error('天気図のデータが足りません');
   const pick=(k,f)=>j.map(x=>(x.hourly[k]||[]).map(f||rd1));
-  return {lat:GLAT,lon:GLON,time:j[0].hourly.time,p:pick('pressure_msl'),t8:pick('temperature_850hPa'),t5:pick('temperature_500hPa'),w8:pick('wind_speed_850hPa'),d8:pick('wind_direction_850hPa',rd0)};
+  return {time:j[0].hourly.time,p:pick('pressure_msl'),t8:pick('temperature_850hPa'),t5:pick('temperature_500hPa'),w8:pick('wind_speed_850hPa'),d8:pick('wind_direction_850hPa',rd0)};
+}
+async function fetchGrid(){
+  const la=[],lo=[];for(const a of CLAT)for(const o of CLON){la.push(a);lo.push(o);}
+  return {lat:CLAT,lon:CLON,...await fetchPts(la,lo)};
+}
+const isWide=G=>G.lat[0]<=GLAT[0]+.1;
+/* 標準の格子に、外側の地点を足して広域の格子を作る。時刻は標準の格子に合わせ、ない時刻は空欄にする */
+async function fetchWide(G){
+  if(isWide(G))return G;
+  const la=[],lo=[];for(const a of GLAT)for(const o of GLON)if(!(G.lat.includes(a)&&G.lon.includes(o))){la.push(a);lo.push(o);}
+  const x=await fetchPts(la,lo),ti=G.time.map(t=>x.time.indexOf(t));
+  const out={lat:GLAT,lon:GLON,time:G.time};
+  for(const key of GKEYS){let n=0;const v=[];
+    for(const a of GLAT)for(const o of GLON){const r=G.lat.indexOf(a),c=G.lon.indexOf(o);
+      if(r>=0&&c>=0)v.push(G[key][r*G.lon.length+c]);else{const s=x[key][n++];v.push(ti.map(i=>i<0?null:s[i]??null));}}
+    out[key]=v;}
+  return out;
 }
 async function fetchSST(){
   const ks=Object.keys(SEAS);
@@ -292,10 +311,13 @@ function synDay(steps,d){
 function avg(a){const v=a.filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((p,q)=>p+q,0)/v.length:null;}
 
 /* ---------- エリアの解析 ---------- */
-/* 1時間ごとの値に、雨と雪の分け方（Nature WEATHER と同じ：0℃以下は雪、2℃以上は雨、その間は混ざる。雪は1mm＝約0.7cm）を足す */
+/* 1時間ごとの値に、雨と雪の分け方（Nature WEATHER と同じ：0℃以下は雪、2℃以上は雨、その間は混ざる。雪は1mm＝1.2〜1.7cm）を足す。sw＝雪で降った水の量(mm) */
+/* 雪で降った水1mmが、積もって何cmになるか（気温で変える）。2026年12月25〜30日の道内アメダス114地点の24時間降雪に合わせた値。
+   Nature WEATHER・SKI RESORT（store.js の snowRate）と同じ式。片方を変えたら両方を直す */
+const snowRate=t=>t>=-4?1.2:t<=-10?1.7:1.2+(-4-t)/6*.5;
 function hourVals(o,i){
   const t=o.t[i],p=o.p[i];const sf=t==null?0:t<=0?1:t>=2?0:(2-t)/2;
-  return {t,p,rain:p==null?null:p*(1-sf),sn:p==null?null:p*sf*0.7,c:o.c[i],cc:o.cc[i],w:o.w[i],g:o.g[i],ms:o.ms[i],sd:o.sd[i],rw:o.rw[i],rd:o.rd[i],t8:o.t8[i],w8:o.w8[i],d8:o.d8[i],rh:o.rh[i]};
+  return {t,p,rain:p==null?null:p*(1-sf),sw:p==null?null:p*sf,sn:p==null?null:t==null?0:p*sf*snowRate(t),c:o.c[i],cc:o.cc[i],w:o.w[i],g:o.g[i],ms:o.ms[i],sd:o.sd[i],rw:o.rw[i],rd:o.rd[i],t8:o.t8[i],w8:o.w8[i],d8:o.d8[i],rh:o.rh[i]};
 }
 /* ある時間帯（時刻の番号 is）の数値。データが半分未満なら null（推測で埋めない） */
 function met(o,time,is){
@@ -309,7 +331,7 @@ function met(o,time,is){
   let tw=0,tn=0;for(const h of H)if(h.sn>0.05&&h.t!=null){tw+=h.t*h.sn;tn+=h.sn;}
   return {tmax:mx(H,'t'),tmin:mn(H,'t'),tavg:avg(H.map(h=>h.t)),pr:s('p'),rain:s('rain'),sn:s('sn'),snH:mx(H,'sn'),rw:mx(H,'rw'),rwDay:mx(dayOr,'rw'),
     rd:vdir(dayOr.map(h=>[h.rw,h.rd])),g:mx(H,'g'),t8:avg(H.map(h=>h.t8)),t8min:mn(H,'t8'),d8:vdir(H.map(h=>[h.w8,h.d8])),w8:mx(H,'w8'),
-    cloudH:dayOr.filter(h=>h.rh!=null&&h.rh>=95&&(h.cc==null||h.cc>=80)).length,whiteH:dayOr.filter(h=>h.sn!=null&&h.sn>=0.3&&h.rw!=null&&h.rw>=10).length,
+    cloudH:dayOr.filter(h=>h.rh!=null&&h.rh>=95&&(h.cc==null||h.cc>=80)).length,whiteH:dayOr.filter(h=>h.sw!=null&&h.sw>=0.43&&h.rw!=null&&h.rw>=10).length,
     feel:mn(dayOr.map(h=>({f:chill(h.t,h.rw)})),'f'),cc:avg(dayOr.map(h=>h.cc)),thunder:H.some(h=>h.c!=null&&h.c>=95),snT:tn>0.5?tw/tn:null,
     sd:H.length?H[H.length-1].sd:null,ms:avg(H.map(h=>h.ms)),msMin:mn(H,'ms'),pkSn:pk(H,'sn'),pkRw:pk(H,'rw'),hours:H.length};
 }
@@ -374,8 +396,9 @@ function patName(sd){
 function lowTxt(l,withP){
   if(!l)return '';
   const deep=l.dp24!=null&&l.dp24<=-8;
-  const mv=l.mv!=null&&l.spd!=null&&l.spd>8?`${dir8(l.mv)}へ進む見込み`:'ほとんど動かない見込み';
-  return `低気圧の中心が${whereOf(l.la,l.lo)}${l.dk<=300?'（北海道のすぐ近く）':`（北海道の中央から約${Math.round(l.dk/50)*50}km）`}にあり、${deep?'発達しながら':''}${mv}${withP?`。格子で見た中心付近の気圧は約${Math.round(l.p)}hPa${l.dp24!=null?`（24時間で${l.dp24>0?'+':'−'}${Math.abs(Math.round(l.dp24))}hPa）`:''}`:''}`;
+  /* 前の時刻の位置が分からないときは、動きを書かない（「動かない」と決めつけない） */
+  const mv=l.mv==null||l.spd==null?'ある見込み':l.spd>8?`${dir8(l.mv)}へ進む見込み`:'ほとんど動かない見込み';
+  return `低気圧の中心が${whereOf(l.la,l.lo)}${l.dk<=300?'（北海道のすぐ近く）':`（北海道の中央から約${Math.round(l.dk/50)*50}km）`}${l.mv==null||l.spd==null?'に':'にあり、'}${deep?'発達しながら':''}${mv}${withP?`。格子で見た中心付近の気圧は約${Math.round(l.p)}hPa${l.dp24!=null?`（24時間で${l.dp24>0?'+':'−'}${Math.abs(Math.round(l.dp24))}hPa）`:''}`:''}`;
 }
 /* 天気図の1時刻の解説（画面の天気図の下に出す） */
 function stepText(s){
@@ -789,7 +812,7 @@ function report(S,A,opt,ext){
       `予報モデル：気象庁・ECMWF・GFS・ICON（<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>、CC BY 4.0）。天気図と北海道全体の気圧配置・寒気は ECMWF（2.5度ごと・6時間ごと）`,
       runs.length?`各モデルの計算時刻：${runs.join('／')}`:'各モデルの計算時刻：確認できませんでした',
       `使った地点：${an.pts.map(p=>`${p.n}（${p.e}m）`).join('、')}。気温は各地点の標高に合わせて補正した値、稜線の風は上空の風をその標高に合わせた計算値`,
-      '雨と雪：気温から推定（0℃以下は雪、2℃以上は雨、その間は混ざる）。雪の量は降水量1mm＝約0.7cmの目安で、雪質で大きく変わります',
+      '雨と雪：気温から推定（0℃以下は雪、2℃以上は雨、その間は混ざる）。雪の量は降水量1mm＝1.2〜1.7cm（寒いほど多い）の目安で、雪質で大きく変わります',
       S&&S.sst?`海面水温：${Object.keys(SEAS).map(k=>`${SEAS[k].n} ${S.sst[k]==null?'—':S.sst[k]+'℃'}`).join('、')}（Open-Meteo 海洋予報）`:'海面水温：取得できませんでした',
       '天気図の画像・天気概況：気象庁ホームページ。実況：気象庁アメダス。過去10年：ERA5 再解析（Open-Meteo）',
       '文章は、取得した数値から決まった規則で作っています（AIは使っていません）'])});
@@ -935,7 +958,7 @@ const FIG=(()=>{
 FIG.t500=FIG.t850;FIG.ww=FIG.oro;FIG.lee=FIG.oro;FIG.model=FIG.grid;FIG.monsoon=FIG.winter;FIG.cold=FIG.t850;
 for(const g of GLOSS)if(FIG[g.k])g.fig=FIG[g.k];
 
-const API={GLOSS,MODELS,AREAS,AREA_BY,PERIODS,THEMES,SEAS,fetchSyn,fetchArea,fetchObs,fetchClim,synSteps,stepText,analyzeArea,report,fmtAt,nowJST,mdw,dir16};
+const API={snowRate,GLOSS,MODELS,AREAS,AREA_BY,PERIODS,THEMES,SEAS,fetchSyn,fetchWide,fetchArea,fetchObs,fetchClim,synSteps,stepText,analyzeArea,report,fmtAt,nowJST,mdw,dir16};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.NatureFcst=API;
 })(typeof window!=='undefined'?window:globalThis);

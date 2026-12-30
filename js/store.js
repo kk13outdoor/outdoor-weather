@@ -18,6 +18,9 @@ window.NatureData=(()=>{
 window.NatureUtil=(()=>{
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtE=n=>n==null?'—':Math.round(n).toLocaleString('ja-JP');
+  /* 雪で降った水1mmが、積もって何cmになるか（気温で変える）。2026年12月25〜30日の道内アメダス114地点の24時間降雪に合わせた値。
+     FORECAST の fcore.js にも同じ式がある（Node でも使うため）。片方を変えたら両方を直す */
+  const snowRate=t=>t>=-4?1.2:t<=-10?1.7:1.2+(-4-t)/6*.5;
   /* 本州などにも同じ名前の山がある山は、検索に「北海道」を足す */
   const AMBIG=new Set(['赤岳','黒岳','緑岳','神威岳','白雲岳','愛別岳','手稲山','北海道駒ヶ岳']);
   const yamapURL=name=>'https://yamap.com/search/activities?keyword='+encodeURIComponent(AMBIG.has(name)?(name==='北海道駒ヶ岳'?'駒ヶ岳':name)+' 北海道':name);
@@ -28,7 +31,7 @@ window.NatureUtil=(()=>{
   const gmapNavURL=(lat,lon)=>'https://www.google.com/maps/dir/?api=1&destination='+(+lat).toFixed(6)+','+(+lon).toFixed(6)+'&travelmode=driving';
   /* 分 → 「約2時間30分」（5分単位に丸める） */
   const fmtMin=m=>{const t=Math.max(5,Math.round(m/5)*5),h=Math.floor(t/60),r=t%60;return '約'+(h?h+'時間':'')+(r||!h?r+'分':'');};
-  return {esc,fmtE,yamapURL,yamapMtURL,mapURL,gmapNavURL,fmtMin};
+  return {snowRate,esc,fmtE,yamapURL,yamapMtURL,mapURL,gmapNavURL,fmtMin};
 })();
 
 /* 隠しポップアップ（小窓）。見た目はそのままの文字や札に data-tip="名前" を付けると、押したときに小窓が出る。

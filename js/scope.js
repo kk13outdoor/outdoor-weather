@@ -58,12 +58,10 @@ const MODES=[
 
 function mount(el){
   el.innerHTML=`
-<header class="phd band"><div class="wrap">
-  <h1>Nature SCOPE</h1>
-  <p class="lead">宇宙・上空・地上・大地・星空から、いまの北海道をのぞく。</p>
-  <div class="sctoday" id="scToday" aria-live="polite"><span class="sctl0">今日の話題を集めています…</span></div>
-</div></header>
+${window.NatureBand.head('scope','Nature SCOPE')}
 <section class="band scnext"><div class="wrap">
+  <div class="pgt"><h2>いまの北海道をのぞく</h2></div>
+  <div class="sctoday" id="scToday" aria-live="polite"><span class="sctl0">今日の話題を集めています…</span></div>
   <h2 class="scnh">これから36時間の見どころ</h2>
   <ol class="sctimeline" id="scLine"><li class="sctl0">計算しています…</li></ol>
 </div></section>
@@ -92,6 +90,7 @@ function mount(el){
 <section class="band alt"><div class="wrap">
   <details class="scabout"><summary>画面の見方・データの出どころ</summary>
   <ul>
+    <li>上の絵は、札幌の南の空に見える主な星座です（昼は今夜21時、夜はいま）。左が東、右が西。並びと高さは計算した目安で、小さな点は飾りです。</li>
     <li><b>宇宙</b>：NASA の衛星画像（GIBS / Worldview）。2018年からは NOAA-20 の VIIRS、それより前は Terra の MODIS。1日1〜2回の撮影で、1つの点が約250m（夜の明かりは約750m）。雲があると地面は見えません。「雪と氷を強調」は、雪や氷が水色、雲が白に写る色の組み合わせです。</li>
     <li><b>上空</b>：気象庁 ひまわり9号の日本域の画像（赤外＝夜も見える、見た目の色＝昼だけ、雲頂強調＝雲の高さを強調）と、雨雲レーダー（降水ナウキャストの実況）。</li>
     <li><b>地上</b>：気象庁 アメダスの最新の観測値（10分ごと）。ランキングは北海道内の観測点だけ。ライブカメラは各サイトのページを開きます。</li>
@@ -1164,6 +1163,7 @@ ${r?`<p class="scgot">${esc(r.d)} に発見</p><input type="text" maxlength="40"
   $('#scToday').onclick=e=>{const b=e.target.closest('[data-m]');if(b){if(b.dataset.m!==st.mode)setMode(b.dataset.m);$('#scMapW').scrollIntoView({behavior:'smooth',block:'start'});}};
   map.addLayer(base);
   map.on('zoomend',()=>GRD.thin());
+  window.NatureBand.set('scope',{STARS,CONS});
   setMode(st.mode);
   logDraw();
   dragSet();

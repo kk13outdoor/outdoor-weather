@@ -1,0 +1,176 @@
+/* Nature SKI RESORT（js/ski.js）だけで使う見た目。名前は .sk で始める。色・間隔・ボタンは common.css の共通ルールを使う */
+.skb1{padding-top:clamp(20px,3vw,36px)}
+.skhd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 20px}
+.skhd h2{font-size:var(--t1);line-height:1.2}
+.skdays{flex-wrap:wrap;font-family:var(--num)}
+.skdays button{font-size:17px}
+.skdays small{font-size:12px;margin-left:1px}
+.skwin{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;border-top:var(--rulei);padding-top:4px}
+.sklb{font-size:13px;font-weight:600;color:var(--ink2)}
+.skwin .seg{margin:0;flex-wrap:wrap}
+.skctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:8px 0 12px}
+.skq input{width:180px}
+.skck{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.skck input{width:20px;height:20px;min-height:0;accent-color:var(--pri)}
+/* 評価の文字：◎△×と同じ3色 */
+.skg{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:var(--r);background:var(--line);color:var(--ink2);font-family:var(--num);font-size:17px;font-weight:700;line-height:1}
+.skg.big{width:44px;height:44px;font-size:30px}
+.skg.gA{background:var(--good);color:#fff}.skg.gB{background:var(--warn);color:#2a1c00}.skg.gC{background:var(--bad);color:#fff}
+.skic{width:28px;height:28px;flex:none}
+/* 一覧：1行に1か所。広い画面では表のように列をそろえる */
+.skth,.skrow{display:grid;grid-template-columns:52px minmax(180px,1.7fr) 96px 150px 110px 92px 84px 70px 84px;gap:0 14px;align-items:center}
+.skth{padding:14px 0 6px;font-size:12.5px;color:var(--ink2);border-bottom:var(--rulei)}
+.sklist{list-style:none;margin:0;padding:0}
+.skrow{width:100%;min-height:72px;padding:9px 0;border:0;border-bottom:var(--rule);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.skrow:hover{background:var(--sel)}
+.skrow b{font-weight:700}
+.skrow small{font-size:12px;color:var(--ink2);line-height:1.45}
+.skrow .c1{display:grid}
+.skrow .c1 b{font-size:17px;line-height:1.4}
+.skrow .st.o{color:var(--goodtx)}.skrow .st.b,.skrow .st.x{color:var(--warntx)}.skrow .st.e{color:var(--badtx)}
+.sksz{display:inline-block;margin-right:8px;padding:0 5px;border:1px solid var(--axis);border-radius:var(--r);font-style:normal;color:var(--ink)}
+.sksz.z0{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.skrow .c2,.skrow .c4{display:grid;justify-items:start}
+.skrow .c2 b{font-family:var(--num);font-size:25px;line-height:1.1}
+.skrow .c2 small,.skrow .c5,.skrow .c6,.skrow .c7{white-space:nowrap}
+.skrow .c3{display:flex;align-items:center;gap:8px}
+.skrow .c3>span{display:grid}
+.skrow .c3 b,.skrow .c4 b,.skrow .c5,.skrow .c6,.skrow .c7,.skrow .c8{font-family:var(--num);font-size:17px}
+.skrf{font-style:normal;font-size:11px;color:var(--ink2);vertical-align:super}
+.skmap{height:min(62vh,540px);min-height:320px;margin-top:10px;border:1px solid var(--axis);z-index:0}
+.skpin{display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:50%;background:#6c7a88;color:#fff;font-family:var(--num);font-size:15px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.skpin.gA{background:#2b7a4b}.skpin.gB{background:#dfa32a;color:#2a1c00}.skpin.gC{background:#b5372f}
+.skpin.z0{font-size:18px}.skpin.z2{font-size:11px;border-width:1.5px}
+.skmap .leaflet-popup-content .btn{margin-top:8px}
+.skabout details{border-top:var(--rule);padding:4px 0}
+.skabout summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.skabout ul{margin:0 0 12px;padding-left:1.2em;font-size:15px}
+.skabout li{margin:8px 0}
+.skm{margin-top:10px;font-size:14px;line-height:1.75;color:var(--ink2)}
+.sktab{border-collapse:collapse;font-size:14px;line-height:1.5}
+.sktab th,.sktab td{padding:8px 14px 8px 0;border-bottom:var(--rule);text-align:left;vertical-align:middle}
+.sktab thead th{font-size:12.5px;font-weight:600;color:var(--ink2);border-bottom:var(--rulei)}
+.ntip .sktab{font-size:13px}
+.skdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:4px}
+.skdot.lf{background:#17212b;border:2px solid #fff;outline:1px solid #17212b}
+/* 詳しい画面 */
+.skdlg .mdlgb{flex:1}
+.skdlg .sk3d{height:min(56dvh,560px)}
+.skdlg .mdfacts dd small:only-child{font-size:15px;color:var(--ink);font-weight:600}
+.sklg{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:8px;font-size:13px;color:var(--ink2)}
+.sklg span{display:inline-flex;align-items:center;gap:6px}
+.sklg i,.skcs i{display:inline-block;width:18px;height:5px;border-radius:3px;background:var(--c);flex:none}
+.sklg i.lf,.skcs i.lf{background:repeating-linear-gradient(90deg,#17212b 0 5px,#fff 5px 7px);outline:1px solid var(--axis)}
+.skpick{margin-top:8px;padding:10px 0;border-top:var(--rule);border-bottom:var(--rule);font-size:15px;line-height:1.6}
+.skcl summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700;cursor:pointer}
+.skcs{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;padding-bottom:8px}
+.skcs+.skcs{border-top:var(--rule);padding-top:4px}
+.skcs button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.skcs button:hover{text-decoration:underline;text-underline-offset:4px}
+.skcs small{color:var(--ink2);font-family:var(--num)}
+.sknm{padding:1px 6px;background:rgba(15,39,64,.86);color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;pointer-events:none;border-bottom:3px solid #8a97a3}
+.sknm.d0{border-color:#2fa866}.sknm.d1{border-color:#2f7fd6}.sknm.d2{border-color:#e0453f}.sknm.lf{background:rgba(255,255,255,.92);color:#17212b;border-color:#17212b}
+.skwk{display:flex;gap:0;border-bottom:var(--rulei);overflow-x:auto}
+.skwk button{flex:1 0 62px;display:grid;justify-items:center;gap:4px;padding:8px 4px 9px;border:0;border-bottom:4px solid transparent;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.skwk button small{font-size:12.5px;color:var(--ink2);font-family:var(--num);white-space:nowrap}
+.skwk button[aria-pressed=true]{border-bottom-color:var(--pri);background:var(--sel)}
+.skwl{display:flex;gap:14px;align-items:center;padding:14px 0;font-size:15px;line-height:1.75}
+.skws{display:grid;grid-template-columns:repeat(5,1fr);margin:6px 0 16px;border-top:var(--rule);border-bottom:var(--rule)}
+.skws div{display:grid;justify-items:start;gap:2px;padding:8px 0}
+.skws small{font-size:12px;color:var(--ink2);line-height:1.4}
+.skws b{font-family:var(--num);font-size:21px;line-height:1.2}
+.skhr td{font-family:var(--num);white-space:nowrap}
+.skhr td.warn{color:var(--warntx);font-weight:700}.skhr td.bad{color:var(--badtx);font-weight:700}
+.skhr th,.skpr th:first-child{white-space:nowrap}
+.skper{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:16px}
+.skper span{font-size:13px;color:var(--goodtx);font-weight:700}
+.skpr td{font-family:var(--num);font-size:17px;font-weight:700;white-space:nowrap}
+.skpr td small{display:block;font-size:12.5px;font-weight:400;color:var(--ink2)}
+.skpr th{font-weight:600}
+.skper2 summary{min-height:44px;display:flex;align-items:center;font-size:14px;cursor:pointer;color:var(--pri);font-weight:700}
+.skdeal li{font-size:15.5px}
+.scroll{overflow-x:auto}
+/* 開け閉めできる所の目印 */
+.skabout summary,.skcl summary,.skper2 summary{list-style:none;gap:8px}
+.skabout summary::-webkit-details-marker,.skcl summary::-webkit-details-marker,.skper2 summary::-webkit-details-marker{display:none}
+.skabout summary::before,.skcl summary::before,.skper2 summary::before{content:"＋";color:var(--pri);font-weight:700}
+.skabout [open]>summary::before,.skcl[open]>summary::before,.skper2[open]>summary::before{content:"－"}
+.md3d .maplibregl-ctrl-attrib-button{padding:0;margin:0;min-height:0;height:24px;background-repeat:no-repeat}
+.skabout .sktab td:nth-child(2),.ntip .sktab td:nth-child(2){white-space:nowrap}
+
+/* お気に入り・5日間・比べる */
+.sklist li{position:relative}
+.skst{width:44px;height:44px;padding:0;border:0;background:none;color:var(--axis);font-size:22px;line-height:1;cursor:pointer}
+.skst[aria-pressed=true]{color:var(--warn)}
+.sklist .skst{position:absolute;right:-6px;top:50%;margin-top:-22px;z-index:1}
+.skth,.skrow{padding-right:36px}
+.skfv{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.skw5{display:flex;gap:7px;margin-top:4px}
+.skw5>span{display:inline-flex;align-items:center;gap:2px;opacity:.75}
+.skw5>.on{opacity:1}.skw5>.on small{color:var(--ink);font-weight:700}
+.skrow .skw5 small{font-size:11.5px}
+.skg.mini{width:17px;height:17px;font-size:12px}
+.skmore{border-top:var(--rule);border-bottom:var(--rule);margin-bottom:10px}
+.skmore summary{min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;font-size:14px;font-weight:700;cursor:pointer}
+.skmore summary::-webkit-details-marker{display:none}
+.skmore summary::before{content:"＋";color:var(--pri)}.skmore[open]>summary::before{content:"－"}
+.skmore .skctl{padding-top:0}
+.skws small{white-space:nowrap}
+.skam b{color:var(--ink)}
+.skcmp{width:min(1000px,calc(100vw - 20px))}
+.skct th:first-child{position:sticky;left:0;background:var(--bg);white-space:nowrap;z-index:1;min-width:84px}
+.skct td{font-family:var(--num);font-size:16px;font-weight:600;min-width:118px}
+.skct td>small{font-size:12px;font-weight:400;color:var(--ink2)}
+.skct th,.skct td{padding-left:8px;padding-right:10px}.skct th:first-child{padding-left:0}
+.skct td>small{margin-left:3px}
+.skct td.best{background:var(--sel)}
+.skct thead th{min-width:118px;font-size:14px}.skct .tlink{text-align:left;font-size:14px}
+
+@media (max-width:1180px){
+  .skth{display:none}
+  .sklist{border-top:var(--rulei)}
+  .skrow{grid-template-columns:48px minmax(0,1fr) auto auto;grid-template-areas:"g n n n" "g s w p" "g f f f";gap:4px 14px;padding:12px 0;align-items:start}
+  .skrow .c0{grid-area:g}.skrow .c1{grid-area:n}.skrow .c2{grid-area:s}.skrow .c3{grid-area:w}.skrow .c4{grid-area:p;justify-items:end;text-align:right}
+  .skrow .c5,.skrow .c6,.skrow .c7,.skrow .c8{grid-row:3;font-size:13.5px;white-space:nowrap}
+  .skrow .c5{grid-column:2}
+  .skrow .c6{grid-column:3}.skrow .c7{grid-column:4;justify-self:end}
+  .skrow .c7::before{content:attr(data-l) " ";font-size:12px;color:var(--ink2)}
+  .skrow .c8{display:none}
+  .skrow{padding-right:0}
+  .sklist .skst{left:0;right:auto;top:60px;margin:0}
+}
+@media (max-width:1180px) and (min-width:620px){
+  .skrow{grid-template-columns:48px 1fr 1fr 1fr 1fr;grid-template-areas:"g n n n p" "g s w w p";row-gap:6px}
+  .skrow .c5,.skrow .c6,.skrow .c7,.skrow .c8{display:block;grid-row:3;justify-self:start}
+  .skrow .c5{grid-column:2}.skrow .c6{grid-column:3}.skrow .c7{grid-column:4}.skrow .c8{grid-column:5;justify-self:end}
+  .skrow .c5::before,.skrow .c6::before,.skrow .c7::before,.skrow .c8::before{content:attr(data-l) " ";font-family:inherit;font-size:12px;color:var(--ink2)}
+}
+@media (max-width:619px){
+  .skwin .seg{display:grid;grid-template-columns:repeat(3,auto);gap:0 10px;width:100%;justify-content:space-between}.skwin .seg button{font-size:14px;text-align:left}
+  .sklb{margin-top:6px}
+  .skws{grid-template-columns:repeat(3,1fr)}
+  .skctl{gap:6px 14px}
+  .skctl .inl{flex:1 1 44%}.skctl .inl select{flex:1;width:100%}
+  .skq{flex-basis:100%!important}.skq input{flex:1;width:auto}
+  .skdays{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0 6px}.skdays button{font-size:14px}.skdays small{font-size:11px}
+  .skck{font-size:14px;gap:6px}
+  .skrow .c3 .skic{width:24px;height:24px}
+  .skrow .c2 b{font-size:21px}.skrow .c3 b,.skrow .c4 b{font-size:16px}
+  .skrow{grid-template-columns:44px minmax(60px,1fr) auto auto;column-gap:9px}.skrow .c3 small{white-space:nowrap}
+  .skdlg .sk3d{height:52dvh}
+  .skdlg .md3dbar{display:grid;grid-template-columns:repeat(4,1fr)}
+  .skdlg .md3dbar .btn{padding:0 4px;font-size:13px}
+  .skdlg .mdlgh{flex-wrap:nowrap}
+}
+/* 立体地図：地図の種類 */
+.skbase{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px}
+.skbase .seg{margin:0}
+@media (max-width:619px){.skbase .seg{gap:0 14px}.skbase .seg button{font-size:14px}}
+.skcw{display:inline-block;margin-left:8px;font-size:13px;font-weight:400;color:var(--ink2);white-space:nowrap}
+@media (max-width:619px){.skcmp{width:100vw}.skcw{display:block;margin:2px 0 0}}
+/* スマホの横向き：見出しを低くして、地図を1画面に収める */
+@media (max-height:500px){
+  .skdlg .mdlgh{padding:6px 16px}.skdlg .mdlgh h2{font-size:19px}.skdlg .mdlgh p{display:none}.skdlg .mdlgh .skst{height:32px}
+  .skdlg .mdlgb{padding-top:6px}.skdlg .sk3d{height:calc(100dvh - 150px);min-height:220px}
+  .skbase{display:inline-flex;margin-right:16px}.skdlg .md3dbar{margin:4px 0}.skdlg .md3dbar .btn{min-height:36px}
+}

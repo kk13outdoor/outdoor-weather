@@ -82,11 +82,16 @@
 .frcbar .btn{min-height:42px;padding:0 12px}
 .frcbar select{min-height:42px;font-size:15px}
 .frchk{font-size:14px}
-.frmap{isolation:isolate;height:460px;border:1px solid var(--axis);background:#e8ecea}
-.frlab{font-size:11.5px;color:#10263f;font-weight:800;text-align:center;background:rgba(255,255,255,.85);line-height:14px}
+.frmap{isolation:isolate;height:clamp(360px,75vh,580px);max-width:1040px;margin:0 auto;border:1px solid var(--axis);background:#f6f9fb}
+.frlab{font-size:13.5px;color:#0e1f36;font-weight:800;text-align:center;background:#fff;border:1px solid #0e1f36;line-height:16px;font-family:var(--num)}
+.frtl{text-align:center;line-height:18px}
+.frtl span{font-size:12px;font-weight:800;background:rgba(255,255,255,.92);padding:0 2px;font-family:var(--num);white-space:nowrap}
 .frhl{text-align:center;line-height:1;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
-.frhl b{display:block;font-size:17px}
-.frhl small{font-size:10.5px;color:#22303b;font-weight:700}
+.frcity i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#3f4a52}
+.frcity span{position:absolute;left:6px;top:-9px;white-space:nowrap;font-size:12.5px;line-height:18px;font-weight:700;color:#2f3a42;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.frwide{font-size:13px;color:var(--ink2);margin:0 0 6px}
+.frhl b{display:block;font-size:26px;font-weight:900}
+.frhl small{font-size:13px;color:#14202b;font-weight:800}
 .frleg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--ink2);margin:8px 0}
 .frleg i{display:inline-block;width:22px;height:0;margin-right:5px;vertical-align:middle;border-top:2px solid var(--ink)}
 .frleg i.l6{border-top:2px dashed #6aa9e9}.frleg i.l12{border-top:2px dashed #2b66a8}.frleg i.l18{border-top:2px dashed #6a4ce2}
@@ -99,7 +104,7 @@ html.frnoscroll,html.frnoscroll body{overflow:hidden}
 .frchart.frfull{position:fixed;inset:0;z-index:990;margin:0;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border:0;background:var(--bg);display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .frfull #frCm:not([hidden]),.frfull #frCj:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
 .frfull .frcbar{margin:0}
-.frfull .frmap{flex:1;height:auto;min-height:200px}
+.frfull .frmap{flex:1;height:auto;min-height:200px;width:100%;max-width:none}
 .frfull .frleg{margin:2px 0}
 .frfull .frstep{max-height:24vh;overflow:auto;margin:0;font-size:13.5px}
 .frfull #frCm>.frn,.frfull #frCj>.frn{display:none}
@@ -132,7 +137,7 @@ html.frnoscroll,html.frnoscroll body{overflow:hidden}
   .frrow2 select{max-width:none;width:100%}
   .frrow2 .btn{width:100%}
   .frb{font-size:15px}
-  .frmap{height:340px}
+  .frmap{height:400px}
   .frt{font-size:13px}
   .frt th,.frt td{padding:7px 7px}
 }

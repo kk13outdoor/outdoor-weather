@@ -264,5 +264,5 @@ ${(m.caution&&m.caution.length)?`<section class="mdsec"><h3>気をつけるこ�
   fillRelated(d,m,ctx);
   fillWx(d,m);
 }
-window.NatureUI={showMountain:show,LVL,LVD,gainOf,hoursText,imgSrc};
+window.NatureUI={showMountain:show,loadML,LVL,LVD,gainOf,hoursText,imgSrc};
 })();

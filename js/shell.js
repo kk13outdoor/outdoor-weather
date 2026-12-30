@@ -12,6 +12,7 @@ const PAGES=[
   {id:'forecast',name:'Nature FORECAST',desc:'山域ごとの気象解析レポート（気圧配置・寒気・風・降雪）',js:'js/forecast.js'},
   {id:'mtdata',name:'Nature Mt.DATA',desc:'北海道の山のデータベース。傾向から山を選べる',js:'js/mtdata.js'},
   {id:'scope',name:'Nature SCOPE',desc:'宇宙・上空・地上・大地・星空から、いまの北海道をのぞく',js:'js/scope.js'},
+  {id:'ski',name:'Nature SKI RESORT',desc:'北海道のスキー場。新雪と天気のABC評価、料金、コースの立体地図',js:'js/ski.js'},
 ];
 const byId=id=>PAGES.find(p=>p.id===id)||PAGES[0];
 const url=id=>location.pathname+(id==='weather'?'':'?p='+id);
@@ -47,12 +48,13 @@ function ensure(p){
 async function show(id,push){
   const p=byId(id);
   for(const q of PAGES)section(q.id).hidden=q.id!==p.id;
-  document.title=p.name;$('#navCur').textContent=p.name;$('#navCur').classList.toggle('dup',p.id!=='weather');
+  document.title=p.name;$('#navCur').textContent=p.name;
   document.querySelectorAll('.nitem,#navTabs a').forEach(a=>{if(a.dataset.p===p.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   closeNav(false);
   if(push){history.pushState(null,'',url(p.id));window.scrollTo(0,0);}
   try{await ensure(p);}catch(e){ready[p.id]=null;const s=section(p.id);if(!s.textContent.trim())s.innerHTML='<div class="band"><div class="wrap"><p class="err">このページを読み込めませんでした。通信を確かめて、再読み込みしてください。</p></div></div>';return;}
   if(p.id==='weather')window.dispatchEvent(new Event('resize'));/* 地図の大きさを合わせ直す */
+  if(window.NatureBand)window.NatureBand.draw(p.id);/* 頭の絵を、いまの画面の幅で描き直す */
   const m=(window.NaturePages||{})[p.id];if(m&&m.show)m.show();
 }
 

@@ -318,3 +318,15 @@ html.scnoscroll,html.scnoscroll body{overflow:hidden}
 .scdomes.big .scdome{width:820px;max-width:none;margin:0}
 .scdz{display:flex;justify-content:center;margin-top:6px}
 .scdz button{min-height:44px;padding:0 18px;border-radius:var(--r);border:1px solid var(--axis);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+
+/* 星座の話 */
+.scch{margin:18px 0 4px}
+.sccl{display:flex;flex-wrap:wrap;gap:8px}
+.sccl button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--axis);border-radius:var(--r);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sccl button small{font-size:11.5px;font-weight:400;color:var(--ink2)}
+.sccmore{margin-top:8px}
+.sccmore summary{min-height:44px;display:flex;align-items:center;font-size:13.5px;color:var(--ink2);cursor:pointer}
+.scdome [data-c]{cursor:pointer;text-decoration:underline}
+@media (min-width:641px){.scstd{width:min(560px,calc(100vw - 20px))}}
+.scstd [data-pane] p{margin:12px 0;line-height:1.85}
+.scstd .scstn{font-size:13px;color:var(--ink2)}

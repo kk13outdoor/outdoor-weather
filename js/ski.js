@@ -20,7 +20,9 @@ const star=id=>`<button type="button" class="skst" data-fav="${id}" aria-pressed
 let CAM={};
 const camBtn=(o,c='btn primary')=>CAM[o.id]?`<a class="${c}" href="${esc(CAM[o.id])}" target="_blank" rel="noopener">カメラ</a>`:`<a class="${c.replace(' primary','')}" href="https://www.google.com/search?q=${encodeURIComponent(o.n+' スキー場 ライブカメラ')}" target="_blank" rel="noopener">カメラ検索</a>`;
 /* 公式コースマップの場所（data/ski-cmap.json）。画像はコピーせず、公式の場所を開く */
-let CMAP={},ABOUT={};
+let CMAP={},ABOUT={},OPS={};
+/* 公式の「リフト・コース運行状況」のページ（data/ski-ops.json）。状況はこのサイトに写さず、当日の公式ページを開く */
+const opsBtn=(o,c,t)=>OPS[o.id]?`<a class="${c}" href="${esc(OPS[o.id])}" target="_blank" rel="noopener">${t} ↗</a>`:'';
 const mapBtn=o=>CMAP[o.id]?`<a class="btn" href="${esc(CMAP[o.id])}" target="_blank" rel="noopener">公式MAP</a>`:`<a class="btn" href="https://www.google.com/search?q=${encodeURIComponent(o.n+' スキー場 コースマップ')}" target="_blank" rel="noopener">MAP検索</a>`;
 /* 比べるために選んだスキー場（この端末に保存） */
 const CMAX=6;let cmp=[];try{const a=JSON.parse(localStorage.getItem('nature.ski.cmp.v1'));if(Array.isArray(a))cmp=a.slice(0,CMAX);}catch(e){}
@@ -180,6 +182,7 @@ function mount(el){
     <li><b>☆</b>：押すとお気に入りに入ります（この端末のブラウザにだけ保存）。2か所以上で「お気に入りを比べる」が使えます。</li>
     <li><b>＋比較</b>：押すと比べるスキー場に入ります（6か所まで）。画面の下の「比べる」か「選んで比べる」で、並べた表を開きます。</li>
     <li><b>スキー場の名前（詳しい画面の上）</b>：押すと、料金・営業・コース数などのまとめが開きます。</li>
+    <li><b>リフト・コースの運行状況</b>：スキー場の公式サイトの、当日の状況が載るページを開きます（新しいタブ）。このサイトには状況を写していません（古い情報を出さないためです）。ボタンがない所は、そのページを見つけられなかった所です。</li>
     <li><b>カメラ</b>：公式サイト（または公式サイトが案内しているページ）を開きます。見つけられなかった所は「カメラ検索」になります。映る時間や休止は、開いた先で確かめてください。</li>
     <li><b>公式MAP</b>：スキー場が出している公式の地図のページを開きます。見つけられなかった所は「MAP検索」になります。</li>
     <li><b>絵地図</b>：地形・地図・航空写真のデータから、この場で描く雪山の図です。「スマホ」は縦長、「PC」は横長。「保存」でスマホに画像を入れておくと、ゲレンデで電波がなくても見られます。データにないコース名・駐車場・施設は描きません。</li>
@@ -189,7 +192,7 @@ function mount(el){
     <li><b>移動時間</b>：出発地（Nature Mt.DATA で変えられます）からの下道の目安です。冬の道は、もっと時間がかかります。</li></ul></details>
   <details><summary>データの出どころと注意</summary><ul>
     <li>料金・期間・駐車場・お得なプランは、各スキー場や市町村の<b>公式サイト</b>を <span id="skChk"></span> に調べたものです。値段や営業は、雪や天候で変わります。<b>出かける前に、必ず公式サイトで確かめてください。</b></li>
-    <li>「12/30 オープン」などの状態は、調べた日のものです。リフトの運休・コースの閉鎖など、当日の状況は公式サイトの運行情報を見てください。</li>
+    <li>「12/30 オープン」などの状態は、調べた日のものです。リフトの運休・コースの閉鎖など、当日の状況は、各スキー場の「リフト・コースの運行状況」のボタンから公式サイトで見てください。</li>
     <li>コースとリフトの線：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）。長さ・標高差・斜度は、その線と国土地理院の標高から計算した目安です。</li>
     <li>地形と写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（標高タイル・シームレス空中写真）を加工。</li>
     <li>天気：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。2時間のあいだは、同じ予報を使い回します。過去の降雪と積雪：<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a>。</li>
@@ -211,7 +214,8 @@ function mount(el){
   $('#skRe').onclick=()=>update();
   $('#skL').onclick=e=>{const c=e.target.closest('[data-cmp]');if(c)return setCmp(c.dataset.cmp);const v=e.target.closest('[data-fav]');if(v){setF(v.dataset.fav);if(F.f)update();else{v.outerHTML=star(v.dataset.fav);favN();}return;}const b=e.target.closest('[data-id]');if(b)open(b.dataset.id);};
   window.NatureTip.reg('ski-abc',()=>`<p class="tiph">A・B・C の意味</p>${ABC()}`);
-  Promise.all([window.NatureData.load('ski'),window.NatureData.load('ski-cam').catch(()=>({})),window.NatureData.load('ski-cmap').catch(()=>({})),window.NatureData.load('ski-about').catch(()=>({}))]).then(([j,c,cm,ab])=>{
+  Promise.all([window.NatureData.load('ski'),window.NatureData.load('ski-cam').catch(()=>({})),window.NatureData.load('ski-cmap').catch(()=>({})),window.NatureData.load('ski-about').catch(()=>({})),window.NatureData.load('ski-ops').catch(()=>({}))]).then(([j,c,cm,ab,op])=>{
+    OPS=op.url||{};
     CAM=c.url||{};CMAP=cm.url||{};ABOUT=ab.list||{};J=j;$('#skStat').textContent=`${j.list.length}か所を掲載。料金などは ${j.season} シーズン、${md(j.checked)} におもに公式サイトで確認。`;
     $('#skChk').textContent=j.checked.replace(/-/g,'/');update(true);cmpUI();loadAm().then(()=>{draw();if(dlg&&dlg.open&&dlg.dataset.id){const o=J.list.find(x=>x.id===dlg.dataset.id);if(o)wxBox(o);}});
     const r=new URLSearchParams(location.search).get('r');if(r&&j.list.some(o=>o.id===r))open(r);
@@ -263,7 +267,7 @@ function hero(){
 const week=o=>{const w=wx[o.id];return w?`<span class="skw5">${days.map(d=>`<span class="${d===day?'on':''}"><small>${md(d).split('/')[1]}日</small>${badge(w[d]?w[d].g:null,'mini')}</span>`).join('')}</span>`:'';};
 function row(o){
   const e=W1(o),w=e&&e.x,st=state(o,day),p=price(o,day),dr=DR(o);
-  return `<li>${star(o.id)}<button type="button" class="skcb" data-cmp="${o.id}" aria-pressed="${inC(o.id)}" aria-label="${esc(o.n)}を比べる">${inC(o.id)?'✓比較':'＋比較'}</button><button type="button" class="skrow" data-id="${o.id}">
+  return `<li${OPS[o.id]?' class="hasops"':''}><div class="skli">${star(o.id)}<button type="button" class="skcb" data-cmp="${o.id}" aria-pressed="${inC(o.id)}" aria-label="${esc(o.n)}を比べる">${inC(o.id)?'✓比較':'＋比較'}</button><button type="button" class="skrow" data-id="${o.id}">
 <span class="c0">${badge(e?e.g:null,'big')}</span>
 <span class="c1"><b>${esc(o.n)}</b><small><i class="sksz z${size(o)}">規模 ${SZ[size(o)]}</i>${esc(o.ct)}${dr?'・下道 '+U.fmtMin(dr.min):''}</small><small class="st ${st.k}">${esc(st.t)}${o.nt&&st.k==='o'?'・ナイターあり':''}</small>${week(o)}</span>
 <span class="c2">${e?`<b>${Math.round(e.snow)}<small>cm</small></b><small>新雪 ${GR[e.ns]}</small>${e.src?`<small>${esc(e.src)}</small>`:''}`:'—'}</span>
@@ -272,7 +276,7 @@ function row(o){
 <span class="c5" data-l="コース">${cnt(o,'c')}</span><span class="c6" data-l="リフト">${cnt(o,'l')}</span>
 <span class="c7" data-l="最長">${o.mx?len(o.mx)+ref(o,'mx'):o.ml?len(o.ml)+'<i class="skrf" title="地図の線から">図</i>':'—'}</span>
 <span class="c8" data-l="駐車">${o.car?o.car.toLocaleString('ja-JP')+'<small>台</small>'+ref(o,'car'):o.cf?esc(o.cf):'—'}</span>
-</button></li>`;
+</button></div>${opsBtn(o,'skopl','リフト・コースの運行状況（公式）')}</li>`;
 }
 function drawMap(L,fit){
   if(!window.L)return;const G=window.L;
@@ -312,7 +316,7 @@ ${tr('規模',o=>SZ[size(o)])}${tr('コース',o=>cnt(o,'c'),best(o=>o.c||(o.m?o
 ${tr('最長コース',o=>o.mx?len(o.mx)+ref(o,'mx'):o.ml?len(o.ml)+'<i class="skrf" title="地図の線から">図</i>':'',best(o=>o.mx||o.ml||NaN,1))}${tr('標高差',o=>o.el?U.fmtE(o.el[1]-o.el[0])+'m':'',best(o=>o.el?o.el[1]-o.el[0]:NaN,1))}
 ${tr('初・中・上級',o=>{const m=o.m&&o.m[2],t=m?m[0]+m[1]+m[2]:0;return t>=200?m.slice(0,3).map(x=>Math.round(x/t*100)).join('・')+'<small>%</small>':'';})}
 ${tr('いまの積雪',o=>am[o.id]?am[o.id].d+'cm<small>'+esc(am[o.id].n)+'の実測</small>':'')}
-${tr('営業',o=>`<small>${esc(state(o,day).t)}</small>`)}${tr('営業時間',o=>o.hr?`<small>${esc(o.hr)}</small>`:'')}${tr('ライブカメラ',o=>camBtn(o,'btn'))}
+${tr('営業',o=>`<small>${esc(state(o,day).t)}</small>`)}${tr('営業時間',o=>o.hr?`<small>${esc(o.hr)}</small>`:'')}${tr('運行状況',o=>opsBtn(o,'btn','公式'))}${tr('ライブカメラ',o=>camBtn(o,'btn'))}
 ${tr('ナイター',o=>o.nt?'<small>'+esc(o.nt)+'</small>':'')}${tr('駐車場',o=>(o.car?U.fmtE(o.car)+'台'+ref(o,'car'):'')+(o.cf?'<small>'+esc(o.cf)+'</small>':''))}
 </tbody></table></div><p class="mdnote2">初・中・上級は、地図の線の長さの割合です。※は参考値、「図」は地図の線から測った値です。積雪は近くのアメダス（ふもと）の値です。</p></div>`;};
   const need=async()=>{const n=pickL();if(n.length>1&&n.some(o=>!wx[o.id])){try{await loadWx(n);}catch(e){wxErr=true;}if(dlgC.open)paint();}};
@@ -330,7 +334,8 @@ function open(id){
   const pn=price(o,day),dr=DR(o);
   d.innerHTML=`<div class="mdlgh"><div><h2 id="skT"><button type="button" class="skname" aria-expanded="false" aria-controls="skInfo">${esc(o.n)}<span aria-hidden="true">▾</span></button> ${star(o.id)}</h2><p class="muted">${esc(o.ct)}・${esc(RN[o.r])}・規模 ${SZ[size(o)]}・${esc(st.t)}</p></div><button type="button" class="dlgx" aria-label="閉じる" autofocus>×</button></div>
 <div class="mdlgb">
-<p class="skacts">${camBtn(o)}<a class="btn" href="${esc(o.u)}" target="_blank" rel="noopener">公式HP</a>${mapBtn(o)}<button type="button" class="btn" data-art>絵地図</button><button type="button" class="btn" data-info aria-expanded="false" aria-controls="skInfo">情報・料金</button><button type="button" class="btn" data-cmpd aria-pressed="${inC(o.id)}">${inC(o.id)?'✓比較中':'＋比較'}</button></p>
+<p class="skops">${OPS[o.id]?opsBtn(o,'btn primary','リフト・コースの運行状況（公式）')+'<small>公式サイトの当日の情報が開きます</small>':'<small>運行状況の専用ページは見つけられませんでした。公式HPか電話で確かめてください。</small>'}</p>
+<p class="skacts">${camBtn(o,OPS[o.id]?'btn':'btn primary')}<a class="btn" href="${esc(o.u)}" target="_blank" rel="noopener">公式HP</a>${mapBtn(o)}<button type="button" class="btn" data-art>絵地図</button><button type="button" class="btn" data-info aria-expanded="false" aria-controls="skInfo">情報・料金</button><button type="button" class="btn" data-cmpd aria-pressed="${inC(o.id)}">${inC(o.id)?'✓比較中':'＋比較'}</button></p>
 <div id="skInfo" class="skinfo" hidden>
 ${about(o)}
 <dl class="mdfacts skquick">${f('大人1日券',pn?yen(pn.n)+(pn.w?`<small>${esc(o.wl||'WEB')} ${yen(pn.w)}</small>`:'')+(pn.l?`<small>${esc(pn.l)}</small>`:'')+(pn.old?'<small>昨季の値段</small>':''):'<small>公式サイトで確認</small>')}${f('車で',dr?U.fmtMin(dr.min)+'<small>（下道）</small>':'')}</dl>
@@ -394,10 +399,12 @@ function art(o){
   /* 初めは、指で使う端末と狭い画面はスマホ用（縦）、そのほかはパソコン用（横）。選んだ方はこの端末で覚える */
   let mode=innerWidth<700||matchMedia('(pointer:coarse)').matches?'p':'l';try{const v=localStorage.getItem('nature.ski.art.v1');if(v==='p'||v==='l')mode=v;}catch(e){}
   let turn=0;
+  /* 画面が開き終わり、「描いています」が見えてから描き始める（描く処理は重く、先に始めると画面が開かない） */
+  const calm=()=>Promise.race([Promise.allSettled(dlgA.getAnimations().map(a=>a.finished)).then(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)))),new Promise(r=>setTimeout(r,900))]);
   const make=async md=>{const key=o.id+md;if(ARTS.has(key))return ARTS.get(key);const m=MP||(MP=await window.NatureData.load('ski-map')),q=parts(o,m.map[o.id]||{p:[],l:[]}),sp=SPOT||(SPOT=await window.NatureData.load('ski-spot')),co=COURSE||(COURSE=await window.NatureData.load('ski-course')),E=await window.NatureData.load('ski-land/'+o.id),cv=await window.NatureSkiArt.draw(o,q.P,q.Lf,q.br,q.L,sp.map[o.id],co.map[o.id],md,E);if(ARTS.size>1)ARTS.clear();ARTS.set(key,cv);return cv;};
   const show=md=>{const t=++turn;mode=md;ms.forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===md));
     dlgA.querySelectorAll('[data-z],[data-save]').forEach(x=>x.disabled=true);box.classList.remove('big');box.innerHTML=wait;
-    make(md).then(cv=>{if(n!==artN||t!==turn||!dlgA.open)return;box.innerHTML='';box.append(cv);ready(cv,md);
+    (ARTS.has(o.id+md)?make(md):calm().then(()=>make(md))).then(cv=>{if(n!==artN||t!==turn||!dlgA.open)return;box.innerHTML='';box.append(cv);ready(cv,md);
     }).catch(e=>{if(n!==artN||t!==turn)return;console.error('オリジナル図',o.id,e);box.innerHTML=`<p class="err">図を描けませんでした（${esc(e.message)}）。</p>`;});};
   const ready=(cv,md)=>{
     /* 拡大：画面の幅の1・2・3・4倍。はみ出した分は指やスクロールで動かす */

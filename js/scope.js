@@ -96,6 +96,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
     <li><b>地上</b>：気象庁 アメダスの最新の観測値（10分ごと）。ランキングは北海道内の観測点だけ。ライブカメラは各サイトのページを開きます。</li>
     <li><b>大地</b>：気象庁の噴火警報・予報と、地震の情報（震源・震度に関する情報）。北海道とその周りの海だけを表示しています。<b>防災の判断は、必ず気象庁や自治体の発表で確かめてください。</b></li>
     <li><b>星空</b>：星と惑星の位置は astronomy-engine で計算。ISS（国際宇宙ステーション）の軌道は CelesTrak の軌道要素から satellite.js で計算した目安です（数分ずれることがあります）。見える通過＝空が暗く、ISSに日が当たっていて、高さ10度以上。オーロラは NOAA 宇宙天気予報センターの Kp 指数（地磁気の乱れ。0〜9）。北海道で見える目安は Kp7 以上で、北の空の低いところが写真で赤く写る程度です。</li>
+    <li><b>星座の話</b>（星空）：ウィキペディア日本語版の各星座の記事（CC BY-SA）を、このサイトで短くまとめたものです。方角と高さ・高くなる時期は計算した目安です。</li>
     <li><b>これから36時間の見どころ</b>：日の出・日の入りとISS・流星群は「星空」で選んだ場所の計算、チャンスは「絶景」の判定が「チャンスあり」以上のものです。<b>地図の「全画面」</b>では下のボタンで見る高さを切り替え、時刻のつまみは←→キーでも動きます（Escで閉じる）。</li>
     <li><b>星が見える％</b>（星空）：23の地域・星の名所の代表地点の雲の予報から、(1−低い雲)×(1−中くらいの雲)×(1−高い雲の半分) を時間ごとに出し、気象庁・欧州（ECMWF）・米国（GFS）の3モデルで平均した目安です。信頼度は3モデルの差で決め、予報は3夜先までです。</li>
     <li><b>絶景</b>：Open-Meteo の予報（気温・湿度・雲の量・風・視程）から、このページが決めた規則で「チャンス」を出しています。見られることを保証するものではありません。
@@ -734,7 +735,16 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
   const CONF=['低','中','高'];
   const pctColor=p=>p==null?'#8d99a2':p>=70?'#ff8a1f':p>=45?'#3d8fe0':p>=20?'#7fb8e0':'#6c7b8c';
   const dir8=a=>['北','北東','東','南東','南','南西','西','北西'][Math.round(((a%360)+360)%360/45)%8];
-  const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get('nature.scope.place')||'home',lay:null,timer:null,rec:null,ps:null,pkey:'',slot:null,
+  /* 星座のいまの位置（平均の方角と高さ）と、夜8時にいちばん高くなる時期。北緯43度では、赤緯47度より北の星は沈まない */
+const conName=n=>n==='北斗七星'||n==='すばる'?n:n+'座';
+function skyPos(q,cat){
+  let x=0,y=0,a=0,rx=0,ry=0;
+  for(const p of q){const c=Math.cos(p.alt*Math.PI/180),z=p.az*Math.PI/180;x+=c*Math.cos(z);y+=c*Math.sin(z);a+=p.alt;}
+  for(const s of cat){rx+=Math.cos(s[0]*Math.PI/12);ry+=Math.sin(s[0]*Math.PI/12);}
+  const ra=(Math.atan2(ry,rx)*12/Math.PI+24)%24,day=(80+((ra-8.42+24)%24)*365/24)%365,t=new Date(Date.UTC(2027,0,1)+day*864e5);
+  return {az:(Math.atan2(y,x)*180/Math.PI+360)%360,alt:a/q.length,circ:cat.every(s=>s[1]>47),season:`${t.getUTCMonth()+1}月${t.getUTCDate()<=10?'上旬':t.getUTCDate()<=20?'中旬':'下旬'}`};
+}
+const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get('nature.scope.place')||'home',lay:null,timer:null,rec:null,ps:null,pkey:'',slot:null,
     obs(){const p=PLACES.find(x=>x[0]===this.place)||PLACES[0];if(p[0]==='home'){const h=window.NatureHome?window.NatureHome.get():{lat:43.06,lon:141.35,label:'札幌'};return {lat:h.lat,lon:h.lon,n:h.label};}return {lat:p[2],lon:p[3],n:p[1]};},
     async on(){
       this.panel();msg('星の計算の部品を読み込んでいます…');
@@ -829,15 +839,17 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
       const every=fn=>Array.from({length:121},(_,i)=>fn(i*3));
       if(DOME.equ)circleLine(every(a=>[a/15,0]),'skeq','天の赤道',.25);
       if(DOME.ecl)circleLine(every(ecl),'skec','黄道',.7);
+      const seen={};
       for(const [n,stars,ls] of CONS){
         const q=stars.map(s=>typeof s==='string'?pos[s]:(()=>{const h=hz(s[0],s[1]);return {...h,xy:P(h.az,h.alt),m:s[2]};})());
         if(DOME.line)for(const l of ls)for(let i=1;i<l.length;i++){const a=q[l[i-1]],b=q[l[i]];if(a.alt<-5&&b.alt<-5)continue;g+=`<line x1="${f1(a.xy[0])}" y1="${f1(a.xy[1])}" x2="${f1(b.xy[0])}" y2="${f1(b.xy[1])}" class="skl"/>`;}
         stars.forEach((s,i)=>{const p=q[i];if(typeof s!=='string'&&p.alt>=0)g+=`<circle cx="${f1(p.xy[0])}" cy="${f1(p.xy[1])}" r="${f1(Math.max(.8,3-p.m*.6))}" class="sks"/>`;});
-        if(DOME.name){const x=q.reduce((a,p)=>a+p.xy[0],0)/q.length,y=q.reduce((a,p)=>a+p.xy[1],0)/q.length,alt=q.reduce((a,p)=>a+p.alt,0)/q.length;
-          if(alt>8)g+=`<text x="${f1(x)}" y="${f1(y+13)}" class="skc">${n}</text>`;}
+        seen[n]=skyPos(q,stars.map(s=>typeof s==='string'?STARS[s]:s));
+        if(DOME.name){const x=q.reduce((a,p)=>a+p.xy[0],0)/q.length,y=q.reduce((a,p)=>a+p.xy[1],0)/q.length;
+          if(seen[n].alt>8)g+=`<text x="${f1(x)}" y="${f1(y+13)}" class="skc" data-c="${n}">${n}</text>`;}
       }
       if(DOME.deep)for(const [n,ra,dec] of DEEP){const h=hz(ra,dec);if(h.alt<5)continue;const [x,y]=P(h.az,h.alt);
-        g+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="4.5" ry="3" class="skdp"/><text x="${f1(x+6)}" y="${f1(y+9)}" class="skdpt">${n}</text>`;}
+        g+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="4.5" ry="3" class="skdp"/><text x="${f1(x+6)}" y="${f1(y+9)}" class="skdpt"${n==='すばる'?' data-c="すばる"':''}>${n}</text>`;}
       {const j=J(d);for(const [m,day,ra,dec,n] of RADIANT){const diff=Math.abs(Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate())-Date.UTC(j.getUTCFullYear(),m-1,day))/864e5;
         if(diff>3)continue;const h=hz(ra,dec);if(h.alt<0)continue;const [x,y]=P(h.az,h.alt);
         g+=`<g class="skra">${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*RAD),s=Math.sin(a*RAD);return `<line x1="${f1(x+c*5)}" y1="${f1(y+s*5)}" x2="${f1(x+c*11)}" y2="${f1(y+s*11)}"/>`;}).join('')}</g><text x="${f1(x)}" y="${f1(y-15)}" class="skrat">${n}の放射点</text>`;}}
@@ -855,7 +867,37 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
       g+=`</g><circle cx="${cx}" cy="${cy}" r="${R}" class="skh"/>
 <text x="${cx}" y="${cy-R-6}" class="skd">北</text><text x="${cx}" y="${cy+R+16}" class="skd">南</text><text x="${cx-R-10}" y="${cy+5}" class="skd">東</text><text x="${cx+R+10}" y="${cy+5}" class="skd">西</text>`;
       $('#scDome').innerHTML=g;
+      {const m=DEEP.find(x=>x[0]==='すばる');if(m){const h=hz(m[1],m[2]);seen['すばる']=skyPos([h],[[m[1],m[2]]]);}}
+      this.seen=seen;this.seenAt=d;this.consList();
       $('#scSkyVis').textContent=vis.length?'見えるもの：'+vis.join('、'):'この時刻は、明るい惑星や月は地平線の下です。';
+    },
+    /* 星座の話：空に出ている星座を先に並べる。解説は data/sky-story.json（出典つき） */
+    consList(){
+      const box=$('#scCons');if(!box||!this.seen)return;
+      const all=Object.entries(this.seen),up=all.filter(x=>x[1].alt>8).sort((a,b)=>b[1].alt-a[1].alt),low=all.filter(x=>x[1].alt<=8);
+      const bt=([n,p],dir)=>`<button type="button" data-c="${n}">${conName(n)}${dir?`<small>${dir8(p.az)}</small>`:''}</button>`;
+      box.innerHTML=`<div class="sccl">${up.map(x=>bt(x,true)).join('')||'<p class="muted">この時刻に高く出ている星座はありません。</p>'}</div>
+<details class="sccmore"${this.consMore?' open':''}><summary>低い空・地平線の下の星座（${low.length}）</summary><div class="sccl">${low.map(x=>bt(x,false)).join('')}</div></details>`;
+      box.querySelector('details').ontoggle=e=>{this.consMore=e.target.open;};
+    },
+    async story(n){
+      const p=this.seen&&this.seen[n];if(!p)return;
+      let dl=this.dlg;
+      if(!dl){dl=this.dlg=document.createElement('dialog');dl.className='mdlg scstd';dl.setAttribute('aria-labelledby','scStT');document.body.append(dl);
+        dl.addEventListener('click',e=>{if(e.target===dl||e.target.closest('.dlgx')){dl.close();return;}
+          const b=e.target.closest('[data-tab]');if(!b)return;this.tab=b.dataset.tab;
+          dl.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+          dl.querySelectorAll('[data-pane]').forEach(x=>{x.hidden=x.dataset.pane!==this.tab;});});}
+      let st=null;try{st=(await window.NatureData.load('sky-story')).list[n];}catch(e){}
+      if(!this.tab)this.tab='f';
+      const d=this.seenAt,now=p.alt>0?`${dir8(p.az)}の空・高さ${Math.max(1,Math.round(p.alt))}°${p.alt<15?'（低いので、開けた場所で）':''}`:'地平線の下（この時刻は見えません）';
+      const season=p.circ?'北海道では一年中、北の空に出ています（季節で高さと向きが変わります）。':`夜8時ごろにいちばん高くなるのは、${p.season}ごろです。`;
+      const tabs=[['f','特徴'],['m','ギリシャ神話'],['h','見つけ方']];
+      dl.innerHTML=`<div class="mdlgh"><div><h2 id="scStT">${esc(st&&st.t||conName(n))}</h2><p class="muted">${md(d)} ${hm(d)}：${now}</p></div><button type="button" class="dlgx" aria-label="閉じる">×</button></div>
+<div class="mdlgb">${st?`<div class="scseg" role="group" aria-label="読む内容">${tabs.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${k===this.tab}">${l}</button>`).join('')}</div>
+${tabs.map(([k])=>`<div data-pane="${k}"${k===this.tab?'':' hidden'}><p>${esc(st[k])}</p>${k==='h'?`<p class="scstn">${season}<br>上の方角と高さは、星図の時刻と場所で計算した目安です。</p>`:''}</div>`).join('')}
+<p class="mdnote2">出典：<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(st.w)}" target="_blank" rel="noopener">ウィキペディア「${esc(st.w)}」</a>（CC BY-SA）を短くまとめました。神話には、ほかの伝わり方もあります。</p>`:'<p class="err">解説を読み込めませんでした。通信を確かめて、もう一度押してください。</p>'}</div>`;
+      if(!dl.open)dl.showModal();
     },
     async iss(){
       const box=$('#scIss');box.innerHTML='<p class="wait">ISSの軌道を計算しています…</p>';
@@ -922,6 +964,7 @@ ${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist"
     <div class="scdl" id="scDL">${LAYERS.map(([k,l])=>`<button type="button" data-l="${k}" aria-pressed="${DOME[k]}">${l}</button>`).join('')}</div>
     <div class="scline"><input type="range" id="scSkyT" min="0" max="0" value="0" aria-label="時刻"><b id="scSkyTL"></b></div>
     <p class="note" id="scSkyVis"></p>
+    <h3 class="scch">星座の話</h3><p class="note">名前を押すと、特徴・ギリシャ神話・見つけ方が読めます。星図の星座名を押しても開きます。</p><div id="scCons"></div>
     <p class="note">空を見上げて、上を北に合わせた図です（だから東が左）。オレンジの線は、次に見えるISSの通り道。黄色の点線（黄道）の近くに月や惑星が並びます。流星群の時期には、放射点も出ます。</p>
   </div>
   <div class="scskyr">
@@ -935,6 +978,7 @@ ${vis.length>1?`<h4>これから3日間の見える通過</h4><ul class="sclist"
       $('#scDL').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;DOME[k]=!DOME[k];b.setAttribute('aria-pressed',String(DOME[k]));LS.set('nature.scope.dome',DOME);if(window.Astronomy&&this.slots)this.dome();};
       $('#scDZ').onclick=()=>{const s=$('#scDomeS'),on=s.classList.toggle('big'),b=$('#scDZ');b.textContent=on?'星図を元の大きさに戻す':'星図を大きくする';b.setAttribute('aria-pressed',String(on));if(on){s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;}};
       $('#scSkyT').oninput=e=>{this.slot=+e.target.value;this.dome();};
+      $('#scDome').onclick=$('#scCons').onclick=e=>{const c=e.target.closest('[data-c]');if(c)this.story(c.dataset.c);};
       $('#scSkyMap').onclick=e=>{const b=e.target.closest('[data-v]');if(b)this.mapView(b.dataset.v);};
       $('#scHS').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;this.hsel=b.dataset.h;$('#scHS').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));this.stars();};
       $('#scNS').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;this.nsel=+b.dataset.n;this.stars();};

@@ -96,7 +96,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
     <li><b>地上</b>：気象庁 アメダスの最新の観測値（10分ごと）。ランキングは北海道内の観測点だけ。ライブカメラは各サイトのページを開きます。</li>
     <li><b>大地</b>：気象庁の噴火警報・予報と、地震の情報（震源・震度に関する情報）。北海道とその周りの海だけを表示しています。<b>防災の判断は、必ず気象庁や自治体の発表で確かめてください。</b></li>
     <li><b>星空</b>：星と惑星の位置は astronomy-engine で計算。ISS（国際宇宙ステーション）の軌道は CelesTrak の軌道要素から satellite.js で計算した目安です（数分ずれることがあります）。見える通過＝空が暗く、ISSに日が当たっていて、高さ10度以上。オーロラは NOAA 宇宙天気予報センターの Kp 指数（地磁気の乱れ。0〜9）。北海道で見える目安は Kp7 以上で、北の空の低いところが写真で赤く写る程度です。</li>
-    <li><b>星座の話</b>（星空）：ウィキペディア日本語版の各星座の記事（CC BY-SA）を、このサイトで短くまとめたものです。方角と高さ・高くなる時期は計算した目安です。</li>
+    <li><b>星座の話</b>（星空）：ウィキペディア日本語版の各星座の記事（CC BY-SA）を、このサイトで短くまとめたものです。解説の図の星の位置・明るさ・色（スペクトル型）・名前は Wikidata とウィキペディアから。方角と高さ・高くなる時期は計算した目安です。</li>
     <li><b>これから36時間の見どころ</b>：日の出・日の入りとISS・流星群は「星空」で選んだ場所の計算、チャンスは「絶景」の判定が「チャンスあり」以上のものです。<b>地図の「全画面」</b>では下のボタンで見る高さを切り替え、時刻のつまみは←→キーでも動きます（Escで閉じる）。</li>
     <li><b>星が見える％</b>（星空）：23の地域・星の名所の代表地点の雲の予報から、(1−低い雲)×(1−中くらいの雲)×(1−高い雲の半分) を時間ごとに出し、気象庁・欧州（ECMWF）・米国（GFS）の3モデルで平均した目安です。信頼度は3モデルの差で決め、予報は3夜先までです。</li>
     <li><b>絶景</b>：Open-Meteo の予報（気温・湿度・雲の量・風・視程）から、このページが決めた規則で「チャンス」を出しています。見られることを保証するものではありません。
@@ -599,7 +599,7 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map(e=>`<li><button type="button"
     ['こと',['Vega',[18.746,37.61,4.3],[18.835,33.36,3.5],[18.982,32.69,3.2],[18.908,36.90,4.3]],[[0,1,2,3,4,1]]],
     ['わし',['Altair',[19.771,10.61,2.7],[19.922,6.41,3.7],[19.425,3.11,3.4],[19.090,13.86,3],[20.188,-.82,3.2],[19.104,-4.88,3.4]],[[1,0,2,5],[4,3,0],[3,6]]],
     ['ヘルクレス',[[16.503,21.49,2.8],[16.688,31.60,2.8],[16.715,38.92,3.5],[17.251,36.81,3.2],[17.005,30.93,3.9],[17.250,24.84,3.1],[17.244,14.39,3.3]],[[0,1,2,3,4,1],[4,5,6]]],
-    ['かんむり',[[15.548,29.11,3.7],[15.464,31.36,3.7],[15.578,26.71,2.2],[15.713,26.30,3.8],[15.960,26.88,4.1]],[[1,0,2,3,4]]],
+    ['かんむり',[[15.464,29.11,3.7],[15.548,31.36,3.7],[15.578,26.71,2.2],[15.713,26.30,3.8],[15.960,26.88,4.1]],[[1,0,2,3,4]]],
     ['うしかい',['Arcturus',[14.750,27.07,2.4],[15.258,33.31,3.5],[15.032,40.39,3.5],[14.535,38.31,3],[14.530,30.37,3.6],[13.911,18.40,2.7]],[[6,0,1,2,3,4,5,0]]],
     ['おとめ',['Spica',[12.694,-1.45,2.7],[13.036,10.96,2.8],[12.927,3.40,3.4],[11.845,1.76,3.6],[13.578,-.60,3.4]],[[2,3,1,4],[1,0,5,3]]],
     ['しし',['Regulus',[10.122,16.76,3.5],'Algieba',[10.278,23.42,3.4],[9.879,26.01,3.9],[9.764,23.77,3],'Zosma','Denebola',[11.237,15.43,3.3]],[[0,1,2,3,4,5],[2,6,7,8,0]]],
@@ -743,6 +743,39 @@ function skyPos(q,cat){
   for(const s of cat){rx+=Math.cos(s[0]*Math.PI/12);ry+=Math.sin(s[0]*Math.PI/12);}
   const ra=(Math.atan2(ry,rx)*12/Math.PI+24)%24,day=(80+((ra-8.42+24)%24)*365/24)%365,t=new Date(Date.UTC(2027,0,1)+day*864e5);
   return {az:(Math.atan2(y,x)*180/Math.PI+360)%360,alt:a/q.length,circ:cat.every(s=>s[1]>47),season:`${t.getUTCMonth()+1}月${t.getUTCDate()<=10?'上旬':t.getUTCDate()<=20?'中旬':'下旬'}`};
+}
+/* 星座の形の図。北が上・東が左。色は星の種類（スペクトル型）から。g＝{s:[赤経(時),赤緯(度),等級,型,名前?], l:結ぶ順番} */
+const STARC={O:['#9db8ff','青白'],B:['#a9c6ff','青白'],A:['#eef3ff','白'],F:['#fff3cf','黄白'],G:['#ffd84d','黄色'],K:['#ffa23e','オレンジ'],M:['#ff5a3c','赤']};
+const starColor=k=>(STARC[k]||['#eef3ff'])[0];
+function starFig(g,title){
+  const R=Math.PI/180,W=340,H=230,PAD=34;
+  let vx=0,vy=0,vz=0;
+  for(const a of g.s){const ra=a[0]*15*R,d=a[1]*R;vx+=Math.cos(d)*Math.cos(ra);vy+=Math.cos(d)*Math.sin(ra);vz+=Math.sin(d);}
+  const ra0=Math.atan2(vy,vx),d0=Math.atan2(vz,Math.hypot(vx,vy));
+  const q=g.s.map(a=>{const dr=a[0]*15*R-ra0,d=a[1]*R,c=Math.sin(d0)*Math.sin(d)+Math.cos(d0)*Math.cos(d)*Math.cos(dr);
+    return [-Math.cos(d)*Math.sin(dr)/c,-(Math.cos(d0)*Math.sin(d)-Math.sin(d0)*Math.cos(d)*Math.cos(dr))/c];});
+  const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2;
+  const k=Math.min((W-PAD*2)/(Math.max(...xs)-Math.min(...xs)||1e-6),(H-PAD*2)/(Math.max(...ys)-Math.min(...ys)||1e-6));
+  const P=q.map(p=>[W/2+(p[0]-mx)*k,H/2+(p[1]-my)*k]),rad=m=>Math.max(2.2,Math.min(8,6.6-m*1.15)),f=v=>v.toFixed(1);
+  let o=g.l.map(l=>`<polyline points="${l.map(i=>f(P[i][0])+','+f(P[i][1])).join(' ')}" class="scfl"/>`).join('');
+  g.s.forEach((a,i)=>{const [x,y]=P[i],r=rad(a[2]),c=starColor(a[3]);
+    o+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(r*2.3)}" fill="${c}" class="scfh${a[4]?' tw':''}" style="animation-delay:-${(i*.7%3).toFixed(1)}s"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}"/>`;});
+  /* 名前は、ほかの名前や星に重ならない場所に置く */
+  const box=P.map(([x,y],i)=>{const r=rad(g.s[i][2]);return [x-r,y-r,x+r,y+r];});
+  const hit=b=>box.reduce((n,c)=>n+(b[0]<c[2]&&b[2]>c[0]&&b[1]<c[3]&&b[3]>c[1]?1:0),0)+(b[0]<2||b[2]>W-2||b[1]<2||b[3]>H-2?5:0);
+  g.s.map((a,i)=>[a,i]).filter(([a])=>a[4]).sort((a,b)=>a[0][2]-b[0][2]).forEach(([a,i])=>{
+    const [x,y]=P[i],r=rad(a[2])+4,w=a[4].length*11.5;
+    const cand=[[x+r,y+4,'start'],[x-r,y+4,'end'],[x,y+r+10,'middle'],[x,y-r-2,'middle'],[x+r*.7,y-r*.7,'start'],[x+r*.7,y+r+7,'start'],[x-r*.7,y-r*.7,'end'],[x-r*.7,y+r+7,'end'],[x+r,y+18,'start'],[x-r,y-10,'end'],[x,y+r+23,'middle'],[x,y-r-16,'middle']]
+      .map(([tx,ty,an])=>{const l=an==='start'?tx:an==='end'?tx-w:tx-w/2;return {tx,ty,an,b:[l,ty-10,l+w,ty+3]};});
+    const best=cand.reduce((m,c)=>hit(c.b)<hit(m.b)?c:m);box.push(best.b);
+    o+=`<text x="${f(best.tx)}" y="${f(best.ty)}" text-anchor="${best.an}" class="scfn" fill="${starColor(a[3])}">${esc(a[4])}</text>`;});
+  const named=g.s.filter(a=>a[4]).sort((a,b)=>a[2]-b[2]),warm=named.find(a=>a[3]==='M')||named.find(a=>a[3]==='K'),cool=named.find(a=>a[3]==='O'||a[3]==='B')||named.find(a=>a[3]==='A');
+  const dot=x=>`<i class="scfd" style="background:${starColor(x[3])}"></i><b>${esc(x[4])}</b>`;
+  const play=warm&&cool?`${STARC[warm[3]][1]}の${dot(warm)}と、${STARC[cool[3]][1]}の${dot(cool)}。色の違いを見比べてみて。`
+    :named.length&&named.every(a=>a[3]==='B'||a[3]==='O')?'どれも青白く光る、熱い星の仲間です。'
+    :warm?`${dot(warm)}は${STARC[warm[3]][1]}の星。空で色を確かめてみて。`:'';
+  return `<figure class="scfig"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}の星の並び">${o}</svg>
+<figcaption>${play?`<span class="scfp">${play}</span>`:''}<span class="scfk">${named.map(a=>`<span><i style="background:${starColor(a[3])}"></i>${esc(a[4])}${STARC[a[3]]?`<small>${STARC[a[3]][1]}</small>`:''}</span>`).join('')}</span></figcaption></figure>`;
 }
 const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get('nature.scope.place')||'home',lay:null,timer:null,rec:null,ps:null,pkey:'',slot:null,
     obs(){const p=PLACES.find(x=>x[0]===this.place)||PLACES[0];if(p[0]==='home'){const h=window.NatureHome?window.NatureHome.get():{lat:43.06,lon:141.35,label:'札幌'};return {lat:h.lat,lon:h.lon,n:h.label};}return {lat:p[2],lon:p[3],n:p[1]};},
@@ -890,8 +923,8 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       const season=p.circ?'北海道では一年中、北の空に出ています（季節で高さと向きが変わります）。':`夜8時ごろにいちばん高くなるのは、${p.season}ごろです。`;
       const parts=[['f','特徴'],['m','ギリシャ神話'],['h','見つけ方']];
       dl.innerHTML=`<div class="mdlgh"><div><h2 id="scStT">${esc(st&&st.t||conName(n))}</h2><p class="muted">${md(d)} ${hm(d)}：${now}</p></div><button type="button" class="dlgx" aria-label="閉じる">×</button></div>
-<div class="mdlgb">${st?`${parts.map(([k,l])=>`<section class="scstp"><h3>${l}</h3><p>${esc(st[k])}</p>${k==='h'?`<p class="scstn">${season}<br>上の方角と高さは、星図の時刻と場所で計算した目安です。</p>`:''}</section>`).join('')}
-<p class="mdnote2">出典：<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(st.w)}" target="_blank" rel="noopener">ウィキペディア「${esc(st.w)}」</a>（CC BY-SA）を短くまとめました。神話には、ほかの伝わり方もあります。</p>`:'<p class="err">解説を読み込めませんでした。通信を確かめて、もう一度押してください。</p>'}</div>`;
+<div class="mdlgb">${st?`${st.g?starFig(st.g,st.t||conName(n)):''}${parts.map(([k,l])=>`<section class="scstp"><h3>${l}</h3><p>${esc(st[k])}</p>${k==='h'?`<p class="scstn">${season}<br>上の方角と高さは、星図の時刻と場所で計算した目安です。</p>`:''}</section>`).join('')}
+<p class="mdnote2">出典：<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(st.w)}" target="_blank" rel="noopener">ウィキペディア「${esc(st.w)}」</a>（CC BY-SA）を短くまとめました。神話には、ほかの伝わり方もあります。<br>図は北が上（実際の空では、時刻によって傾いて見えます）。星は表面の温度が高いほど青白く、低いほど赤く見えます。図の色は分かりやすく強めています。位置・色・名前は Wikidata とウィキペディアから。</p>`:'<p class="err">解説を読み込めませんでした。通信を確かめて、もう一度押してください。</p>'}</div>`;
       if(!dl.open)dl.showModal();
     },
     async iss(){

@@ -328,5 +328,7 @@ html.scnoscroll,html.scnoscroll body{overflow:hidden}
 .sccmore summary{min-height:44px;display:flex;align-items:center;font-size:13.5px;color:var(--ink2);cursor:pointer}
 .scdome [data-c]{cursor:pointer;text-decoration:underline}
 @media (min-width:641px){.scstd{width:min(560px,calc(100vw - 20px))}}
-.scstd [data-pane] p{margin:12px 0;line-height:1.85}
+.scstp{margin:0 0 16px}
+.scstp h3{margin:0 0 4px;font-size:15px;color:var(--pri)}
+.scstp p{margin:0 0 6px;line-height:1.8}
 .scstd .scstn{font-size:13px;color:var(--ink2)}

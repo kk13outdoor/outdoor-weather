@@ -884,18 +884,13 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       const p=this.seen&&this.seen[n];if(!p)return;
       let dl=this.dlg;
       if(!dl){dl=this.dlg=document.createElement('dialog');dl.className='mdlg scstd';dl.setAttribute('aria-labelledby','scStT');document.body.append(dl);
-        dl.addEventListener('click',e=>{if(e.target===dl||e.target.closest('.dlgx')){dl.close();return;}
-          const b=e.target.closest('[data-tab]');if(!b)return;this.tab=b.dataset.tab;
-          dl.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-          dl.querySelectorAll('[data-pane]').forEach(x=>{x.hidden=x.dataset.pane!==this.tab;});});}
+        dl.addEventListener('click',e=>{if(e.target===dl||e.target.closest('.dlgx'))dl.close();});}
       let st=null;try{st=(await window.NatureData.load('sky-story')).list[n];}catch(e){}
-      if(!this.tab)this.tab='f';
       const d=this.seenAt,now=p.alt>0?`${dir8(p.az)}の空・高さ${Math.max(1,Math.round(p.alt))}°${p.alt<15?'（低いので、開けた場所で）':''}`:'地平線の下（この時刻は見えません）';
       const season=p.circ?'北海道では一年中、北の空に出ています（季節で高さと向きが変わります）。':`夜8時ごろにいちばん高くなるのは、${p.season}ごろです。`;
-      const tabs=[['f','特徴'],['m','ギリシャ神話'],['h','見つけ方']];
+      const parts=[['f','特徴'],['m','ギリシャ神話'],['h','見つけ方']];
       dl.innerHTML=`<div class="mdlgh"><div><h2 id="scStT">${esc(st&&st.t||conName(n))}</h2><p class="muted">${md(d)} ${hm(d)}：${now}</p></div><button type="button" class="dlgx" aria-label="閉じる">×</button></div>
-<div class="mdlgb">${st?`<div class="scseg" role="group" aria-label="読む内容">${tabs.map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${k===this.tab}">${l}</button>`).join('')}</div>
-${tabs.map(([k])=>`<div data-pane="${k}"${k===this.tab?'':' hidden'}><p>${esc(st[k])}</p>${k==='h'?`<p class="scstn">${season}<br>上の方角と高さは、星図の時刻と場所で計算した目安です。</p>`:''}</div>`).join('')}
+<div class="mdlgb">${st?`${parts.map(([k,l])=>`<section class="scstp"><h3>${l}</h3><p>${esc(st[k])}</p>${k==='h'?`<p class="scstn">${season}<br>上の方角と高さは、星図の時刻と場所で計算した目安です。</p>`:''}</section>`).join('')}
 <p class="mdnote2">出典：<a href="https://ja.wikipedia.org/wiki/${encodeURIComponent(st.w)}" target="_blank" rel="noopener">ウィキペディア「${esc(st.w)}」</a>（CC BY-SA）を短くまとめました。神話には、ほかの伝わり方もあります。</p>`:'<p class="err">解説を読み込めませんでした。通信を確かめて、もう一度押してください。</p>'}</div>`;
       if(!dl.open)dl.showModal();
     },

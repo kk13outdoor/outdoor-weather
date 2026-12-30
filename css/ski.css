@@ -174,3 +174,78 @@
   .skdlg .mdlgb{padding-top:6px}.skdlg .sk3d{height:calc(100dvh - 150px);min-height:220px}
   .skbase{display:inline-flex;margin-right:16px}.skdlg .md3dbar{margin:4px 0}.skdlg .md3dbar .btn{min-height:36px}
 }
+
+/* ---------- 詳しい画面：地図の天気札・時刻の帯・番号 ---------- */
+.skmapbox{position:relative}
+.skfoc{position:absolute;top:8px;right:8px;z-index:4;display:flex;background:var(--bg);border:1px solid var(--ink2)}
+.skfoc[hidden]{display:none}
+.skfoc button{min-height:36px;min-width:52px;padding:0 10px;border:0;background:none;color:var(--ink);font:700 13px inherit;font-family:inherit;cursor:pointer}
+.skfoc button[aria-pressed="true"]{background:var(--pri);color:var(--pritx)}
+.skdlg .sk3d.big{height:calc(100dvh - 120px)}
+.skmwx{pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--ink2);padding:4px 8px;font-size:12px;line-height:1.35;white-space:nowrap;z-index:3}
+.skmwx p{display:flex;align-items:center;gap:6px;margin:0}
+.skmwx .skic{width:22px;height:22px}
+.skmwx b{font:700 19px/1.2 var(--num)}
+.skmwx em{font:700 13px var(--num);font-style:normal}
+.skmwx small{display:block;font-size:11.5px}
+.skmwx i{display:inline-block;font-style:normal;margin-right:3px;font-weight:700}
+.sksnt{color:#1668c4}.skrnt{color:#c2386b}
+.skmwx .warn,.skbars .warn{color:var(--warntx);font-weight:700}.skmwx .bad,.skbars .bad{color:var(--badtx);font-weight:700}
+.skmno{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--c);color:#fff;font:700 12px/1 var(--num);cursor:pointer;z-index:2}
+.skmno[hidden]{display:none}
+.skno{display:inline-block;min-width:20px;height:20px;padding:0 3px;border-radius:10px;background:var(--c);color:#fff;font:700 11px/20px var(--num);text-align:center;margin-right:6px}
+.skcs button[hidden]{display:none}
+.sklg button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--axis);background:none;color:var(--ink);font:inherit;cursor:pointer}
+.sklg button[aria-pressed="true"]{border-color:var(--pri);background:var(--sel);font-weight:700}
+.sklg span{min-height:36px}
+.sklg i.zn{width:16px;height:12px;border-radius:0;background:#fff;border:2px dashed #0f3d73}
+.skhint{margin-top:2px}
+.sktime{margin-top:8px;border-top:var(--rule);padding-top:8px}
+.sktdays{display:flex;overflow-x:auto;gap:4px}
+.sktdays button{flex:1 0 auto;min-width:64px;min-height:44px;padding:4px 6px;border:1px solid var(--axis);background:none;color:var(--ink);cursor:pointer}
+.sktdays button small{display:block;font-size:11.5px}
+.sktdays b{font:700 15px var(--num)}.sktdays b small{display:inline!important}
+.sktdays button[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
+.skthr{display:flex;align-items:center;gap:12px;margin-top:6px}
+.skthr .btn{min-width:92px}
+.skthr output{font:700 18px var(--num)}
+.skthr span{margin-left:auto;font-size:12px;color:var(--ink2);white-space:nowrap}
+.skthr i,.skchl i{display:inline-block;width:8px;height:11px;margin:0 4px 0 10px}
+i.sksn{background:#2f86d8}i.skrn{background:#d8457a}
+.skbars{display:grid;grid-template-columns:32px repeat(24,minmax(0,1fr));margin-top:4px}
+.skbars button{display:block;padding:0 1px;border:0;background:none;color:var(--ink);cursor:pointer;min-width:0}
+.skbars button[aria-pressed="true"]{background:var(--sel);box-shadow:inset 0 0 0 2px var(--pri)}
+.skbars button span,.skblab span{display:flex;align-items:flex-end;justify-content:center;height:30px;border-bottom:var(--rule)}
+.skbars button i{display:block;width:100%;max-width:12px}
+.skbars button .skgu,.skblab span:nth-child(3){height:18px;align-items:center;font:11px var(--num)}
+.skbars button .skbh,.skblab span:nth-child(4){height:16px;border:0;align-items:center;font:11px var(--num);color:var(--ink2);white-space:nowrap}
+.skblab span{justify-content:flex-start;font-size:11px;color:var(--ink2)}
+.sktime input[type=range]{width:calc(100% - 32px);margin-left:32px;min-height:32px;accent-color:var(--pri)}
+/* 詳しい天気の欄 */
+.skh4{margin:18px 0 8px;font-size:15px}.skh4 small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
+.skpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.skpt{border-top:var(--rulei);padding-top:6px}
+.skpt h4{margin:0;font-size:15px}.skpt h4 small{font-weight:400;color:var(--ink2)}
+.skpw{display:flex;align-items:center;gap:10px;margin:4px 0}.skpw .skic{width:36px;height:36px}.skpw b{font:700 26px var(--num)}.skpw small{font-size:14px}
+.skpt dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin:0}
+.skpt dt{font-size:11.5px;color:var(--ink2)}.skpt dd{margin:0;font-size:12.5px}.skpt dd b{font:700 17px var(--num)}
+.skpt dd.warn,.skwt td.warn{color:var(--warntx)}.skpt dd.bad,.skwt td.bad{color:var(--badtx)}
+.skch{display:block;width:100%;max-width:820px;height:auto;min-height:150px}
+.skch .sky{font-size:12px;fill:var(--ink2)}
+.skch .sk0{stroke:var(--ink2);stroke-dasharray:4 3}.skch .skax{stroke:var(--axis)}
+.skch .skt1,.skch .skt2{fill:none;stroke-width:2.5;stroke:#e0662b}.skch .skt2{stroke:#8a949e;stroke-width:2}
+.skch .sksn{fill:#2f86d8}.skch .skrn{fill:#d8457a}
+.skch .skcur{fill:var(--sel)}
+.skchl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px;color:var(--ink2)}
+.skchl i{margin:0 4px 0 0}.skchl i.l1,.skchl i.l2{width:14px;height:3px;vertical-align:middle;background:#e0662b}.skchl i.l2{background:#8a949e}
+.skchl i.b1{background:#2f86d8}.skchl i.b2{background:#d8457a}
+.skhx .sktab{font-size:13px}
+.skhx th,.skhx td{padding:6px 8px 6px 0;text-align:center;min-width:44px}
+.skhx th[scope=row],.skhx thead th:first-child{position:sticky;left:0;background:var(--bg);text-align:left;z-index:1}
+.skhx .skgr th{text-align:left;font-size:12.5px;background:var(--sel);position:static}.skhx .skgr span{position:sticky;left:4px}
+.skhx .sel{background:var(--sel)}
+.skhx td.past{opacity:.5}
+.skhx td small{font-size:10.5px}.skhx td .skdir{display:block}
+.skhx thead button,.skwt th button{min-height:32px;border:0;background:none;color:var(--pri);font:inherit;font-weight:700;cursor:pointer;padding:0}
+.skwt tr.sel{background:var(--sel)}
+.skwt th,.skwt td{white-space:nowrap}

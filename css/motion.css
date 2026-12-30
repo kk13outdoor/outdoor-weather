@@ -1,0 +1,60 @@
+/* 動きと余白の仕上げ（js/motion.js と対）。ほかのCSSの後に読む。この2つを外せば、前の見た目に戻る */
+:root{--mv-ease:cubic-bezier(.22,1,.36,1);--nbh:52px}
+html{scroll-padding-top:calc(var(--nbh) + 12px)}
+
+/* 上の帯：いつも上に残り、下の内容がうっすら透ける（ガラス風） */
+.nbar{position:sticky;top:0;z-index:1100;transition:background-color .35s var(--mv-ease)}
+body.mv-scrolled .nbar{background:color-mix(in srgb,var(--hdr) 80%,transparent);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px)}
+.nfab{display:none!important}
+.ovbar,.jump{top:var(--nbh)}
+@media (max-width:600px){.scmodes{top:var(--nbh)!important}}
+
+/* 帯を常に残すので、全画面の地図・図と説明の小窓は、帯（1100）より上に出す */
+.mapwrap.full,.scmapw.scfull,.frchart.frfull{z-index:1500}
+.ntip{z-index:1600}
+
+/* 余白と文字：少しゆったり、見出しは大きく締める */
+.band{padding-top:clamp(36px,5.6vw,84px);padding-bottom:clamp(36px,5.6vw,84px)}
+.pgt h2,.ovh h2{font-size:clamp(32px,5vw,56px);letter-spacing:.01em;line-height:1.15}
+h1,h2,h3{font-feature-settings:"palt"}
+
+/* 下線の切り替え：選んだ先へ、すべるように動く */
+.mv-ink{position:absolute;left:0;top:0;height:3px;width:0;border-radius:2px;background:var(--pri);pointer-events:none;transition:transform .45s var(--mv-ease),width .45s var(--mv-ease)}
+.ntabs .mv-ink{background:#fff}
+.mv-has{position:relative}
+.seg.mv-has button[aria-pressed=true]::after{background:transparent}
+.ntabs.mv-has a[aria-current="page"]{border-bottom-color:transparent}
+
+/* ボタン：押すと少し沈む */
+.btn,.seg button,.nbar button,.skrow,.skst,.scmode,.sctc,.nitem,#frArea button{transition:transform .18s var(--mv-ease),background-color .25s,border-color .25s,color .25s,opacity .25s}
+.btn:active:not(:disabled),.seg button:active,.skst:active,.scmode:active,#frArea button:active{transform:scale(.95)}
+.nbar button:active,.sctc:active{transform:scale(.97)}
+
+/* 一覧の行：指す・押すで反応する */
+.skrow{position:relative}
+.skrow:active{transform:scale(.992)}
+@media (hover:hover){.skrow:hover{transform:translateX(4px)}}
+
+/* チェック欄はスイッチに */
+#pg-ski input[type=checkbox],#pg-mtdata input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:44px;height:26px;margin:0 4px 0 0;border:0;border-radius:13px;background:var(--axis);position:relative;vertical-align:middle;cursor:pointer;transition:background-color .3s var(--mv-ease)}
+#pg-ski input[type=checkbox]::after,#pg-mtdata input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .35s var(--mv-ease)}
+#pg-ski input[type=checkbox]:checked,#pg-mtdata input[type=checkbox]:checked{background:var(--pri)}
+#pg-ski input[type=checkbox]:checked::after,#pg-mtdata input[type=checkbox]:checked::after{transform:translateX(18px)}
+
+/* 小窓・ダイアログ：下からふわっと */
+@media (prefers-reduced-motion:no-preference){
+  dialog[open]{animation:mv-up .42s var(--mv-ease)}
+  dialog[open]::backdrop{animation:mv-fade .42s ease}
+  .ndrawer{animation:mv-side .42s var(--mv-ease)}
+  .ntip{animation:mv-up .28s var(--mv-ease)}
+  /* 最初の画面：見出しの絵が下から立ち上がり、稜線を描いて、文字が出る */
+  .ridge.mv-intro svg>:not(text){animation:mv-rise 1.1s var(--mv-ease) backwards}
+  .ridge.mv-intro svg .edge{stroke-dasharray:1;animation:mv-rise 1.1s var(--mv-ease) backwards,mv-draw 1.6s var(--mv-ease) .1s backwards}
+  .ridge.mv-intro svg text{animation:mv-fade .8s ease .7s backwards}
+}
+@keyframes mv-up{from{opacity:0;transform:translateY(18px)}}
+@keyframes mv-side{from{transform:translateX(-100%)}}
+@keyframes mv-fade{from{opacity:0}}
+@keyframes mv-rise{from{opacity:0;transform:translateY(34px)}}
+@keyframes mv-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.mv-ink,.btn,.seg button{transition:none}}

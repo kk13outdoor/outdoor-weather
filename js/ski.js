@@ -295,6 +295,7 @@ function open(id){
   d.innerHTML=`<div class="mdlgh"><div><h2 id="skT">${esc(o.n)} ${star(o.id)}</h2><p class="muted">${esc(o.ct)}・${esc(RN[o.r])}・規模 ${SZ[size(o)]}・${esc(st.t)}</p></div><button type="button" class="dlgx" aria-label="閉じる">×</button></div>
 <div class="mdlgb">
 <div id="sk3w"></div>
+<section class="mdsec"><h3>山頂・山麓の詳しい天気</h3><div id="skDtl"></div></section>
 <section class="mdsec" id="skWx"></section>
 <section class="mdsec"><h3>スキー場のデータ</h3><dl class="mdfacts">
 ${f('規模',SZ[size(o)])}${f('コース数',cnt(o,'c'))}${f('リフト・ゴンドラ',cnt(o,'l')+(o.g&&o.lf?`<small>うちゴンドラなど${o.g}</small>`:''))}
@@ -311,6 +312,7 @@ ${o.d?`<section class="mdsec"><h3>お得なプラン・割引</h3><ul class="mdu
   d.querySelector('.mdlgh').onclick=e=>{const v=e.target.closest('[data-fav]');if(v){setF(id);v.outerHTML=star(id);draw();}};
   d.querySelector('[data-share]').onclick=async e=>{const b=e.currentTarget,u=location.origin+location.pathname+'?p=ski&r='+id;try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:o.n+'｜Nature SKI RESORT',url:u});else{await navigator.clipboard.writeText(u);b.textContent='リンクをコピーしました';}}catch(x){if(x.name!=='AbortError')b.textContent='コピーできませんでした';}};
   if(!d.open)d.showModal();d.querySelector('.mdlgb').scrollTop=0;setURL(id);
+  const X=window.NatureSkiWx;X.start(o.id,day);X.mount(d.querySelector('#skDtl'),o);
   wxBox(o);if(!wx[o.id]){loadWx([o]).then(()=>{if(d.open&&d.dataset.id===id)wxBox(o);draw();});}
   view3(o);
 }
@@ -321,12 +323,13 @@ function wxBox(o){
   const paint=()=>{const x=w[s];b.innerHTML=h+`<div class="skwk" role="group" aria-label="見る日">${days.map((d,i)=>{const y=w[d];return `<button type="button" data-d="${d}" ${y?'':'disabled'} aria-pressed="${d===s}"><small>${i===0?'今日':i===1?'明日':md(d)}(${wd(d)})</small>${badge(y?y.g:null)}<small>${y?Math.round(y.s1)+'cm':'—'}</small></button>`;}).join('')}</div>
 <p class="skwl">${badge(x.g,'big')}<span><b>新雪 ${GR[x.ns]}</b>　朝9時までの24時間に ${Math.round(x.s1)}cm（その前の24時間 ${Math.round(x.s2)}cm）<br><b>天気 ${GR[x.wt]}</b>　${x.why.length?esc(x.why.join('、')):'風も弱く、目立った注意点なし'}</span></p>
 <p class="sklb">いまを中心にした新雪</p><div class="skws">${WIN.slice(1).map(v=>{const q=winAll(o,v),c=q&&q.c;return `<div><small>${v.n}</small><b>${q?Math.round(c):'—'}<small>cm</small></b>${badge(q?wg(c,v):null)}<small>${q?(q.src?'実測 '+esc(q.src):'推定'):''}</small></div>`;}).join('')}</div>${am[o.id]?`<p class="skm skam">近くの観測（気象庁アメダス <a href="${AMD}#amdno=${am[o.id].id}" target="_blank" rel="noopener">${esc(am[o.id].n)}</a>・${am[o.id].km}km先・標高${am[o.id].alt}m、${am[o.id].h}時）：積雪 <b>${am[o.id].d}cm</b>。山の上は、これより多いのがふつうです。</p>`:''}
-<div class="scroll"><table class="sktab skhr"><thead><tr><th>時刻</th>${x.hr.map(r=>`<th>${r[0]}時</th>`).join('')}</tr></thead><tbody>
+<details class="skper2"><summary>中腹の3時間ごと（評価に使う値）</summary><div class="scroll"><table class="sktab skhr"><thead><tr><th>時刻</th>${x.hr.map(r=>`<th>${r[0]}時</th>`).join('')}</tr></thead><tbody>
 <tr><th>天気</th>${x.hr.map(r=>`<td>${icon(r[4]>=.3&&r[4]*1.3>=r[3]?'rain':r[3]>=.4?'snow':r[5]<25?'sun':r[5]<70?'partly':'cloud')}</td>`).join('')}</tr>
 <tr><th>気温（中腹）</th>${x.hr.map(r=>`<td>${r[1]}℃</td>`).join('')}</tr><tr><th>風（山頂付近）</th>${x.hr.map(r=>`<td class="${r[2]>=20?'bad':r[2]>=12?'warn':''}">${r[2]==null?'—':r[2]+'m/s'}</td>`).join('')}</tr>
-<tr><th>前3時間の雪・雨</th>${x.hr.map(r=>`<td>${r[3]>=.1?r[3]+'cm':r[4]>=.1?'雨'+r[4]+'mm':'0'}</td>`).join('')}</tr></tbody></table></div>`;
-    b.querySelector('.skwk').onclick=e=>{const c=e.target.closest('[data-d]');if(c&&!c.disabled){s=c.dataset.d;paint();}};};
+<tr><th>前3時間の雪・雨</th>${x.hr.map(r=>`<td>${r[3]>=.1?r[3]+'cm':r[4]>=.1?'雨'+r[4]+'mm':'0'}</td>`).join('')}</tr></tbody></table></div></details>`;
+    b.querySelector('.skwk').onclick=e=>{const c=e.target.closest('[data-d]');if(c&&!c.disabled){s=c.dataset.d;paint();window.NatureSkiWx.set({day:s});}};};
   paint();
+  window.NatureSkiWx.on(st=>{if(b.isConnected&&st.id===o.id&&w[st.day]&&st.day!==s){s=st.day;paint();}});
 }
 function prices(o){
   if(!o.p)return `<p class="muted">${o.d&&/無料/.test(o.d[0])?esc(o.d[0])+'。':'料金は、公式サイトの文章では確認できませんでした。'}</p>`;
@@ -339,7 +342,8 @@ function prices(o){
 }
 
 /* ---------- 立体地図（コースとリフトの線を、地形に重ねる） ---------- */
-function kill(){if(gl3){try{gl3.remove();}catch(e){}gl3=null;}}
+function kill(){clearInterval(tmr);tmr=0;if(gl3){try{gl3.remove();}catch(e){}gl3=null;}}
+let tmr=0;
 function dec(s){const r=[];let i=0,y=0,x=0;const f=()=>{let b,sh=0,v=0;do{b=s.charCodeAt(i++)-63;v|=(b&31)<<sh;sh+=5;}while(b>=32);return v&1?~(v>>1):v>>1;};while(i<s.length){y+=f();x+=f();r.push([x/1e5,y/1e5]);}return r;}
 /* 地図の種類。イラストは、標高タイルから その場で描く（段々の陰・等高線・木の点） */
 const BASE=[['snow','雪山'],['ill','イラスト'],['std','地形図'],['photo','空中写真']],BK='nature.ski.base.v1';
@@ -387,12 +391,15 @@ function draw3(gl,o,w,m){
   const L=[...C.values()].filter((c,_,A)=>c.len?c.len>=120:!(/^[\x00-\u024f]+$/.test(c.n)&&A.some(x=>x.len&&/[^\x00-\u024f]/.test(x.n)))).sort((a,b)=>a.d-b.d||b.len-a.len);
   const all=P.flatMap(p=>p.g).concat(Lf.flatMap(l=>l.g));
   regIll(gl);
-  w.innerHTML=`<div class="skbase"><span class="sklb">地図の種類</span><div class="seg" role="group" aria-label="地図の種類">${BASE.map(b=>`<button type="button" data-bs="${b[0]}" aria-pressed="${b[0]===base3}">${b[1]}</button>`).join('')}</div></div><div class="md3dbar" role="group" aria-label="見る向き"><button type="button" class="btn" data-v="0">ふもとから</button><button type="button" class="btn" data-v="90">左から</button><button type="button" class="btn" data-v="-90">右から</button><button type="button" class="btn" data-v="180">山の上から</button><button type="button" class="btn" data-z=".7">近づく</button><button type="button" class="btn" data-z="-.7">離れる</button>${L.length||Lf.some(l=>l.n)?'<button type="button" class="btn" data-nm aria-pressed="false">名前を出す</button>':''}</div>
-<div class="md3d sk3d" id="sk3d" role="img" aria-label="${esc(o.n)}のコースの立体地図"></div>
-<p class="sklg"${all.length?'':' hidden'}><span><i style="--c:${DC[0]}"></i>初級</span><span><i style="--c:${DC[1]}"></i>中級</span><span><i style="--c:${DC[2]}"></i>上級</span><span><i style="--c:${DC[3]}"></i>記録なし</span><span><i class="lf"></i>リフト・ゴンドラ</span></p>
+  const Z=zone(P.filter(p=>!p.a).map(p=>p.g).concat(Lf.map(l=>l.g)),P.filter(p=>p.a).map(p=>p.g),o.lat),W4=[[o.lon-1,o.lat-.8],[o.lon+1,o.lat-.8],[o.lon+1,o.lat+.8],[o.lon-1,o.lat+.8],[o.lon-1,o.lat-.8]];
+  w.innerHTML=`<div class="skbase"><span class="sklb">地図の種類</span><div class="seg" role="group" aria-label="地図の種類">${BASE.map(b=>`<button type="button" data-bs="${b[0]}" aria-pressed="${b[0]===base3}">${b[1]}</button>`).join('')}</div></div><div class="md3dbar" role="group" aria-label="見る向き"><button type="button" class="btn" data-v="0">ふもとから</button><button type="button" class="btn" data-v="90">左から</button><button type="button" class="btn" data-v="-90">右から</button><button type="button" class="btn" data-v="180">山の上から</button><button type="button" class="btn" data-z=".7">近づく</button><button type="button" class="btn" data-z="-.7">離れる</button>${L.length||Lf.some(l=>l.n)?'<button type="button" class="btn" data-nm aria-pressed="false">名前を出す</button>':''}<button type="button" class="btn" data-big aria-pressed="false">地図を大きく</button></div>
+<div class="skmapbox"><div class="md3d sk3d" id="sk3d" role="img" aria-label="${esc(o.n)}のコースの立体地図"></div><div class="skfoc" role="group" aria-label="見る場所"><button type="button" data-f="all" aria-pressed="true">全体</button><button type="button" data-f="top" aria-pressed="false">山頂</button><button type="button" data-f="base" aria-pressed="false">山麓</button></div></div>
+<div class="sktime" hidden></div>
+<div class="sklg"${all.length?'':' hidden'}>${['初級','中級','上級','記録なし'].map((n,i)=>L.some(c=>c.d===i)||P.some(p=>p.d===i)?`<button type="button" data-lv="${i}" aria-pressed="false"><i style="--c:${DC[i]}"></i>${n}<small>${L.filter(c=>c.d===i).length||''}</small></button>`:'').join('')}<span><i class="lf"></i>リフト・ゴンドラ</span><span><i class="zn"></i>ゲレンデの範囲</span></div>
+${P.length?'<p class="skm skhint">難しさの色を押すと、その難しさだけを表示します。番号は下の一覧と同じです。矢印は滑る向きです。</p>':''}
 ${P.length?'':`<p class="skm">このスキー場のコースの線は、地図データにまだありません。${Lf.length?'リフトの位置と':''}地形だけを表示しています。</p>`}
 <p class="skpick" id="skPick" role="status"${all.length?'':' hidden'}>コースやリフトの線、下の名前を押すと、長さや斜度が出ます。</p>
-${L.length||Lf.length?`<details class="skcl" ${matchMedia('(min-width:760px)').matches?'open':''}><summary>コース・リフトの一覧（地図の線）</summary><div class="skcs">${L.map((c,i)=>`<button type="button" data-c="${i}"><i style="--c:${DC[c.d]}"></i>${esc(c.n)}${c.len?`<small>${len(c.len)}</small>`:''}</button>`).join('')}${un?`<span class="muted">ほかに、名前の記録がない線が${un}本</span>`:''}</div>${Lf.length?`<div class="skcs">${Lf.map((l,i)=>`<button type="button" data-l="${i}"><i class="lf"></i>${esc(l.n||l.t)}<small>${l.n&&l.t!=='リフト'?esc(l.t)+' ':''}${len(l.len)}</small></button>`).join('')}</div>`:''}</details>`:''}`;
+${L.length||Lf.length?`<details class="skcl" ${matchMedia('(min-width:760px)').matches?'open':''}><summary>コース・リフトの一覧（地図の線）</summary><div class="skcs">${L.map((c,i)=>`<button type="button" data-c="${i}" data-d="${c.d}"><b class="skno" style="--c:${DC[c.d]}">${i+1}</b>${esc(c.n)}${c.len?`<small>${len(c.len)}</small>`:''}</button>`).join('')}${un?`<span class="muted">ほかに、名前の記録がない線が${un}本</span>`:''}</div>${Lf.length?`<div class="skcs">${Lf.map((l,i)=>`<button type="button" data-l="${i}"><i class="lf"></i>${esc(l.n||l.t)}<small>${l.n&&l.t!=='リフト'?esc(l.t)+' ':''}${len(l.len)}</small></button>`).join('')}</div>`:''}</details>`:''}`;
   const ft=(g,pr,a)=>({type:'Feature',properties:pr,geometry:a?{type:'Polygon',coordinates:[g]}:{type:'LineString',coordinates:g}}),fc=f=>({type:'FeatureCollection',features:f});
   /* ふもと→山の上の向き：リフトの下と上の平均から。リフトがなければコースから（線はどちらも 上→下 か 下→上 にそろえてある） */
   const mean=a=>[a.reduce((s,p)=>s+p[0],0)/a.length,a.reduce((s,p)=>s+p[1],0)/a.length];
@@ -409,17 +416,24 @@ ${L.length||Lf.length?`<details class="skcl" ${matchMedia('(min-width:760px)').m
      ill:{type:'raster',tiles:[illURL(br)],tileSize:256,maxzoom:14},
      dem:{type:'raster-dem',tiles:['gsidem://{z}/{x}/{y}'],tileSize:256,maxzoom:14,encoding:'terrarium'},
      dem2:{type:'raster-dem',tiles:['gsidem://{z}/{x}/{y}'],tileSize:256,maxzoom:14,encoding:'terrarium'},
+     zone:{type:'geojson',data:fc(Z.map(r=>ft(r,{},1)))},
+     mask:{type:'geojson',data:fc(Z.length?[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[W4,...Z]}}]:[])},
+     ends:{type:'geojson',data:fc(Lf.flatMap(l=>[l.g[0],l.g.at(-1)]).map(c=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:c}})))},
      area:{type:'geojson',data:fc(P.filter(p=>p.a).map(p=>ft(p.g,{i:p.i,d:p.d},1)))},
      run:{type:'geojson',attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>を加工 ｜ © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',data:fc(P.filter(p=>!p.a).map(p=>ft(p.g,{i:p.i,d:p.d,k:p.k})))},
      lift:{type:'geojson',data:fc(Lf.map(l=>ft(l.g,{i:l.i})))}},
     layers:[{id:'photo',type:'raster',source:'photo',paint:snow(base3==='snow'),layout:vis(/snow|photo/)},{id:'std',type:'raster',source:'std',layout:vis(/std/)},{id:'ill',type:'raster',source:'ill',layout:vis(/ill/)},
      {id:'shade',type:'hillshade',source:'dem2',layout:vis(/snow|std/),paint:{'hillshade-exaggeration':SH[base3]||.55,'hillshade-shadow-color':'#3c5b80','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#7d96b3'}},
+     {id:'mask',type:'fill',source:'mask',paint:{'fill-color':'#10243c','fill-opacity':.3}},
+     {id:'zone',type:'fill',source:'zone',paint:{'fill-color':'#fff','fill-opacity':.28}},
+     {id:'zonel',type:'line',source:'zone',layout:{'line-join':'round'},paint:{'line-color':'#0f3d73','line-width':2,'line-dasharray':[2,1.5]}},
      {id:'area',type:'fill',source:'area',paint:{'fill-color':col,'fill-opacity':.3}},
      {id:'runb',type:'line',source:'run',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['case',['==',['get','k'],1],3,CW[base3]||7],'line-opacity':.85}},
      {id:'run',type:'line',source:'run',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':col,'line-width':['case',['==',['get','k'],1],1.5,4.2]}},
      {id:'sel',type:'line',source:'run',filter:['in',['get','i'],['literal',[]]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffd23f','line-width':9}},
      {id:'selA',type:'line',source:'area',filter:['in',['get','i'],['literal',[]]],paint:{'line-color':'#ffd23f','line-width':5}},
      {id:'liftb',type:'line',source:'lift',paint:{'line-color':'#fff','line-width':4.5}},{id:'lift',type:'line',source:'lift',paint:{'line-color':'#17212b','line-width':2.4,'line-dasharray':[3,1.2]}},
+     {id:'ends',type:'circle',source:'ends',paint:{'circle-radius':4,'circle-color':'#fff','circle-stroke-color':'#17212b','circle-stroke-width':2}},
      {id:'selL',type:'line',source:'lift',filter:['in',['get','i'],['literal',[]]],paint:{'line-color':'#ffd23f','line-width':6}},
      {id:'hit',type:'line',source:'run',paint:{'line-color':'#000','line-opacity':0,'line-width':22}},{id:'hitL',type:'line',source:'lift',paint:{'line-color':'#000','line-opacity':0,'line-width':22}}],
     terrain:{source:'dem',exaggeration:EX[base3]}},
@@ -427,7 +441,7 @@ ${L.length||Lf.length?`<details class="skcl" ${matchMedia('(min-width:760px)').m
    locale:{'CooperativeGesturesHandler.MobileHelpText':'2本指で地図を動かします','CooperativeGesturesHandler.WindowsHelpText':'Ctrl＋スクロールで拡大します','CooperativeGesturesHandler.MacHelpText':'⌘＋スクロールで拡大します'}});
   gl3=map;map.on('error',()=>{});
   let ib=illURL(br);const turn=b=>{const u=illURL(b);if(base3==='ill'&&u!==ib&&map.getSource('ill')){ib=u;map.getSource('ill').setTiles([u]);}};
-  const home=(b,t)=>{turn(b);const cam=B&&map.cameraForBounds(B,{padding:24,bearing:b,maxZoom:15.4});map.easeTo({center:cam?cam.center:[o.lon,o.lat],zoom:cam?cam.zoom+(map.getContainer().clientHeight<300?-.4:map.getContainer().clientWidth<500?-.12:.1):13.4,bearing:b,pitch:60,duration:t});};
+  const home=(b,t)=>{turn(b);const tall=map.getContainer().clientHeight;const cam=B&&map.cameraForBounds(B,{padding:{top:tall<300?30:70,bottom:tall<300?30:70,left:map.getContainer().clientWidth<500?52:40,right:map.getContainer().clientWidth<500?52:40},bearing:b,maxZoom:15.4});map.easeTo({center:cam?cam.center:[o.lon,o.lat],zoom:cam?cam.zoom+(tall<300?-.2:map.getContainer().clientWidth<500?0:.15):13.4,bearing:b,pitch:60,duration:t});};
   let moved=false;map.on('dragstart',()=>moved=true);map.on('resize',()=>{if(!moved)home(map.getBearing(),0);});
   home(br,0);map.once('load',()=>{if(gl3===map)home(br,0);});
   const pick=w.querySelector('#skPick'),show=(ps,ls)=>{map.setFilter('sel',['in',['get','i'],['literal',ps]]);map.setFilter('selA',['in',['get','i'],['literal',ps]]);map.setFilter('selL',['in',['get','i'],['literal',ls]]);};
@@ -437,8 +451,24 @@ ${L.length||Lf.length?`<details class="skcl" ${matchMedia('(min-width:760px)').m
   const lift=(l,fly)=>{show([],[l.i]);pick.innerHTML=`<i class="skdot lf"></i><b>${esc(l.n||l.t)}</b>　${esc(l.t)}${l.oc?`・${l.oc}人乗り`:''}・長さ ${U.fmtE(l.len)}m・標高差 ${U.fmtE(l.dz)}m（地図からの目安）`;if(fly)go(l.g);};
   map.on('click',e=>{const f=map.queryRenderedFeatures(e.point,{layers:['hit','hitL','area']});if(!f.length){show([],[]);return;}const a=f[0];if(a.layer.id==='hitL')return lift(Lf[a.properties.i]);const p=P[a.properties.i];if(p.n)course(C.get(p.n)||{n:p.n,d:p.d,len:p.len,dz:p.dz,mx:p.mx,ps:[p.i]});else{show([p.i],[]);pick.innerHTML=`<i class="skdot" style="--c:${DC[p.d]}"></i><b>${p.k===1?'連絡コース':'名前の記録がないコース'}</b>　${dt(p.d,p.len,p.dz,p.mx,p.av)}`;}});
   for(const y of ['hit','hitL','area']){map.on('mouseenter',y,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',y,()=>map.getCanvas().style.cursor='');}
-  let nm=null;const tidy=()=>{if(!nm)return;const box=[];for(const x of nm)x.getElement().style.visibility='';for(const x of nm){const r=x.getElement().getBoundingClientRect(),hit=box.some(b=>r.left<b.right+2&&r.right>b.left-2&&r.top<b.bottom+2&&r.bottom>b.top-2);if(hit)x.getElement().style.visibility='hidden';else box.push(r);}};map.on('moveend',tidy);map.on('idle',tidy);
-  const names=on=>{if(nm)nm.forEach(x=>x.remove());nm=null;if(!on)return;const mk=(t,g,c)=>{const e=document.createElement('div');e.className='sknm '+c;e.textContent=t;return new gl.Marker({element:e,anchor:'bottom'}).setLngLat(g[g.length>>1]).addTo(map);};
+  /* 重なる札は、大事な順（天気札→番号→名前）に残す */
+  let nm=null,num=[],card=[],lv=null;
+  const tidy=()=>{const box=card.map(x=>x.getElement().getBoundingClientRect());for(const x of num.concat(nm||[])){const e=x.getElement();if(e.hidden)continue;e.style.visibility='';const r=e.getBoundingClientRect();if(box.some(b=>r.left<b.right+1&&r.right>b.left-1&&r.top<b.bottom+1&&r.bottom>b.top-1))e.style.visibility='hidden';else box.push(r);}};map.on('moveend',tidy);map.on('idle',tidy);
+  const mid=g=>{const d=g.slice(1).map((p,i)=>Math.hypot(p[0]-g[i][0],p[1]-g[i][1]));let h=d.reduce((a,b)=>a+b,0)/2;for(let i=0;i<d.length;i++){if(h<=d[i]){const t=d[i]?h/d[i]:0;return [g[i][0]+(g[i+1][0]-g[i][0])*t,g[i][1]+(g[i+1][1]-g[i][1])*t];}h-=d[i];}return g[0];};
+  const main=c=>P[c.ps.slice().sort((a,b)=>P[b].len-P[a].len)[0]].g;
+  num=L.map((c,i)=>{const e=document.createElement('button');e.type='button';e.className='skmno';e.style.setProperty('--c',DC[c.d]);e.textContent=i+1;e.title=c.n;e.setAttribute('aria-label',`${i+1} ${c.n}`);e.dataset.d=c.d;e.onclick=ev=>{ev.stopPropagation();course(c);};return new gl.Marker({element:e}).setLngLat(mid(main(c))).addTo(map);});
+  /* 滑る向きの矢印（線は 上→下 にそろっている） */
+  map.once('load',()=>{if(gl3!==map||map.hasImage('skarr'))return;const cv=Object.assign(document.createElement('canvas'),{width:28,height:28}),c=cv.getContext('2d');c.lineCap=c.lineJoin='round';for(const [s,w] of [['#17212b',8],['#fff',4]]){c.strokeStyle=s;c.lineWidth=w;c.beginPath();c.moveTo(10,7);c.lineTo(19,14);c.lineTo(10,21);c.stroke();}
+    map.addImage('skarr',c.getImageData(0,0,28,28),{pixelRatio:1.6});map.addLayer({id:'arr',type:'symbol',source:'run',layout:{'symbol-placement':'line','symbol-spacing':80,'icon-image':'skarr','icon-allow-overlap':true}},'sel');if(lv!=null)map.setFilter('arr',['==',['get','d'],lv]);});
+  const level=v=>{lv=v;const f=v==null?null:['==',['get','d'],v];for(const y of ['runb','run','arr','area','hit'])if(map.getLayer(y))map.setFilter(y,f);
+    num.forEach(x=>{const e=x.getElement();e.hidden=v!=null&&+e.dataset.d!==v;});w.querySelectorAll('[data-lv]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.lv===v));w.querySelectorAll('[data-c]').forEach(x=>x.hidden=v!=null&&+x.dataset.d!==v);tidy();};
+  /* 山頂と山麓の場所：リフト（なければコース）の端のうち、斜面のいちばん上と下 */
+  const up=p=>(p[0]-o.lon)*Math.cos(o.lat*Math.PI/180)*Math.sin(br*Math.PI/180)+(p[1]-o.lat)*Math.cos(br*Math.PI/180);
+  const ends=(Lf.length?Lf:P).flatMap(l=>[l.g[0],l.g.at(-1)]).sort((a,b)=>up(a)-up(b)),SPOT=ends.length?{base:ends[0],top:ends.at(-1)}:null;
+  const focus=f=>{w.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===f));if(f==='all')return home(map.getBearing(),800);if(!SPOT)return;const a0=up(SPOT.base),a1=up(SPOT.top),g=all.filter(p=>f==='top'?up(p)>=a1-(a1-a0)*.3:up(p)<=a0+(a1-a0)*.3),bb=g.reduce((b,p)=>b.extend(p),new gl.LngLatBounds(SPOT[f],SPOT[f])),cam=map.cameraForBounds(bb,{padding:{top:100,bottom:50,left:56,right:56},bearing:map.getBearing(),maxZoom:14.8});if(cam)map.easeTo({center:cam.center,zoom:cam.zoom,pitch:50,duration:900});};
+  if(!SPOT)w.querySelector('.skfoc').hidden=true;
+  weather(o,w,map,gl,SPOT,c=>{card=c;tidy();});
+  const names=on=>{if(nm)nm.forEach(x=>x.remove());nm=null;if(!on)return tidy();const mk=(t,g,c)=>{const e=document.createElement('div');e.className='sknm '+c;e.textContent=t;return new gl.Marker({element:e,anchor:'bottom'}).setLngLat(g[g.length>>1]).addTo(map);};
     nm=L.slice().sort((a,b)=>b.len-a.len).map(c=>mk(c.n,P[c.ps.slice().sort((a,b)=>P[b].len-P[a].len)[0]].g,'d'+c.d)).concat(Lf.filter(l=>l.n).map(l=>mk(l.n,[l.g.at(-1)],'lf')));tidy();};
   /* 地図の種類の切り替え（選んだものは、この端末で覚える） */
   w.querySelector('.skbase').onclick=e=>{const b=e.target.closest('[data-bs]');if(!b||gl3!==map)return;base3=b.dataset.bs;try{localStorage.setItem(BK,base3);}catch(x){}
@@ -447,9 +477,65 @@ ${L.length||Lf.length?`<details class="skcl" ${matchMedia('(min-width:760px)').m
       const s=snow(base3==='snow');for(const k in s)map.setPaintProperty('photo',k,s[k]);if(SH[base3])map.setPaintProperty('shade','hillshade-exaggeration',SH[base3]);
       map.setPaintProperty('runb','line-width',['case',['==',['get','k'],1],3,CW[base3]||7]);map.setTerrain({source:'dem',exaggeration:EX[base3]});};
     if(map.getLayer('photo')){go2();turn(map.getBearing());}else map.once('load',go2);};
-  w.querySelector('.md3dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v!=null)home(br+ +b.dataset.v,900);else if(b.dataset.z)map.easeTo({zoom:map.getZoom()+ +b.dataset.z,duration:400});
+  w.querySelector('.skfoc').onclick=e=>{const b=e.target.closest('[data-f]');if(b&&gl3===map)focus(b.dataset.f);};
+  w.querySelector('.sklg').onclick=e=>{const b=e.target.closest('[data-lv]');if(b&&gl3===map&&map.getLayer('run'))level(lv===+b.dataset.lv?null:+b.dataset.lv);};
+  w.querySelector('.md3dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.big!=null){const on=w.querySelector('#sk3d').classList.toggle('big');b.setAttribute('aria-pressed',on);b.textContent=on?'地図を小さく':'地図を大きく';moved=false;map.resize();home(map.getBearing(),0);}else if(b.dataset.v!=null)home(br+ +b.dataset.v,900);else if(b.dataset.z)map.easeTo({zoom:map.getZoom()+ +b.dataset.z,duration:400});
     else{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);names(on);}};
-  w.addEventListener('click',e=>{const b=e.target.closest('[data-c],[data-l]');if(!b||gl3!==map)return;if(b.dataset.c!=null)course(L[+b.dataset.c],1);else lift(Lf[+b.dataset.l],1);w.querySelector('#sk3d').scrollIntoView({block:'nearest',behavior:'smooth'});});
+  w.onclick=e=>{const b=e.target.closest('[data-c],[data-l]');if(!b||gl3!==map)return;if(b.dataset.c!=null)course(L[+b.dataset.c],1);else lift(Lf[+b.dataset.l],1);w.querySelector('#sk3d').scrollIntoView({block:'nearest',behavior:'smooth'});};
+}
+/* 地図の上の天気札と、下の時刻の帯。時刻と日は、詳しい天気の欄と共有する */
+function weather(o,w,map,gl,SPOT,done){
+  const X=window.NatureSkiWx,bar=w.querySelector('.sktime');
+  X.load(o).then(d=>{
+    if(gl3!==map||X.state.id!==o.id)return;
+    const ds=X.days(d),today=iso(jst()),f1=v=>v<10?Math.round(v*10)/10:Math.round(v);
+    if(!X.state.day)X.set({day:ds.includes(X.state.want)?X.state.want:ds[0]});
+    const M={};if(SPOT)for(const k of ['top','base']){const e=document.createElement('div');e.className='skmwx '+k;M[k]=new gl.Marker({element:e,anchor:k==='top'?'bottom':'top',offset:[0,k==='top'?-8:8]}).setLngLat(SPOT[k]).addTo(map);}
+    bar.hidden=false;
+    bar.innerHTML=`<div class="sktdays" role="group" aria-label="日を選ぶ">${ds.map(x=>{const s=d.t.reduce((a,t,i)=>a+(t.startsWith(x)?d.top.sn[i]||0:0),0);return `<button type="button" data-day="${x}"><small>${x===today?'今日':X.md(x)}</small><b>雪${Math.round(s)}<small>cm</small></b></button>`;}).join('')}</div>
+<div class="skthr"><button type="button" class="btn" data-play aria-pressed="false">▶ 再生</button><output aria-live="off"></output><span><i class="sksn"></i>雪<i class="skrn"></i>雨</span></div>
+<div class="skbars"></div><input type="range" min="0" max="23" step="1" aria-label="時刻">`;
+    const out=bar.querySelector('output'),rg=bar.querySelector('input'),bars=bar.querySelector('.skbars'),play=bar.querySelector('[data-play]');let shown='';
+    const stop=()=>{clearInterval(tmr);tmr=0;play.textContent='▶ 再生';play.setAttribute('aria-pressed','false');};
+    const paint=()=>{
+      if(gl3!==map||!bar.isConnected)return;const st=X.state,i=X.at(d,st.day,st.hour);
+      bar.querySelectorAll('[data-day]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.day===st.day));
+      if(shown!==st.day){shown=st.day;const ix=Array.from({length:24},(_,h)=>X.at(d,st.day,h)),mx=Math.max(1,...ix.flatMap(j=>j<0?[]:['top','base'].map(k=>Math.max(d[k].sn[j]||0,d[k].rn[j]||0))));
+        const col=(k,j)=>{const s=j<0?0:d[k].sn[j]||0,r=j<0?0:d[k].rn[j]||0,v=Math.max(s,r);return `<span>${v>=.05?`<i class="${s>=r?'sksn':'skrn'}" style="height:${Math.max(8,v/mx*100)}%"></i>`:''}</span>`;};
+        bars.innerHTML=`<div class="skblab"><span>山頂</span><span>山麓</span><span>突風</span><span></span></div>`+ix.map((j,h)=>{const g=j<0?null:d.top.G[j];return `<button type="button" data-h="${h}" aria-label="${h}時">${col('top',j)}${col('base',j)}<span class="skgu ${g>=20?'bad':g>=15?'warn':''}">${g==null?'':Math.round(g)}</span><span class="skbh">${h%3?'':h}</span></button>`;}).join('');}
+      bars.querySelectorAll('[data-h]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.h===st.hour));
+      rg.value=st.hour;out.textContent=`${X.md(st.day)} ${st.hour}:00`;
+      for(const k in M){const p=X.point(d,k,i),e=M[k].getElement();e.innerHTML=`<small>${k==='top'?'山頂':'山麓'} ${U.fmtE(d[k].el)}m</small>`+(p?`<p>${X.icon(p.k)}<b>${Math.round(p.T)}℃</b><em class="${p.rn>p.sn&&p.rn>=.1?'skrnt':'sksnt'}">${p.sn>=.1&&p.sn>=p.rn?'雪'+f1(p.sn)+'cm':p.rn>=.1?'雨'+f1(p.rn)+'mm':'降水なし'}</em></p>${p.W==null?'':`<small class="${p.W>=20?'bad':p.W>=12?'warn':''}"><i style="transform:rotate(${(p.D||0)+180}deg)">↑</i>${X.dir(p.D)} ${Math.round(p.W)}m/s${p.G==null?'':`（突風${Math.round(p.G)}）`}</small>`}`:'<p>予報なし</p>');}
+      done(Object.values(M));
+    };
+    bar.onclick=e=>{const h=e.target.closest('[data-h]'),x=e.target.closest('[data-day]');
+      if(h){stop();X.set({hour:+h.dataset.h});}else if(x){stop();X.set({day:x.dataset.day});}
+      else if(e.target.closest('[data-play]')){if(tmr)return stop();play.textContent='■ 止める';play.setAttribute('aria-pressed','true');tmr=setInterval(()=>{if(gl3!==map)return stop();const s=X.state;if(s.hour<23)X.set({hour:s.hour+1});else{const n=ds[ds.indexOf(s.day)+1];if(n)X.set({day:n,hour:0});else stop();}},800);}};
+    rg.oninput=()=>{stop();X.set({hour:+rg.value});};
+    X.on(paint);paint();
+  }).catch(()=>{if(gl3!==map||!bar.isConnected)return;bar.hidden=false;bar.innerHTML='<p class="err">時刻ごとの天気を取得できませんでした。地図だけを表示しています。</p>';
+    /* 下の欄の「もう一度」で取得できたら、地図の側にも出す */
+    const off=X.on(()=>{off();weather(o,w,map,gl,SPOT,done);});});
+}
+/* ゲレンデの範囲：コースとリフトの線から約70m以内を塗り、その外周を取り出す */
+function zone(lines,polys,lat){
+  const R=70,ky=111320,kx=ky*Math.cos(lat*Math.PI/180),xy=p=>[p[0]*kx,p[1]*ky],L=lines.map(g=>g.map(xy)),A=polys.map(g=>g.map(xy)),pts=L.concat(A).flat();
+  if(!pts.length)return [];
+  let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;for(const [x,y] of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+  x0-=R*2;y0-=R*2;x1+=R*2;y1+=R*2;
+  const c=Math.max(15,Math.sqrt((x1-x0)*(y1-y0)/120000)),W=Math.ceil((x1-x0)/c)+1,H=Math.ceil((y1-y0)/c)+1,D=new Float32Array(W*H).fill(R*3);
+  const each=(ax,ay,bx,by,f)=>{for(let j=Math.max(0,Math.floor((ay-y0)/c));j<=Math.min(H-1,Math.ceil((by-y0)/c));j++)for(let i=Math.max(0,Math.floor((ax-x0)/c));i<=Math.min(W-1,Math.ceil((bx-x0)/c));i++)f(j*W+i,x0+i*c,y0+j*c);};
+  for(const g of L.concat(A))for(let n=1;n<g.length;n++){const [ax,ay]=g[n-1],[bx,by]=g[n],dx=bx-ax,dy=by-ay,q=dx*dx+dy*dy||1;each(Math.min(ax,bx)-R-c,Math.min(ay,by)-R-c,Math.max(ax,bx)+R+c,Math.max(ay,by)+R+c,(k,x,y)=>{const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/q)),d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(d<D[k])D[k]=d;});}
+  const inside=(x,y,g)=>{let on=false;for(let i=0,j=g.length-1;i<g.length;j=i++){const [xi,yi]=g[i],[xj,yj]=g[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)on=!on;}return on;};
+  for(const g of A){const xs=g.map(p=>p[0]),ys=g.map(p=>p[1]);each(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),(k,x,y)=>{if(inside(x,y,g))D[k]=0;});}
+  /* 外周をたどる（格子の辺を番号にして、つないでいく） */
+  const P=new Map(),N=new Map(),hit=(k,o)=>{const e=k*2+o;if(!P.has(e)){const k2=o?k+W:k+1,t=(R-D[k])/(D[k2]-D[k]),i=k%W,j=k/W|0;P.set(e,[(x0+(i+(o?0:t))*c)/kx,(y0+(j+(o?t:0))*c)/ky]);}return e;},link=(a,b)=>{(N.get(a)||N.set(a,[]).get(a)).push(b);(N.get(b)||N.set(b,[]).get(b)).push(a);};
+  for(let j=0;j<H-1;j++)for(let i=0;i<W-1;i++){const k=j*W+i,a=D[k]<R,b=D[k+1]<R,d=D[k+W]<R,e=D[k+W+1]<R,s=[];if(a!==b)s.push(hit(k,0));if(b!==e)s.push(hit(k+1,1));if(d!==e)s.push(hit(k+W,0));if(a!==d)s.push(hit(k,1));if(s.length===2)link(s[0],s[1]);else if(s.length===4){link(s[0],s[a?1:3]);link(s[2],s[a?3:1]);}}
+  const seen=new Set(),rings=[];
+  for(const s of N.keys()){if(seen.has(s))continue;const r=[];let cur=s,prev=null;while(cur!=null&&!seen.has(cur)){seen.add(cur);r.push(P.get(cur));const nx=N.get(cur).find(v=>v!==prev&&!seen.has(v));prev=cur;cur=nx;}if(r.length>5){r.push(r[0]);rings.push(r);}}
+  const area=r=>Math.abs(r.reduce((a,p,i)=>i?a+(r[i-1][0]*p[1]-p[0]*r[i-1][1]):a,0)),out=[];
+  for(const r of rings.sort((a,b)=>area(b)-area(a)))if(!out.some(o=>inside(r[0][0],r[0][1],o)))out.push(r);
+  return out;
 }
 window.NaturePages=window.NaturePages||{};
 window.NaturePages.ski={mount,show(){if(map)setTimeout(()=>map.invalidateSize(),50);}};

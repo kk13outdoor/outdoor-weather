@@ -13,6 +13,7 @@ const PAGES=[
   {id:'mtdata',name:'Nature Mt.DATA',desc:'山を選ぶ',js:'js/mtdata.js'},
   {id:'scope',name:'Nature SCOPE',desc:'いまの北海道',js:'js/scope.js'},
   {id:'ski',name:'Nature SKI RESORT',desc:'スキー場',js:'js/ski.js'},
+  {id:'season',name:'Nature SEASON',desc:'季節の進みと例年比',js:'js/season.js'},
 ];
 const byId=id=>PAGES.find(p=>p.id===id)||PAGES[0];
 const url=id=>location.pathname+(id==='weather'?'':'?p='+id);

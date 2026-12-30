@@ -81,6 +81,13 @@ const DRAW={
     const g=[];for(let i=0;i<=16;i++)g.push([W*i/16,ground+4+(rnd(i+70)-.35)*H*.13]);const ln=smooth(g);
     return o+`<path class="land" d="${ln}V${H+2}H0Z"/><path class="edge" d="${ln}"/>`;
   },
+  /* SEASON：選んだ場所の1年。平年の気温が山、うすい面は平年の積雪。今年の便りを、その日の上に置く */
+  season(W,H,d){
+    const a=d.V.map(v=>v[1]),lo=Math.min(...a),hi=Math.max(...a),top=46,bot=H*.9,Y=v=>bot-(bot-top)*(v-lo)/(hi-lo),pts=d.V.map(v=>[v[0]*W,Y(v[1])]),ln=smooth(pts),y=yAt(pts);
+    const mx=Math.max(1,...d.V.map(v=>v[2])),S=d.V.map(v=>[v[0]*W,bot+6-(bot-H*.42)*v[2]/mx]);
+    const L=d.E.map(e=>{const x=Math.max(34,Math.min(W-34,e.x*W));return {x,y:Math.max(36,Math.min(...[-24,0,24].map(q=>y(x+q)))-1),a:e.a,b:e.b};});
+    return `<path class="sesn" d="${smooth(S)}V${H+2}H0Z"/><path class="land" d="${ln}V${H+2}H0Z"/><path class="edge" d="${ln}"/>`+d.E.map(e=>`<circle class="dot" cx="${f1(e.x*W)}" cy="${f1(y(e.x*W))}" r="3"/>`).join('')+labels(L,W,null);
+  },
   /* SKI RESORT：大きなゲレンデの斜面（ふもと→山頂の標高）を西から東へ。点線はリフト。頭の文字は今日の評価 */
   ski(W,H,list){
     const n=Math.max(3,Math.min(list.length,Math.floor((W-side(W)*2)/(W<620?98:118)))),A=list.slice(0,n).sort((a,b)=>a.lon-b.lon),pd=side(W),cw=(W-pd*2)/n,top=Math.max(...A.map(o=>o.top)),Y=e=>H*.95-(H*.95-42)*e/top;

@@ -12,7 +12,7 @@
 @media (min-width:900px){.semap{width:100%;max-width:max(480px,calc((100vh - 330px)*1.14));justify-self:center}}
 .secv{position:relative;container-type:inline-size;aspect-ratio:923/810;user-select:none;-webkit-user-select:none}
 .secv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#seFx{pointer-events:none}
+#seFx{pointer-events:none;display:block}
 #seCv{filter:drop-shadow(0 0 .7px rgba(20,48,84,.75))}
 @media (prefers-color-scheme:dark){#seCv{filter:none}}
 .secv .wait,.secv .err{position:absolute;left:0;bottom:8px}
@@ -93,8 +93,7 @@
 .senow dd small{font-size:.42em;font-weight:400;margin-left:3px;letter-spacing:0}
 .senow p{display:grid;gap:2px;font-size:14px;line-height:1.5}
 .senow p span{font-size:13px;color:var(--ink2)}
-.senow p .p{color:#a8391f}.senow p .m,.senow p .m2{color:#1f5597}.senow p .p2{color:#8a5a1c}
-@media (prefers-color-scheme:dark){.senow p .p{color:#f2978d}.senow p .m,.senow p .m2{color:#8fc0ee}.senow p .p2{color:#e8bd6a}}
+.senow p .p,.senow p .p2{color:var(--hot)}.senow p .m,.senow p .m2{color:var(--cold)}
 .sexh{margin:0;padding-top:12px;border-top:1px solid var(--axis);font-size:15px}
 .senx{list-style:none;margin:2px 0 12px;padding:0}
 .senx li{display:grid;grid-template-columns:1fr auto 5.6em;gap:0 14px;align-items:baseline;padding:4px 0;font-size:15px}
@@ -110,26 +109,20 @@
 .sep:not(:first-child) .bar .lo{background:#8a6a3f}.sep:not(:first-child) .bar .hi{background:#2b7f8c}
 /* グラフ */
 .seh{margin:0 0 4px}.selt+.nfold{margin-top:22px}
-.sech{margin-bottom:var(--s7);cursor:crosshair}.sech svg{display:block}
-.sekey{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 4px;font-size:13px;color:var(--ink2)}
-.sekey span::before{content:"";display:inline-block;width:18px;height:0;border-top:2.5px solid var(--ink);vertical-align:middle;margin-right:6px}
-.sekey .nr::before{border-top:1.5px solid var(--axis)}.sekey .ly::before{border-top:1.5px dotted var(--ink2)}
-.sekey .sa::before{height:10px;border:0;background:#a9cbe6}
+.sech{margin-bottom:12px;cursor:crosshair}.sech svg{display:block}
 .sech .g{stroke:var(--line);fill:none}.sech .z{stroke:var(--axis)}
 .sech text{font-family:var(--num);font-size:12px;fill:var(--ink2)}
-.sech .hot{fill:#cf5a3f;opacity:.62}.sech .cold{fill:#3f7fc4;opacity:.62}
-.sech .nr{fill:none;stroke:var(--axis);stroke-width:1.5}.sech .ly{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-dasharray:1.5 3;opacity:.85}
+.sech .hot{fill:var(--w3);opacity:.72}.sech .cold{fill:var(--c3);opacity:.72}.sech .l1{fill:var(--ink);font-weight:700}.sech .tt{font-size:13px;fill:var(--ink)}
+.sech .nr{fill:none;stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:6 4}.sech .ly{fill:none;stroke:var(--ink2);stroke-width:1.2;stroke-dasharray:1.5 3;opacity:.85}
 .sech .ty{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
-.sech .sa{fill:#a9cbe6;opacity:.55}.sech .sn{fill:none;stroke:#5b9ac6;stroke-width:1.3}
-.sech .td{stroke:var(--ink2);stroke-dasharray:3 3}.sech .cu{stroke:var(--pri);stroke-width:2}
-@media (prefers-color-scheme:dark){.sech .sa{fill:#3f6c92}}
+.sech .cu{stroke:var(--pri);stroke-width:2}
 /* 便り */
 .selt{border-top:var(--rulei);margin-top:10px}
 .selh,.selr{display:grid;grid-template-columns:8.5em 13em minmax(0,1fr) 6em;gap:0 18px;align-items:center;width:100%}
 .selh{display:none}
 .selr{min-height:58px;padding:6px 0;border:0;border-bottom:var(--rule);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;--c:#2b66a8}
 @media (hover:hover){.selr:hover{background:var(--bg2)}}
-.k-sk,.k-sm{--c:#cf5f86}.k-ic{--c:#c08a1e}.k-ka{--c:#c4552a}.k-nekE{--c:#3c8a63}
+.selr.w-hot{--c:var(--w3)}.selr.w-cold{--c:var(--c3)}.selr.w-mid{--c:#75879a}
 .selr .n{font-weight:700;font-size:16px}
 .selr .v b{font-family:var(--num);font-size:22px;margin-right:8px}.selr .v .w{font-family:inherit;font-size:14px;font-weight:400;color:var(--ink2)}
 .selr .v small{font-size:12.5px;color:var(--ink2);white-space:nowrap}
@@ -147,3 +140,53 @@
 /* 頭の絵：平年の気温の山と積雪 */
 .ridge .sesn{fill:#fff;opacity:.3}.ridge .setd{stroke:var(--hdr);stroke-width:1.5;stroke-dasharray:3 3;opacity:.7}
 @media (max-width:599px){.sekou{height:106px}.sekou b{letter-spacing:.12em}.sekou span{font-size:11px;letter-spacing:0;line-height:1.35;text-wrap:balance}}
+/* うしろの演出（雪・桜・落ち葉・月・流れ星） */
+.sehero{position:relative;overflow:hidden}.sewrap{position:relative}
+#seFx{position:absolute;left:0;top:0}
+/* 十五夜・流星群の夜 */
+.senight .sehero{--ink:#eef4fb;--ink2:#bccbdd;--axis:#53698a;--bg:#16294a;--line:#2c4266;--sel:#22395f;color:var(--ink)}
+.sedate em{display:block;margin-top:6px;font-style:normal;font-size:15px;font-weight:700;color:var(--se-ac)}
+/* 「ほか」の項目 */
+#seMoB[aria-pressed=true]{color:var(--ink)}
+.semo{display:grid;gap:2px;margin:0 0 10px;padding:6px 14px 12px;background:var(--bg);border:1px solid var(--axis);position:absolute;left:0;right:0;z-index:6}
+.semap{position:relative}
+.semo>div{display:grid;grid-template-columns:2em 1fr;align-items:baseline;border-bottom:var(--rule);padding:4px 0}.semo>div:last-child{border:0}
+.semo b{font-size:15px;color:var(--se-ac)}.semo p{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin:0}
+.semo p button:not(.tq){min-height:40px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer}
+.semo p button:not(.tq):hover{text-decoration:underline;text-underline-offset:4px}
+.semo p button[aria-pressed=true]{font-weight:700;color:var(--se-ac);text-decoration:underline;text-underline-offset:4px}
+.semo small{margin-left:4px;font-size:12px;color:var(--ink2)}
+.semk.big em{display:block;font-family:var(--sans,inherit);font-style:normal;font-size:11px;line-height:1.15;white-space:nowrap}
+.semk.opn{transform:translate(-8px,-50%)}.semk.opn.lf{transform:translate(calc(-100% + 8px),-50%)}
+/* 見る年 */
+.seyl{display:flex;align-items:center;gap:12px}.seyl .selg{flex:1;min-width:0;line-height:1.5}
+.seyr{flex:none;display:flex;align-items:center}.seyr b{font-family:var(--num);font-size:16px}
+.seyr button{width:44px;height:44px;border:0;background:none;color:var(--se-ac);font-size:24px;line-height:1;cursor:pointer}.seyr button:disabled{opacity:.3;cursor:default}
+/* 例年とくらべる：赤＝暖かい側、青＝寒い側、灰＝例年なみ */
+#pg-season{--hot:#b8371f;--cold:#235fa8;--w1:#f7d3c6;--w2:#eb9a80;--w3:#c8452f;--c1:#d2e3f4;--c2:#86b3df;--c3:#2f6fb8;--z0:#e2e7ec}
+.seyo{list-style:none;margin:4px 0 14px;padding:0}
+.seyo button{display:grid;grid-template-columns:6.6em 4.6em minmax(40px,1fr) 5.8em;gap:0 10px;align-items:center;width:100%;min-height:52px;padding:6px 0;border:0;border-bottom:1px solid var(--axis);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.seyo button[data-d=""]{cursor:default}
+.seyo span{font-size:14px;line-height:1.35}.seyo b{font-family:var(--num);font-size:19px}
+.seyo em{font-style:normal;font-size:14.5px;font-weight:700;text-align:right;white-space:nowrap}
+.seyo small{grid-column:3/-1;font-size:12px;color:var(--ink2);text-align:right}
+.seyo .bar{position:relative;height:14px;background:linear-gradient(var(--ink2),var(--ink2)) 50% 0/1.5px 100% no-repeat}
+.seyo .bar i{position:absolute;top:2px;height:10px;border-radius:2px;background:var(--z0)}.seyo .bar .w-hot{background:var(--w3)}.seyo .bar .w-cold{background:var(--c3)}.seyo .bar .w-mid{background:#8b9bab;width:6px!important;left:calc(50% - 3px)!important}
+.w-hot>em,strong.w-hot,.selr.w-hot .d{color:var(--hot)}.w-cold>em,strong.w-cold,.selr.w-cold .d{color:var(--cold)}
+.setk{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:8px 0 2px;font-size:17px}.setk b{font-size:21px}.setk small{font-size:13px;color:var(--ink2)}
+.setk .lg{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}.setk .lg i{width:16px;height:12px;margin-left:8px}
+.setk .c2{background:var(--c3)}.setk .z0{background:var(--z0)}.setk .h2{background:var(--w3)}
+#seTl h3{margin:14px 0 6px;font-size:16px}#seTl h3 small{margin-left:10px;font-size:12.5px;font-weight:400;color:var(--ink2)}
+.setl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+.setl>*{display:grid;justify-items:center;align-content:center;gap:1px;min-height:74px;padding:4px 0;border:0;background:var(--z0);color:#10233a;font:inherit;line-height:1.2}
+.setl button{cursor:pointer}.setl small{font-size:12px}.setl b{font-family:var(--num);font-size:19px}.setl span{font-size:12px}
+.setl .h1{background:var(--w1)}.setl .h2{background:var(--w2)}.setl .h3{background:var(--w3);color:#fff}.setl .c1{background:var(--c1)}.setl .c2{background:var(--c2)}.setl .c3{background:var(--c3);color:#fff}
+.setl .x,.setl .e{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2)}.setl .e{align-content:start;padding-top:10px}
+.serd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;min-height:30px;margin:20px 0 2px;font-size:14px}.serd>b{font-family:var(--num);font-size:20px;min-width:2.6em}.serd strong{font-family:var(--num);font-size:19px;margin:0 8px 0 4px}.serd small{font-size:13px;color:var(--ink2)}
+#seLyB{margin-bottom:var(--s7)}
+@media (max-width:699px){.setl{grid-template-columns:repeat(6,minmax(0,1fr))}.setl>*{min-height:66px}.setk .lg{margin-left:0;width:100%}.setk .lg i:first-child{margin-left:0}}
+@media (prefers-color-scheme:dark){#pg-season{--hot:#f2978d;--cold:#8fc0ee;--z0:#3a4a5c;--w1:#6b3a31;--w2:#96452f;--w3:#c8452f;--c1:#2b4866;--c2:#2f5f92;--c3:#2f6fb8}.setl>*{color:#fff}}
+.senight .sehero{--hot:#f7a393;--cold:#9fcbf3}
+.senight .semk:not(.big){color:#fff;text-shadow:0 0 3px #0b1730,0 0 3px #0b1730,0 0 5px #0b1730}.senight .semk i{background:#fff;box-shadow:0 0 0 1.5px #0b1730}.senight .semk.on i{background:#f2d488}
+@media (max-width:699px){.semd{gap:0 13px}.selr{grid-template-columns:1fr 11.6em}}
+.sexh small{margin-left:8px;font-size:12px;font-weight:400;color:var(--ink2)}

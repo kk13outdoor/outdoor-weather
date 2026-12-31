@@ -98,7 +98,7 @@ function openRed(m){
   d.innerHTML=`<div class="mdlgh"><div><h2 id="mdRedT">${esc(m.name)}の赤色立体地図</h2><p class="muted">標高 ${U.fmtE(m.elev)}m ・ ${esc(m.city||m.area)}</p></div><button type="button" class="btn" id="mdRedBack">← もどる</button></div>
 <div class="mdlgb md3db"><div class="md3dbar" role="group" aria-label="重ねる地図"><button type="button" class="btn" data-bg="none" aria-pressed="true">赤色だけ</button><button type="button" class="btn" data-bg="std" aria-pressed="false">＋地図</button><button type="button" class="btn" data-bg="photo" aria-pressed="false">＋写真</button></div>
 <div id="mdRedMap" class="md3d" role="img" aria-label="${esc(m.name)}の赤色立体地図"></div>
-<p class="mdnote2">急なほど赤く、尾根は明るく、谷は暗く表示されます。</p><details class="nfold"><summary>説明</summary><p class="mdnote2">傾斜が急なところほど赤く、尾根は明るく、谷は暗く表示されます。ガレ場・沢・尾根・崖・雪崩の通り道など、地形のくせを読む目安になります（登山道は写っていません）。ドラッグで動かし、ボタンやつまみ操作で拡大縮小できます。<br>これは国土地理院が全国で公開している赤色立体地図（地理院タイル）で、画像の細かさは標高データの細かさ（5〜10mメッシュ）までです。1mメッシュの標高データは、北海道では一部の地域しか公開されておらず、地図タイルとしても配信されていないため、いまは使っていません。赤色立体地図はアジア航測株式会社の登録商標・特許技術です。</p></details></div>`;
+<p class="mdnote2">急なほど赤く、尾根は明るく、谷は暗く表示されます。</p><details class="nfold"><summary>説明</summary><p class="mdnote2">傾斜が急なところほど赤く、尾根は明るく、谷は暗く表示されます。ガレ場・沢・尾根・崖・雪崩の通り道など、地形のくせを読む目安になります（登山道は写っていません）。ドラッグで動かし、ボタンやつまみ操作で拡大縮小できます。<br>これは国土地理院が全国で公開している赤色立体地図（地理院タイル）で、画像の細かさは標高データの細かさ（5〜10mメッシュ）までです。赤色立体地図はアジア航測株式会社の登録商標・特許技術です。</p></details></div>`;
   d.querySelector('#mdRedBack').onclick=()=>d.close();
   if(!d.open)d.showModal();
   const el=d.querySelector('#mdRedMap');
@@ -119,6 +119,150 @@ function openRed(m){
     red.setOpacity(k==='none'?1:0.55);
   };
   setTimeout(()=>map.invalidateSize(),60);
+}
+
+/* ---------- 1m地形の地図（いまは利尻山だけの見本）。標高タイルを 1m→5m→10m の順に補い、尾根と谷の色分けをブラウザで計算する ---------- */
+const ONE_M={m001:1};
+const demC=new Map();
+function demRaw(layer,z,x,y){
+  const k=layer+'/'+z+'/'+x+'/'+y;
+  if(demC.has(k))return demC.get(k);
+  const p=(async()=>{
+    const r=await fetch('https://cyberjapandata.gsi.go.jp/xyz/'+k+'.png');
+    if(r.status===404)return null;
+    if(!r.ok)throw new Error('dem '+r.status);
+    const bmp=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    const cv=Object.assign(document.createElement('canvas'),{width:256,height:256}),cx=cv.getContext('2d',{willReadFrequently:true});
+    cx.drawImage(bmp,0,0);const q=cx.getImageData(0,0,256,256).data,a=new Float32Array(65536);
+    for(let i=0;i<65536;i++){const v=q[i*4]*65536+q[i*4+1]*256+q[i*4+2];a[i]=v===8388608?NaN:(v<8388608?v:v-16777216)*0.01;}
+    return a;
+  })();
+  p.catch(()=>demC.delete(k));
+  demC.set(k,p);
+  if(demC.size>260)demC.delete(demC.keys().next().value);
+  return p;
+}
+/* a の空いている所を、ひとまわり粗い（dz段ひくい）タイル b から埋める */
+function demFill(a,b,dz,x,y){
+  if(!b)return;
+  const s=1<<dz,ox=(x%s)*256/s,oy=(y%s)*256/s,at=(i,j)=>b[Math.min(255,Math.max(0,i))*256+Math.min(255,Math.max(0,j))];
+  for(let i=0;i<256;i++)for(let j=0;j<256;j++){
+    const n=i*256+j;if(a[n]===a[n])continue;
+    const v=oy+(i+.5)/s-.5,u=ox+(j+.5)/s-.5,i0=Math.floor(v),j0=Math.floor(u),fy=v-i0,fx=u-j0;
+    let h=(at(i0,j0)*(1-fx)+at(i0,j0+1)*fx)*(1-fy)+(at(i0+1,j0)*(1-fx)+at(i0+1,j0+1)*fx)*fy;
+    if(h!==h)h=at(Math.round(v),Math.round(u));
+    a[n]=h;
+  }
+}
+const demHole=a=>{for(let i=0;i<65536;i++)if(a[i]!==a[i])return true;return false;};
+const demM=new Map();
+function demMix(z,x,y){
+  const k=z+'/'+x+'/'+y;
+  if(demM.has(k))return demM.get(k);
+  const p=(async()=>{
+    let a=null;
+    if(z>=15){const one=await demRaw('dem1a_png',z,x,y);a=one?one.slice():null;}
+    if(!a)a=new Float32Array(65536).fill(NaN);
+    if(z>=15)for(const l of ['dem5a_png','dem5b_png','dem5c_png']){if(!demHole(a))break;demFill(a,await demRaw(l,15,x>>(z-15),y>>(z-15)),z-15,x,y);}
+    if(demHole(a)){const c=Math.min(z,14);demFill(a,await demRaw('dem_png',c,x>>(z-c),y>>(z-c)),z-c,x,y);}
+    return a;
+  })();
+  p.catch(()=>demM.delete(k));
+  demM.set(k,p);
+  if(demM.size>160)demM.delete(demM.keys().next().value);
+  return p;
+}
+/* ぼかし（移動平均を3回。正規分布のぼかしの近似） */
+function blur(src,w,sigma){
+  const r=Math.max(1,Math.round(Math.sqrt(sigma*sigma*4+1)/2-.5));
+  let a=Float32Array.from(src),b=new Float32Array(w*w);
+  const pass=(s,d,step,line)=>{for(let l=0;l<w;l++){const o=l*line;let sum=0;
+    for(let i=-r;i<=r;i++)sum+=s[o+Math.min(w-1,Math.max(0,i))*step];
+    for(let i=0;i<w;i++){d[o+i*step]=sum/(2*r+1);sum+=s[o+Math.min(w-1,i+r+1)*step]-s[o+Math.max(0,i-r)*step];}}};
+  for(let t=0;t<3;t++){pass(a,b,1,w);pass(b,a,w,1);}
+  return a;
+}
+async function reliefTile(z,x,y){
+  const P=96,W=256+P*2,n=1<<z,near=[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)near.push(demMix(z,(x+dx+n)%n,Math.min(n-1,Math.max(0,y+dy))));
+  const T=await Promise.all(near),h=new Float32Array(W*W),sea=new Uint8Array(65536);
+  for(let i=0;i<W;i++)for(let j=0;j<W;j++){
+    const gy=i-P+256,gx=j-P+256,v=T[(gy>>8)*3+(gx>>8)][(gy&255)*256+(gx&255)];
+    h[i*W+j]=v===v?v:0;
+  }
+  for(let i=0;i<65536;i++)sea[i]=T[4][i]===T[4][i]?0:1;
+  const lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n))),px=40075016.7*Math.cos(lat)/(n*256);
+  const hs=blur(h,W,2.1/px),s1=blur(h,W,12/px),s2=blur(h,W,Math.min(P/1.2,60/px)),im=new ImageData(256,256),q=im.data;
+  const cl=(v,a,b)=>v<a?a:v>b?b:v,SUN=[[315,.5],[270,.25],[0,.25]].map(([a,w])=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180),w]),C=Math.SQRT1_2;
+  for(let i=0;i<256;i++)for(let j=0;j<256;j++){
+    const k=(i+P)*W+j+P,t=(i*256+j)*4;
+    if(sea[i*256+j]){q[t]=190;q[t+1]=214;q[t+2]=236;q[t+3]=255;continue;}
+    const gx=(hs[k+1]-hs[k-1])/(2*px),gy=(hs[k+W]-hs[k-W])/(2*px),sl=Math.atan(Math.hypot(gx,gy))*180/Math.PI,len=Math.sqrt(gx*gx+gy*gy+1);
+    let sh=0;for(const [sa,ca,w] of SUN)sh+=w*((-gx*sa+gy*ca)*C+C)/len;
+    const c=cl(cl((hs[k]-s1[k])/1.6,-1,1)*.75+cl((hs[k]-s2[k])/14,-1,1)*.35,-1,1);
+    const base=cl(1.06-sl/85,0,1)*cl(.42+.78*sh,0,1.12);
+    const rgb=[base*(1+Math.min(c,0)*.45),base*(1-Math.abs(c)*.28),base*(1-Math.max(c,0)*.5)];
+    for(let m=0;m<3;m++)q[t+m]=Math.pow(cl(rgb[m],0,1),.85)*255;
+    q[t+3]=255;
+  }
+  return im;
+}
+const pngOf=async im=>{const cv=Object.assign(document.createElement('canvas'),{width:256,height:256});cv.getContext('2d').putImageData(im,0,0);const b=await new Promise(r=>cv.toBlob(r,'image/png'));return {data:await b.arrayBuffer()};};
+let reg1m=false;
+function register1m(gl){
+  if(reg1m)return;reg1m=true;
+  const zxy=u=>u.split('://')[1].split('/').map(Number);
+  gl.addProtocol('gsirelief',async p=>pngOf(await reliefTile(...zxy(p.url))));
+  gl.addProtocol('gsidem1m',async p=>{
+    const a=await demMix(...zxy(p.url)),im=new ImageData(256,256),q=im.data;
+    for(let i=0;i<65536;i++){const v=(a[i]===a[i]?a[i]:0)+32768,f=Math.floor(v);q[i*4]=f>>8;q[i*4+1]=f&255;q[i*4+2]=Math.floor((v-f)*256);q[i*4+3]=255;}
+    return pngOf(im);
+  });
+}
+let dlg1=null,map1=null;
+function kill1m(){if(map1){try{map1.remove();}catch(e){}map1=null;}}
+function open1m(m){
+  if(!dlg1){
+    dlg1=document.createElement('dialog');dlg1.className='mdlg md3dlg';dlg1.setAttribute('aria-labelledby','md1mT');
+    document.body.append(dlg1);dlg1.addEventListener('close',kill1m);
+  }
+  const d=dlg1;kill1m();d.dataset.mid=m.id;
+  d.innerHTML=`<div class="mdlgh"><div><h2 id="md1mT">${esc(m.name)}の1m地形</h2><p class="muted">標高 ${U.fmtE(m.elev)}m ・ ${esc(m.city||m.area)}</p></div><button type="button" class="btn" id="md1mBack">← もどる</button></div>
+<div class="mdlgb md3db"><div id="md1mw"><p class="muted">地図を読み込んでいます…</p></div></div>`;
+  d.querySelector('#md1mBack').onclick=()=>d.close();
+  if(!d.open)d.showModal();
+  loadML().then(gl=>{
+    if(!d.open||d.dataset.mid!==m.id)return;
+    register1m(gl);
+    const w=d.querySelector('#md1mw');
+    w.innerHTML=`<div class="md3dbar" role="group" aria-label="見え方"><button type="button" class="btn" data-v="0" aria-pressed="true">真上</button><button type="button" class="btn" data-v="62" aria-pressed="false">立体</button><button type="button" class="btn" data-ph aria-pressed="false">写真を重ねる</button><button type="button" class="btn" data-r="-1">左へ回す</button><button type="button" class="btn" data-r="1">右へ回す</button><button type="button" class="btn" data-z="1">近づく</button><button type="button" class="btn" data-z="-1">離れる</button></div><div id="md1m" class="md3d" role="img" aria-label="${esc(m.name)}の1m地形の地図"></div>
+<p class="mdnote2">オレンジ＝尾根　青＝谷　暗い所＝急な斜面</p><details class="nfold"><summary>説明</summary><p class="mdnote2">国土地理院の標高タイルを加工して、画面を開いたときに色分けしています。1m間隔のデータがある所はそれを使い、無い所は5m、10mの順に補います（大きく離れて見るときは10m）。登山道は描いていません。地形を知るための目安で、登山の判断には使わないでください。通信量が多めです。</p></details>`;
+    const touch=matchMedia('(pointer:coarse)').matches,attr='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（標高タイル・シームレス空中写真）を加工';
+    const map=new gl.Map({container:w.querySelector('#md1m'),
+      style:{version:8,sources:{
+        relief:{type:'raster',tiles:['gsirelief://{z}/{x}/{y}'],tileSize:256,minzoom:9,maxzoom:17,attribution:attr},
+        photo:{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'],tileSize:256,maxzoom:18},
+        dem:{type:'raster-dem',tiles:['gsidem1m://{z}/{x}/{y}'],tileSize:256,maxzoom:15,encoding:'terrarium'}},
+        layers:[{id:'relief',type:'raster',source:'relief'},{id:'photo',type:'raster',source:'photo',layout:{visibility:'none'},paint:{'raster-opacity':.5}}]},
+      center:[m.lon,m.lat],zoom:14.3,pitch:0,bearing:0,maxPitch:80,minZoom:11,maxZoom:17.5,cooperativeGestures:touch,scrollZoom:false,
+      locale:{'CooperativeGesturesHandler.MobileHelpText':'2本指で地図を動かします','CooperativeGesturesHandler.WindowsHelpText':'Ctrl＋スクロールで拡大します','CooperativeGesturesHandler.MacHelpText':'⌘＋スクロールで拡大します'}});
+    map1=map;
+    map.addControl(new gl.ScaleControl({maxWidth:110,unit:'metric'}),'bottom-left');
+    const el=document.createElement('div');el.className='md3dpin';el.textContent=m.name;
+    new gl.Marker({element:el,anchor:'bottom'}).setLngLat([m.lon,m.lat]).addTo(map);
+    w.querySelector('.md3dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.v!=null){
+        const solid=+b.dataset.v>0;
+        w.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+        if(solid)map.setTerrain({source:'dem',exaggeration:1});
+        map.easeTo(Object.assign({pitch:+b.dataset.v,duration:900},solid?{zoom:14.2,center:[m.lon,m.lat]}:{}));
+        if(!solid)map.once('moveend',()=>map.setTerrain(null));
+      }else if(b.hasAttribute('data-ph')){
+        const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);map.setLayoutProperty('photo','visibility',on?'visible':'none');
+      }else if(b.dataset.r)map.easeTo({bearing:map.getBearing()+45*+b.dataset.r,duration:600});
+      else map.easeTo({zoom:Math.min(map.getTerrain()?14.6:17.5,Math.max(11,map.getZoom()+0.8*+b.dataset.z)),duration:500});};
+    map.on('error',()=>{});
+  }).catch(()=>{const w=d.querySelector('#md1mw');if(w)w.innerHTML='<p class="muted">地図を読み込めませんでした。通信を確かめて、もう一度お試しください。</p>';});
 }
 
 let dlg=null;
@@ -250,7 +394,7 @@ ${gdBlock(m)}
 ${(m.course&&m.course.length)?`<section class="mdsec"><h3>コース</h3><ul class="mdul">${m.course.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></section>`:''}
 ${(m.caution&&m.caution.length)?`<section class="mdsec"><h3>注意</h3><ul class="mdul">${m.caution.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></section>`:''}
 <section class="mdsec" id="mdNear"></section>
-<p class="mdln">${th0?`<a class="btn gnav" href="${esc(U.gmapNavURL(th0.lat,th0.lon))}" target="_blank" rel="noopener">Googleマップ</a>`:''}<button type="button" class="btn primary" id="md3dBtn">3D</button><button type="button" class="btn redrel" id="mdRedBtn">赤色立体地図</button><a class="btn yamap" href="${esc(U.yamapURL(m.name))}" target="_blank" rel="noopener">YAMAP記録</a><a class="btn yamap" href="${esc(U.yamapMtURL(m.name))}" target="_blank" rel="noopener">YAMAP情報</a><a class="btn summit" href="${esc(U.mapURL(m.lat,m.lon))}" target="_blank" rel="noopener">山頂の地図</a></p>
+<p class="mdln">${th0?`<a class="btn gnav" href="${esc(U.gmapNavURL(th0.lat,th0.lon))}" target="_blank" rel="noopener">Googleマップ</a>`:''}<button type="button" class="btn primary" id="md3dBtn">3D</button>${ONE_M[m.id]?'<button type="button" class="btn primary" id="md1mBtn">1m地形の地図</button>':''}<button type="button" class="btn redrel" id="mdRedBtn">赤色立体地図</button><a class="btn yamap" href="${esc(U.yamapURL(m.name))}" target="_blank" rel="noopener">YAMAP記録</a><a class="btn yamap" href="${esc(U.yamapMtURL(m.name))}" target="_blank" rel="noopener">YAMAP情報</a><a class="btn summit" href="${esc(U.mapURL(m.lat,m.lon))}" target="_blank" rel="noopener">山頂の地図</a></p>
 <details class="nfold"><summary>注意と出どころ</summary><p class="mdnote2">山頂の位置：北緯${m.lat.toFixed(4)}°・東経${m.lon.toFixed(4)}°。位置と標高・所在地は国土地理院のデータで確認しています（山名・よみ・一部の標高は OpenStreetMap のデータも使っています）。3Dは国土地理院の標高タイルとシームレス空中写真を加工したものです。バッジは、Wikipedia などの名山の一覧を元に付けています。所要時間・難しさ・コース・公園名などの説明は、作者がまとめた<b>目安</b>で、公式の情報ではありません。写真は Wikipedia / Wikimedia Commons から表示しており、権利は撮影者にあります。登る前に、最新の登山情報・入山規制・道路や駐車場の状況を、自治体や管理者で必ず確認してください。</p></details>
 </div>`;
   d.querySelector('#mdlgX').onclick=()=>d.close();
@@ -259,6 +403,7 @@ ${(m.caution&&m.caution.length)?`<section class="mdsec"><h3>注意</h3><ul class
     try{if(new URLSearchParams(location.search).get('p')!=='mtdata')await window.NatureNav.go('mtdata');window.NaturePages.mtdata.pick(t);}catch(e){}
   });
   const b3=d.querySelector('#md3dBtn');if(b3)b3.onclick=()=>open3d(m);
+  const b1=d.querySelector('#md1mBtn');if(b1)b1.onclick=()=>open1m(m);
   const br=d.querySelector('#mdRedBtn');if(br)br.onclick=()=>openRed(m);
   if(!d.open)d.showModal();
   d.scrollTop=0;const b=d.querySelector('.mdlgb');if(b)b.scrollTop=0;

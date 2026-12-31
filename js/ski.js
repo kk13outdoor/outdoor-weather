@@ -173,7 +173,7 @@ function mount(el){
     <li><b>上の絵</b>：規模の大きいゲレンデを、西から東へ並べた断面図です。高さは、ふもとと山頂の実際の標高。A・B・Cは選んだ日の評価です。</li>
     <li><b>新雪</b>：その日の朝9時までの24時間に、新しく積もる雪の予想です。予報の降水量を、気温に合わせて1mm＝1.2〜1.7cmで換算した目安です（2026年12月25〜30日の道内アメダス114地点の実測に合わせました。検証は5日分だけです）。局地的な大雪は外れやすく、少なめに出ることがあります。小さな「<b>評価 ○cm</b>」は、A・B・C を決めるのに使った量（この24時間＋その前の24時間の半分）です。上の数字と同じときは省きます。</li>
     <li><b>規模</b>：<b>大</b>＝標高差500m以上で、リフト6基以上かコース12以上。<b>中</b>＝標高差200m以上、リフト3基以上、コース8以上のどれか。<b>小</b>＝それ以外。このページが決めた分け方で、公式の分類ではありません。</li>
-    <li><b>天気（9〜16時）</b>：山の中腹の最低／最高気温と、山頂付近でいちばん強い風です。地形で強まる風は含みません。</li>
+    <li><b>天気（9〜16時）</b>：山の中腹の最高／最低気温と、山頂付近でいちばん強い風です。地形で強まる風は含みません。</li>
     <li><b>大人1日券</b>：選んだ日の時期の、窓口の値段です。下に小さく出る額は、WEBなどで買うときの値段です。</li>
     <li><b>※</b>：公式サイトの文章では確かめられず、まとめサイトなどで見た<b>参考値</b>です。<b>図</b>：地図データの線から数えた・測ったもので、公式の数と違うことがあります。最長は、つながった1本の線の長さです。</li>
     <li><b>立体地図</b>：国土地理院の標高タイルと空中写真を立体にし、コースとリフトの線を重ねています。地図の種類は「雪山」（写真を雪の色にしたもの）「イラスト」（標高データから描いた、高さを強調した絵。木の位置は実際とは違います）「地形図」「空中写真」から選べます。<span class="skdot" style="--c:${DC[0]}"></span>初級　<span class="skdot" style="--c:${DC[1]}"></span>中級　<span class="skdot" style="--c:${DC[2]}"></span>上級　<span class="skdot" style="--c:${DC[3]}"></span>記録なし。難しさは地図データの記録で、公式の区分と違うことがあります。新しいコースや、閉鎖中のコースは反映されていません。</li>
@@ -231,8 +231,8 @@ const ABC=()=>`<table class="sktab"><thead><tr><th></th><th>新雪</th><th>天�
 <table class="sktab"><thead><tr><th>新雪を見る期間</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>${WIN.slice(1).map(w=>`<tr><th>${w.n}</th><td>${w.A}cm以上</td><td>${w.B}cm以上</td><td>${w.B}cm未満</td></tr>`).join('')}</tbody></table>
 <p class="skm">期間は、いまの時刻からの時間です。過去の量は、20km以内のアメダス（気象庁・ふもと）の実測と、予報モデルの推定の、多いほうです。どちらを使ったかを、量の下に書いています。天気（9〜16時）の評価は、選んだ日のものを使います。</p>`;
 function base(){
-  const q=F.q.replace(/\s/g,'').toLowerCase();
-  return J.list.filter(o=>(!F.r||o.r===F.r)&&(!F.nt||o.nt)&&(!q||(o.n+o.ct).replace(/\s/g,'').toLowerCase().includes(q))&&(!F.f||isF(o.id))&&(F.all||F.f||q||state(o,day).k==='o')&&(!F.z||F.z.includes(size(o)))&&(!F.mv||(DR(o)&&DR(o).min<=F.mv))&&(!F.x||XT[F.x][1](o)));
+  const q=U.fold(F.q);
+  return J.list.filter(o=>(!F.r||o.r===F.r)&&(!F.nt||o.nt)&&(!q||U.fold(o.n+o.ct).includes(q))&&(!F.f||isF(o.id))&&(F.all||F.f||q||state(o,day).k==='o')&&(!F.z||F.z.includes(size(o)))&&(!F.mv||(DR(o)&&DR(o).min<=F.mv))&&(!F.x||XT[F.x][1](o)));
 }
 /* こだわりの条件。難しさの割合は、地図の線の長さから */
 const part=(o,i)=>{const m=o.m&&o.m[2],t=m?m[0]+m[1]+m[2]:0;return t>=200?m[i]/t:0;};
@@ -271,7 +271,7 @@ function row(o){
 <span class="c0">${badge(e?e.g:null,'big')}</span>
 <span class="c1"><b>${esc(o.n)}</b><small><i class="sksz z${size(o)}">${SZ[size(o)]}</i>${esc(o.ct)}${dr?'・車'+U.fmtMin(dr.min).replace('約',''):''}</small>${(t=>t?`<small class="st ${st.k}">${t}</small>`:'')([st.t==='営業期間中'?'':esc(st.t),o.nt&&st.k==='o'?'ナイター':''].filter(Boolean).join('・'))}${week(o)}</span>
 <span class="c2">${e?`<b>${Math.round(e.snow)}<small>cm</small></b>${evS(e.snow,e.nx)}${e.src?`<small>${esc(e.src)}</small>`:''}`:'—'}</span>
-<span class="c3">${w?`${icon(w.ic)}<span><b>${w.t0}<small>／</small>${w.t1}<small>℃</small></b><small>風${w.w}m/s</small></span>`:'—'}</span>
+<span class="c3">${w?`${icon(w.ic)}<span><b>${w.t1}<small>／</small>${w.t0}<small>℃</small></b><small>風${w.w}m/s</small></span>`:'—'}</span>
 <span class="c4">${p?`<b>${yen(p.n)}</b>${p.w?`<small>${esc(o.wl||'WEB')} ${yen(p.w)}</small>`:''}${p.l?`<small>${esc(p.l)}</small>`:''}${p.old?'<small>昨季</small>':''}`:'<small>公式で</small>'}</span>
 <span class="c5" data-l="コース">${cnt(o,'c')}</span><span class="c6" data-l="リフト">${cnt(o,'l')}</span>
 <span class="c7${o.mx||o.ml?'':' nil'}" data-l="最長">${o.mx?len(o.mx)+ref(o,'mx'):o.ml?len(o.ml)+'<i class="skrf" title="地図の線から">図</i>':'—'}</span>
@@ -286,7 +286,7 @@ function drawMap(L,fit){
   marks.clearLayers();
   for(const o of L.slice().reverse()){const w=W1(o),k=w?GR[w.g]:'n',z=size(o),px=[32,26,20][z];
     G.marker([o.lat,o.lon],{icon:G.divIcon({className:'skpin z'+z+' g'+k,html:w?GR[w.g]:'–',iconSize:[px,px]}),title:o.n,alt:o.n+(w?' 評価'+GR[w.g]:''),zIndexOffset:(2-z)*1000+(w?(2-w.g)*100:0)})
-     .bindPopup(`<b>${esc(o.n)}</b><br>${w?`${win().k==='d'?'新雪':win().n+'の雪'} ${Math.round(w.snow)}cm・風 ${w.x.w}m/s・${w.x.t0}／${w.x.t1}℃<br>`:''}<button type="button" class="btn" data-id="${o.id}">くわしく見る</button>`).addTo(marks);}
+     .bindPopup(`<b>${esc(o.n)}</b><br>${w?`${win().k==='d'?'新雪':win().n+'の雪'} ${Math.round(w.snow)}cm・風 ${w.x.w}m/s・${w.x.t1}／${w.x.t0}℃<br>`:''}<button type="button" class="btn" data-id="${o.id}">くわしく見る</button>`).addTo(marks);}
   if(fit&&L.length)map.fitBounds(G.latLngBounds(L.map(o=>[o.lat,o.lon])),{padding:[30,30],maxZoom:10,animate:false});
 }
 

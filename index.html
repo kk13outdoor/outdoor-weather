@@ -6,38 +6,43 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="description" content="北海道のアウトドア（登山・バックカントリー・カヤック・キャンプ）のための、天気と行き先探しのページ">
 <title>Nature WEATHER</title>
-<link rel="icon" href="favicon.ico?v=20261231zc" sizes="48x48">
-<link rel="icon" href="icon.svg?v=20261231zc" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261231zc">
-<link rel="manifest" href="manifest.webmanifest?v=20261231zc">
+<link rel="icon" href="favicon.ico?v=20270101a" sizes="48x48">
+<link rel="icon" href="icon.svg?v=20270101a" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20270101a">
+<link rel="manifest" href="manifest.webmanifest?v=20270101a">
 <meta name="theme-color" content="#3a78b8">
 <meta name="apple-mobile-web-app-title" content="Nature">
+<!-- いま開くページの部品とデータを、先に取り始める（中身が早く出るように）。CSS より前に置く。ページを増やしたら1行足す -->
+<script>
+{const m={weather:['js/weather.js'],forecast:['js/forecast.js','js/fcore.js'],mtdata:['js/mtdata.js','data/mountains.json'],scope:['js/scope.js'],ski:['js/ski.js','data/ski.json'],season:['js/seasonfx.js','js/season.js','data/season.json']};
+for(const f of m[new URLSearchParams(location.search).get('p')]||m.weather){const l=document.createElement('link'),j=/json$/.test(f);l.rel='preload';l.as=j?'fetch':'script';if(j)l.crossOrigin='anonymous';l.href=f+'?v=20270101a';document.head.append(l);}}
+</script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<!-- ファイルを直したら、下のcss・script・NV の「20261231zc」を同じ新しい文字に変える（古い表示が残らないように） -->
-<link rel="stylesheet" href="css/common.css?v=20261231zc">
-<link rel="stylesheet" href="css/shell.css?v=20261231zc">
-<link rel="stylesheet" href="css/weather.css?v=20261231zc">
-<link rel="stylesheet" href="css/pages.css?v=20261231zc">
-<link rel="stylesheet" href="css/forecast.css?v=20261231zc">
-<link rel="stylesheet" href="css/scope.css?v=20261231zc">
-<link rel="stylesheet" href="css/ski.css?v=20261231zc">
-<link rel="stylesheet" href="css/season.css?v=20261231zc">
-<link rel="stylesheet" href="css/blend.css?v=20261231zc">
-<link rel="stylesheet" href="css/motion.css?v=20261231zc">
+<!-- ファイルを直したら、下のcss・script・NV の「20270101a」を同じ新しい文字に変える（古い表示が残らないように） -->
+<link rel="stylesheet" href="css/common.css?v=20270101a">
+<link rel="stylesheet" href="css/shell.css?v=20270101a">
+<link rel="stylesheet" href="css/weather.css?v=20270101a">
+<link rel="stylesheet" href="css/pages.css?v=20270101a">
+<link rel="stylesheet" href="css/forecast.css?v=20270101a">
+<link rel="stylesheet" href="css/scope.css?v=20270101a">
+<link rel="stylesheet" href="css/ski.css?v=20270101a">
+<link rel="stylesheet" href="css/season.css?v=20270101a">
+<link rel="stylesheet" href="css/blend.css?v=20270101a">
+<link rel="stylesheet" href="css/motion.css?v=20270101a">
 </head>
 <body>
 <!-- 天気のマーク。絵は Blender で作ったもの（tools/icon3d） -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="i-sun" viewBox="0 0 32 32"><image href="data/icon/sun.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-partly" viewBox="0 0 32 32"><image href="data/icon/partly.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-cloud" viewBox="0 0 32 32"><image href="data/icon/cloud.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-fog" viewBox="0 0 32 32"><image href="data/icon/fog.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-rain" viewBox="0 0 32 32"><image href="data/icon/rain.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-snow" viewBox="0 0 32 32"><image href="data/icon/snow.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-star" viewBox="0 0 32 32"><image href="data/icon/star.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-nightc" viewBox="0 0 32 32"><image href="data/icon/nightc.webp?v=20261231zc" width="32" height="32"/></symbol>
-    <symbol id="i-thunder" viewBox="0 0 32 32"><image href="data/icon/thunder.webp?v=20261231zc" width="32" height="32"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 32 32"><image href="data/icon/sun.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-partly" viewBox="0 0 32 32"><image href="data/icon/partly.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 32 32"><image href="data/icon/cloud.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-fog" viewBox="0 0 32 32"><image href="data/icon/fog.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 32 32"><image href="data/icon/rain.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 32 32"><image href="data/icon/snow.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-star" viewBox="0 0 32 32"><image href="data/icon/star.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-nightc" viewBox="0 0 32 32"><image href="data/icon/nightc.webp?v=20270101a" width="32" height="32"/></symbol>
+    <symbol id="i-thunder" viewBox="0 0 32 32"><image href="data/icon/thunder.webp?v=20270101a" width="32" height="32"/></symbol>
   </defs>
 </svg>
 
@@ -346,19 +351,19 @@
 <div id="toast" role="status" hidden></div>
 <noscript><p style="padding:16px">このページを使うには JavaScript を有効にしてください。</p></noscript>
 
-<script>window.NV='20261231zc';</script>
+<script>window.NV='20270101a';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/fset.js?v=20261231zc"></script>
-<script src="js/ridge.js?v=20261231zc"></script>
-<script src="js/api.js?v=20261231zc"></script>
-<script src="js/store.js?v=20261231zc"></script>
-<script src="js/skiwx.js?v=20261231zc"></script>
-<script src="js/skiart.js?v=20261231zc"></script>
-<script src="js/band.js?v=20261231zc"></script>
-<script src="js/detail.js?v=20261231zc"></script>
-<script src="js/blend.js?v=20261231zc"></script>
-<script src="js/shell.js?v=20261231zc"></script>
-<script src="js/motion.js?v=20261231zc"></script>
-<script src="js/pwa.js?v=20261231zc"></script>
+<script src="js/fset.js?v=20270101a"></script>
+<script src="js/ridge.js?v=20270101a"></script>
+<script src="js/api.js?v=20270101a"></script>
+<script src="js/store.js?v=20270101a"></script>
+<script src="js/skiwx.js?v=20270101a"></script>
+<script src="js/skiart.js?v=20270101a"></script>
+<script src="js/band.js?v=20270101a"></script>
+<script src="js/detail.js?v=20270101a"></script>
+<script src="js/blend.js?v=20270101a"></script>
+<script src="js/shell.js?v=20270101a"></script>
+<script src="js/motion.js?v=20270101a"></script>
+<script src="js/pwa.js?v=20270101a"></script>
 </body>
 </html>

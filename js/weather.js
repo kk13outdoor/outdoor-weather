@@ -809,6 +809,7 @@ function toggleCam(){
 let mapFull=false;
 function setFull(on){
   if(on===mapFull)return;mapFull=on;
+  if(on)window.NatureBack.open('wxmap',()=>setFull(false));else window.NatureBack.done('wxmap');
   $('#mapWrap').classList.toggle('full',on);document.body.classList.toggle('mapfull',on);
   const b=$('#btnFull');b.textContent=on?'× 閉じる':'全画面';b.setAttribute('aria-pressed',String(on));
   if(ovMap){const touch=matchMedia('(pointer:coarse)').matches;if(touch)ovMap.dragging[on?'enable':'disable']();
@@ -1237,7 +1238,7 @@ function drawMG(){
   const thr=(yS,v)=>{const y=f1(yS(v));return `<line x1="${ml}" x2="${W-mr}" y1="${y}" y2="${y}" class="thr"/>`;};
   let out='';
   {let o='';const wide=bw*24>=80;
-    cur.days.forEach((d,k)=>{const I=dayInfo(d.d);if(I.off)o+=`<rect x="${f1(X(k*24)+1)}" y="1" width="${f1(bw*24-2)}" height="22" rx="4" class="offbg${I.wc===6?' sat':''}"/>`;o+=`<text x="${f1(X(k*24+12))}" y="16" text-anchor="middle" class="dl w${I.wc}">${wide?`${I.today&&bw*24>=110?'今日 ':''}${d.md}(${d.w})`:I.today?'今日':`${d.md.split('/')[1]}${d.w}`}</text>`;if(k)o+=`<line x1="${f1(X(k*24))}" x2="${f1(X(k*24))}" y1="2" y2="24" class="dayl"/>`;});
+    cur.days.forEach((d,k)=>{const I=dayInfo(d.d);if(I.off)o+=`<rect x="${f1(X(k*24)+1)}" y="1" width="${f1(bw*24-2)}" height="22" rx="4" class="offbg${I.wc===6?' sat':''}"/>`;o+=`<text x="${f1(X(k*24+12))}" y="16" text-anchor="middle" class="dl w${I.wc}">${wide?`${I.today&&bw*24>=110?'今日 ':''}${d.md}(${d.w})`:I.today?'今日':`${d.md.split('/')[1]}(${d.w})`}</text>`;if(k)o+=`<line x1="${f1(X(k*24))}" x2="${f1(X(k*24))}" y1="2" y2="24" class="dayl"/>`;});
     out+=`<svg class="strip" width="${W}" height="24" viewBox="0 0 ${W} 24" aria-hidden="true">${o}</svg>`;}
   {const v=H.map(h=>h.temp).filter(x=>x!=null);
     if(v.length){let lo=Math.min(...v),hi=Math.max(...v);if(lo>0&&lo<5)lo=0;if(hi<0&&hi>-5)hi=0;

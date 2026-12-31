@@ -31,7 +31,9 @@ window.NatureUtil=(()=>{
   const gmapNavURL=(lat,lon)=>'https://www.google.com/maps/dir/?api=1&destination='+(+lat).toFixed(6)+','+(+lon).toFixed(6)+'&travelmode=driving';
   /* 分 → 「約2時間30分」（5分単位に丸める） */
   const fmtMin=m=>{const t=Math.max(5,Math.round(m/5)*5),h=Math.floor(t/60),r=t%60;return '約'+(h?h+'時間':'')+(r||!h?r+'分':'');};
-  return {snowRate,esc,fmtE,yamapURL,yamapMtURL,mapURL,gmapNavURL,fmtMin};
+  /* 名前で探すときの、表記のゆれをそろえる（カタカナ・ひらがな、全角・半角、大文字・小文字、「ヶ」と「ケ」、空白） */
+  const fold=s=>String(s==null?'':s).normalize('NFKC').toLowerCase().replace(/[\s・･]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/ゖ/g,'け');
+  return {fold,snowRate,esc,fmtE,yamapURL,yamapMtURL,mapURL,gmapNavURL,fmtMin};
 })();
 
 /* 隠しポップアップ（小窓）。見た目はそのままの文字や札に data-tip="名前" を付けると、押したときに小窓が出る。

@@ -64,14 +64,15 @@ function card(t,x){
 <div><dt>体感</dt><dd><b>${r(x.feel)}</b>℃</dd></div><div><dt>積雪</dt><dd><b>${r(x.sd)}</b>cm</dd></div></dl></div>`;
 }
 function chart(d,day){
-  const ix=d.t.map((t,i)=>t.startsWith(day)?i:-1).filter(i=>i>=0),W=720,L=44,R=8,cw=(W-L-R)/24;
+  const ix=d.t.map((t,i)=>t.startsWith(day)?i:-1).filter(i=>i>=0),W=innerWidth<700?Math.max(280,Math.min(innerWidth,460)-32):720,L=44,R=8,cw=(W-L-R)/24,g=innerWidth<700?1:2;   /* スマホでは図の幅を画面に合わせる（縮めると字が読めなくなるため） */
   const T=ix.flatMap(i=>[d.top.T[i],d.base.T[i]]).filter(x=>x!=null);if(!T.length)return '';
   const t0=Math.floor(Math.min(...T,0)-1),t1=Math.ceil(Math.max(...T,0)+1),Y=v=>96-(v-t0)/(t1-t0||1)*82;
   const mx=Math.max(1,...ix.flatMap(i=>[(d.top.sn[i]||0)+(d.top.rn[i]||0),(d.base.sn[i]||0)+(d.base.rn[i]||0)]));
   let o=`<text x="0" y="12" class="sky">気温℃</text><line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" class="sk0"/><text x="${L-6}" y="${Y(0)+4}" text-anchor="end" class="sky">0</text>`;
+  {const q=t1-t0>16?10:5;for(let v=Math.ceil(t0/q)*q;v<=t1;v+=q)if(v&&Math.abs(Y(v)-Y(0))>11&&Y(v)>20)o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="skax skgl"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" class="sky">${v}</text>`;}
   for(const [s,c] of [['base','skt2'],['top','skt1']]){let p='';ix.forEach(i=>{const v=d[s].T[i],h=+d.t[i].slice(11,13);if(v!=null)p+=(p?'L':'M')+(L+cw*(h+.5)).toFixed(1)+' '+Y(v).toFixed(1);});o+=`<path d="${p}" class="${c}"/>`;}
   [['top','山頂',140],['base','山麓',184]].forEach(([s,n,base])=>{o+=`<text x="0" y="${base-6}" class="sky">${n}</text><line x1="${L}" x2="${W-R}" y1="${base}" y2="${base}" class="skax"/>`;
-    ix.forEach(i=>{const h=+d.t[i].slice(11,13),sn=d[s].sn[i]||0,rn=d[s].rn[i]||0;if(sn+rn<.05)return;const v=sn>=rn?sn:rn,H=Math.max(1.5,v/mx*32);o+=`<rect x="${(L+cw*h+2).toFixed(1)}" y="${(base-H).toFixed(1)}" width="${(cw-4).toFixed(1)}" height="${H.toFixed(1)}" class="${sn>=rn?'sksn':'skrn'}"/>`;});});
+    ix.forEach(i=>{const h=+d.t[i].slice(11,13),sn=d[s].sn[i]||0,rn=d[s].rn[i]||0;if(sn+rn<.05)return;const v=sn>=rn?sn:rn,H=Math.max(1.5,v/mx*32);o+=`<rect x="${(L+cw*h+g).toFixed(1)}" y="${(base-H).toFixed(1)}" width="${(cw-2*g).toFixed(1)}" height="${H.toFixed(1)}" class="${sn>=rn?'sksn':'skrn'}"/>`;});});
   for(let h=0;h<24;h+=3)o+=`<text x="${(L+cw*(h+.5)).toFixed(1)}" y="200" text-anchor="middle" class="sky">${h}時</text>`;
   return `<svg class="skch" viewBox="0 0 ${W} 204" role="img" aria-label="時間ごとの気温と降雪のグラフ"><rect class="skcur" x="${(L+cw*st.hour).toFixed(1)}" y="4" width="${cw.toFixed(1)}" height="182"/>${o}</svg>
 <p class="skchl"><span><i class="l1"></i>気温・山頂</span><span><i class="l2"></i>気温・山麓</span><span><i class="b1"></i>雪（cm）</span><span><i class="b2"></i>雨（mm）</span><span>棒の最大 ${r1(mx)}</span></p>`;

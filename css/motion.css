@@ -15,6 +15,11 @@ body.mv-scrolled .nbar{background:color-mix(in srgb,var(--hdr) 80%,transparent);
 
 /* 余白と文字：少しゆったり、見出しは大きく締める */
 .band{padding-top:clamp(36px,5.6vw,84px);padding-bottom:clamp(36px,5.6vw,84px)}
+/* 頭の絵のすぐ下は、WEATHER と同じ間隔に。SCOPE の見どころと地図の間も空けすぎない */
+:where(.pg>header.top)+.band{padding-top:clamp(18px,3vw,44px)}
+.scnext{padding-bottom:clamp(14px,2.4vw,30px)}.scband{padding-top:clamp(10px,1.6vw,18px)}
+/* 横向きのスマホ：高さが足りないので、頭の絵は出さない */
+@media (max-height:480px) and (orientation:landscape){.ridge{display:none}}
 .pgt h2,.ovh h2{font-size:clamp(32px,5vw,56px);letter-spacing:.01em;line-height:1.15}
 h1,h2,h3{font-feature-settings:"palt"}
 

@@ -42,10 +42,18 @@
 .pko[data-zero]{opacity:.5}
 .pko:disabled{cursor:default;opacity:.45}
 .pkdot{width:10px;height:10px;border-radius:50%;flex:none}
-.pksum{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-top:14px}
+.pksum{display:flex;align-items:center;gap:8px;position:sticky;bottom:0;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-bottom:var(--rule)}
+.pksum .btn{flex:none}
+/* 名前で探す欄と、その場に出る候補 */
+.mdfind{margin-top:14px}.mdfind input{width:100%;max-width:420px}
+.mdhit{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}.mdhit:not(:empty){padding-top:6px}
+.mdhit button{display:inline-flex;align-items:baseline;gap:8px;min-height:44px;padding:9px 0;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.mdhit button b{text-decoration:underline;text-decoration-color:var(--axis);text-decoration-thickness:1px;text-underline-offset:5px}
+.mdhit button:hover b{text-decoration-color:currentColor}
+.mdhit small{font-size:12.5px;color:var(--ink2)}
 .pksl{font-size:14px;font-weight:700}
-.pksel{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 200px;font-size:14px}
-.pksc{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid var(--pri);border-radius:var(--r);background:var(--sel);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pksel{display:flex;gap:6px;flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none;font-size:14px}
+.pksc{display:inline-flex;flex:none;white-space:nowrap;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px solid var(--pri);border-radius:var(--r);background:var(--sel);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 /* 出発地の変更欄 */
 .sphome{display:flex;flex-direction:column;gap:10px;max-width:640px}
 .sphome .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -79,7 +87,6 @@
 /* ========== 探す・並べる ========== */
 .mdctl{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;padding-top:14px;border-top:var(--rulei)}
 .mdctl label{display:flex;flex-direction:column;gap:4px;font-size:14px}
-.mdctl .mdq{flex:1 1 240px}
 .mdctl .mdchk{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-size:15px}
 .mdctl .mdchk input{width:20px;height:20px;min-height:0;accent-color:var(--pri)}
 .pchips{display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 10px}
@@ -199,7 +206,8 @@ button.mdbd:hover{text-decoration-color:currentColor}
   .mdlg{width:100vw;max-width:none;max-height:100dvh;margin:auto 0 0}
   .mdfacts dd{font-size:17px}
   .mdctl select{width:100%}
-  .mdctl .mdq,.mdctl label:not(.mdchk){flex:1 1 100%}
+  .mdfind input{max-width:none}.mdhit{flex-direction:column;align-items:stretch}.mdhit button{border-bottom:var(--rule);justify-content:space-between}
+  .mdctl label:not(.mdchk){flex:1 1 100%}
   .mdlgb{padding:14px 16px 22px}.mdlgh{padding:12px 16px 10px}
   .mdfacts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .md3dlg{width:100vw;max-width:none;height:100dvh;max-height:100dvh;margin:0}

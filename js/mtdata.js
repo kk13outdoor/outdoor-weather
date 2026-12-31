@@ -53,9 +53,10 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
       <div class="pgt"><h2>山を選ぶ</h2><p class="status" id="mdStat" role="status">読み込み中…</p></div>
       <div class="pkres" aria-live="polite"><b id="pkN">–</b><span>座</span></div>
     </div>
+    <div class="mdfind"><input id="mdQ" type="search" placeholder="山の名前・よみで探す" aria-label="山の名前・よみで探す" autocomplete="off" enterkeyhint="search"><div id="mdHit" class="mdhit" aria-live="polite"></div></div>
     <div class="pkhome" id="pkHome"></div>
     <div class="pkgrid" id="mdFg"></div>
-    <div class="pksum"><span id="pkSel" class="pksel"></span><button type="button" class="btn" id="mdClr">すべて解除</button></div>
+    <div class="pksum"><span id="pkSel" class="pksel"></span><button type="button" class="btn" id="mdClr">解除</button><button type="button" class="btn primary" id="mdGo"></button></div>
   </div>
 </div></section>
 <section class="band"><div class="wrap">
@@ -65,7 +66,6 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     <p class="mdlegend"><span><i style="background:${LVC[1]}"></i>やさしい</span><span><i style="background:${LVC[2]}"></i>ふつう</span><span><i style="background:${LVC[3]}"></i>きびしい</span><span><i style="background:${LVC[4]}"></i>上級向き</span><span><i class="p"></i>説明あり</span><span><i class="g"></i>位置のみ</span><span><i class="hm">${HOME_SVG}</i>出発地</span></p>
   </div>
   <div class="mdctl">
-    <label class="mdq"><input id="mdQ" type="search" placeholder="山の名前・よみで探す" aria-label="山の名前・よみで探す" autocomplete="off" enterkeyhint="search"></label>
     <label><select id="mdSort" aria-label="並び順"><option value="area">山域ごと</option><option value="drive">出発地から近い順</option><option value="dist">車での距離が近い順</option><option value="elev">標高の高い順</option><option value="hours">日帰りの時間が短い順</option><option value="gain">標高差が小さい順</option><option value="level">やさしい順</option><option value="kana">名前順（五十音）</option></select></label>
     <label class="mdchk"><input id="mdTh" type="checkbox"> <span>登山口あり</span></label>
     <label class="mdchk"><input id="mdDet" type="checkbox"> <span>説明あり</span></label>
@@ -241,7 +241,15 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     if(skipK!=='bd')for(const t of st.bd)if(!(m.badges||[]).includes(t))return false;
     return true;
   }
-  const base=m=>(area==='all'||m.area===area)&&(!st.th||window.NatureDrive.toTh(m))&&(!st.det||hasInfo(m))&&(!st.q.trim()||(m.name+(m.kana||'')).includes(st.q.trim().replace(/\s+/g,'')));
+  /* 名前とよみ（表記のゆれをそろえた形）。1座につき1回だけ作る */
+  const nk=new Map(),nameK=m=>{let k=nk.get(m.id);if(k==null)nk.set(m.id,k=U.fold(m.name)+'|'+U.fold(m.kana));return k;};
+  /* 探す欄のすぐ下に、名前が合う山を出す（押すと、すぐ詳しい情報が開く）。名前の始まりが合う山を先に、標高の高い順 */
+  function hits(){
+    const box=$('#mdHit'),k=st.k;if(!k){box.innerHTML='';return;}
+    const sc=m=>{const n=nameK(m);return n.startsWith(k)||n.includes('|'+k)?1:0;},a=all.filter(m=>nameK(m).includes(k)).sort((x,y)=>sc(y)-sc(x)||y.elev-x.elev);
+    box.innerHTML=a.length?a.slice(0,8).map(m=>`<button type="button" data-detail="${esc(m.id)}"><b>${esc(m.name)}</b><small>${U.fmtE(m.elev)}m・${esc(m.area)}</small></button>`).join('')+(a.length>8?`<span class="note">ほか${a.length-8}座</span>`:''):'<span class="note">見つかりません</span>';
+  }
+  const base=m=>(area==='all'||m.area===area)&&(!st.th||window.NatureDrive.toTh(m))&&(!st.det||hasInfo(m))&&(!st.k||nameK(m).includes(st.k));
   /* 「山域ごと」：山域の順 → 説明のある山が先 → 標高の高い順 */
   const areaIx=new Map();
   const byArea=(x,y)=>(areaIx.get(x.area)-areaIx.get(y.area))||((y.level!=null)-(x.level!=null))||(y.elev-x.elev);
@@ -260,6 +268,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     else if(S==='dist')a=a.slice().sort((x,y)=>{const f=m=>{const d=ctx.drive.get(m.id);return d?d.km:9999;};return f(x)-f(y);});
     $('#mdCount').textContent=`${a.length}座`;
     $('#pkN').textContent=a.length;
+    $('#mdGo').textContent=a.length?`${a.length}座を見る`:'0座';$('#mdGo').disabled=!a.length;
     drawMap(a);
     $('#mdList').innerHTML=a.length?a.slice(0,st.shown).map(card).join(''):'<p class="empty">条件に合う山がありません</p>';
     $('#mdMoreBox').innerHTML=a.length>st.shown?`<button type="button" class="btn primary" id="mdMore">さらに表示（残り${a.length-st.shown}）</button>`:'';
@@ -308,7 +317,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   let pendBd=null;
   function pickBadge(t){
     if(!all.length){pendBd=t;return;}
-    st.sel={};st.tags.clear();st.bd.clear();st.bd.add(t);st.q='';st.th=false;st.det=false;area='all';
+    st.sel={};st.tags.clear();st.bd.clear();st.bd.add(t);st.q=st.k='';hits();st.th=false;st.det=false;area='all';
     $('#mdQ').value='';$('#mdTh').checked=false;$('#mdDet').checked=false;
     areas();refresh();
     const s=$('#pkSel');if(s)s.scrollIntoView({block:'center',behavior:'smooth'});
@@ -336,7 +345,11 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   });
   $('#mdMoreBox').addEventListener('click',e=>{if(e.target.closest('#mdMore')){st.shown+=PAGE;render(true);}});
   $('#mdClr').onclick=()=>{area='all';areas();st.sel={};st.tags.clear();st.bd.clear();refresh();};
-  $('#mdQ').addEventListener('input',e=>{st.q=e.target.value;refresh();});
+  $('#mdQ').addEventListener('input',e=>{st.q=e.target.value;st.k=U.fold(st.q);hits();refresh();});
+  /* Enter：1座だけなら詳しい情報を開き、いくつもあれば一覧へ進む */
+  const goList=()=>$('.mdctl').scrollIntoView({block:'start'});
+  $('#mdQ').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!st.k)return;e.preventDefault();const b=$('#mdHit').querySelectorAll('[data-detail]');e.target.blur();if(b.length===1)b[0].click();else if(b.length)goList();});
+  $('#mdGo').onclick=goList;
   $('#mdSort').onchange=e=>{st.sort=e.target.value;render();};
   $('#mdTh').onchange=e=>{st.th=e.target.checked;refresh();};
   $('#mdDet').onchange=e=>{st.det=e.target.checked;refresh();};

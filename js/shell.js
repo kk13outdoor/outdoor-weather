@@ -46,17 +46,46 @@ function ensure(p){
     .then(()=>p.pre&&loadScript(p.pre)).then(()=>loadScript(p.js))
     .then(()=>{const m=(window.NaturePages||{})[p.id];if(m&&m.mount)m.mount(section(p.id));});
 }
+/* 「戻る」の扱い。窓（dialog）や全画面を開いているときに「戻る」を押したら、サイトの外へ出ずに、それだけを閉じる。
+   開くと履歴に1つ足し（state.nw＝開いている窓の数）、×やEscで閉じたら、足した分を戻す。
+   dialog は showModal を包んで自動で扱う。全画面の地図などは NatureBack.open(名前,閉じる関数)／done(名前) を呼ぶ */
+const back=window.NatureBack=(()=>{
+  const st=[];let t=0,going=0;
+  const lv=()=>(history.state&&history.state.nw)||0;
+  const sync=()=>{clearTimeout(t);t=setTimeout(()=>{if(going&&Date.now()-going<600)return sync();const n=lv()-st.length;if(n>0){going=Date.now();history.go(-n);}},0);};
+  /* 開いたまま再読み込みしたときの残り */
+  if(lv())history.replaceState(null,'');
+  const D=window.HTMLDialogElement&&HTMLDialogElement.prototype,sm=D&&D.showModal,o={
+    open(key,close){if(st.some(x=>x.key===key))return;history.scrollRestoration='manual';st.push({key,close});history.pushState({nw:st.length},'');},
+    done(key){const i=st.findIndex(x=>x.key===key);if(i<0)return;st.splice(i,1);sync();},
+    /* 「戻る」「進む」のとき。true＝窓の片づけだけで済んだ */
+    pop(){going=0;const n=lv();let c=false;
+      while(st.length>n){c=true;const x=st.pop();try{x.close();}catch(e){}}
+      if(n>st.length){going=Date.now();history.back();c=true;}   /* 窓のない記録に来たら、もう1つ戻る */
+      return c;}
+  };
+  const seen=new WeakSet();
+  if(sm)D.showModal=function(){const was=this.open;sm.call(this);if(was)return;o.open(this,()=>this.close());
+    if(!seen.has(this)){seen.add(this);this.addEventListener('close',()=>{if(!this.open)o.done(this);});}};
+  return o;
+})();
+/* ページごとの、読んでいた高さ。「戻る」で前のページに来たら、そこから続きを読めるようにする */
+const pos={};let shown=null;
 async function show(id,push){
   const p=byId(id);
+  if(shown)pos[shown]=scrollY;
+  shown=p.id;
   for(const q of PAGES)section(q.id).hidden=q.id!==p.id;
   document.title=p.name;$('#navCur').textContent=p.name;
   document.querySelectorAll('.nitem,#navTabs a').forEach(a=>{if(a.dataset.p===p.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   closeNav(false);
-  if(push){history.pushState(null,'',url(p.id));window.scrollTo(0,0);}
+  const keep=!push&&p.id in pos?pos[p.id]:null;
+  if(push){history.scrollRestoration='manual';history.pushState(null,'',url(p.id));window.scrollTo({top:0,behavior:'instant'});}
   try{await ensure(p);}catch(e){ready[p.id]=null;const s=section(p.id);if(!s.textContent.trim())s.innerHTML='<div class="band"><div class="wrap"><p class="err">このページを読み込めませんでした。通信を確かめて、再読み込みしてください。</p></div></div>';return;}
   if(p.id==='weather')window.dispatchEvent(new Event('resize'));/* 地図の大きさを合わせ直す */
   if(window.NatureBand)window.NatureBand.draw(p.id);/* 頭の絵を、いまの画面の幅で描き直す */
   const m=(window.NaturePages||{})[p.id];if(m&&m.show)m.show();
+  if(keep!=null&&shown===p.id)window.scrollTo({top:keep,behavior:'instant'});
 }
 
 /* ☰メニュー */
@@ -66,11 +95,13 @@ function openNav(btn){
   $('#navScrim').hidden=false;$('#navDrawer').hidden=false;
   $('#navBtn').setAttribute('aria-expanded','true');
   const a=$('.nitem[aria-current="page"]')||$('.nitem');if(a)a.focus();
+  back.open('nav',()=>closeNav(true));
 }
 function closeNav(focus){
   if($('#navDrawer').hidden)return;
   $('#navScrim').hidden=true;$('#navDrawer').hidden=true;
   $('#navBtn').setAttribute('aria-expanded','false');
+  back.done('nav');
   if(focus&&lastBtn)lastBtn.focus();
 }
 function build(){
@@ -98,7 +129,13 @@ document.addEventListener('click',e=>{
   if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault();show(a.dataset.p,true);
 });
-window.addEventListener('popstate',()=>show(cur(),false));
+window.addEventListener('popstate',()=>{
+  back.pop();
+  /* 共有リンク（?r=スキー場）で開いた窓を閉じたあと、住所に残った分を消す */
+  if(!(history.state&&history.state.nw)){const u=new URL(location.href);if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(history.state,'',u);}}
+  if(cur()!==shown)show(cur(),false);
+});
+addEventListener('pagehide',()=>{history.scrollRestoration='auto';});
 /* 上の帯が見えなくなったら、左下に☰ボタンを出す */
 if('IntersectionObserver' in window){new IntersectionObserver(es=>{for(const e of es)$('#navFab').hidden=e.isIntersecting;}).observe($('#nbar'));}
 else $('#navFab').hidden=false;

@@ -190,7 +190,7 @@ ${window.NatureBand.head('scope','Nature SCOPE')}
 <div class="scrow">
   <div class="scgrp"><h3>写し方<button type="button" class="tq" data-tip="q" aria-label="説明" aria-expanded="false">?</button><template id="scSatNote"></template></h3><div class="scseg" id="scSatP">${Object.entries(SATP).map(([k,P])=>`<button type="button" data-p="${k}" aria-pressed="${k===this.p}">${P.t}</button>`).join('')}</div></div>
   <div class="scgrp"><h3>日付</h3>
-    <div class="scline"><input type="date" id="scDay" min="2000-03-01" max="${latestSatDay(this.p)}" value="${this.day}"><button type="button" class="btn" id="scLatest">最新</button></div>
+    <div class="scline"><input type="date" id="scDay" aria-label="衛星写真の日付" min="2000-03-01" max="${latestSatDay(this.p)}" value="${this.day}"><button type="button" class="btn" id="scLatest">最新</button></div>
     <div class="scseg" id="scAgo">${[1,5,10,20].map(n=>`<button type="button" data-y="${n}">${n}年前</button>`).join('')}</div>
   </div>
   <div class="scgrp"><h3>比べる${window.NatureQ('左が選んだ日、右がその何年前の同じ日。地図は一緒に動きます。')}</h3>
@@ -620,11 +620,17 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map((e,i)=>`<li${i>6?' class="sco
   const PLANETS=[['Mercury','水星','#d9c7b0'],['Venus','金星','#fff4c2'],['Mars','火星','#ff8a5c'],['Jupiter','木星','#ffe0a8'],['Saturn','土星','#eedb98']];
   const PLACES=[['home','出発地（Mt.DATA）'],['sapporo','札幌',43.06,141.35],['asahikawa','旭川',43.77,142.37],['obihiro','帯広',42.92,143.2],['kushiro','釧路',42.98,144.38],['hakodate','函館',41.77,140.73],['wakkanai','稚内',45.42,141.67],['rikubetsu','陸別（星の町）',43.47,143.74]];
   const METEORS=[['しぶんぎ座流星群',1,4,'1時間に20個ほど（条件がよいと多い）'],['こと座流星群',4,22,'1時間に5〜10個'],['みずがめ座η流星群',5,6,'1時間に5個ほど（北海道では少なめ）'],['ペルセウス座流星群',8,13,'1時間に30〜50個。夏の大流星群'],['オリオン座流星群',10,21,'1時間に5〜10個'],['しし座流星群',11,18,'1時間に5個ほど'],['ふたご座流星群',12,14,'1時間に40〜50個。冬の大流星群']];
-  async function tle(){
-    const c=LS.get('nature.scope.tle',12*36e5);if(c)return c;
-    const t=await getText('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE');
-    const l=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);const l1=l.find(s=>s.startsWith('1 ')),l2=l.find(s=>s.startsWith('2 '));
-    if(!l1||!l2)throw new Error('TLE');const v={l1,l2};LS.set('nature.scope.tle',v);return v;
+  /* 軌道のデータは12時間ごと。同時に頼まれても1回だけ取り、断られたら10分は頼み直さない（提供元が、短い間の取り直しを断るため） */
+  let tleP=null,tleNg=0;
+  function tle(){
+    const c=LS.get('nature.scope.tle',12*36e5);if(c)return Promise.resolve(c);
+    if(tleP)return tleP;
+    if(Date.now()-tleNg<6e5)return Promise.reject(new Error('TLE'));
+    return tleP=(async()=>{
+      const t=await getText('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE');
+      const l=t.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),l1=l.find(s=>s.startsWith('1 ')),l2=l.find(s=>s.startsWith('2 '));
+      if(!l1||!l2)throw new Error('TLE');const v={l1,l2};LS.set('nature.scope.tle',v);return v;
+    })().catch(e=>{tleNg=Date.now();throw e;}).finally(()=>{tleP=null;});
   }
   /* ISSの通過を探す（これから72時間、20秒ごと） */
   function passes(rec,o,hours){
@@ -811,6 +817,24 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       const hz=(ra,dec)=>{const h=A.Horizon(d,ob,ra,dec,'normal');return {az:h.azimuth,alt:h.altitude};};
       const pos={};for(const [k,s] of Object.entries(STARS)){const h=hz(s[0],s[1]);pos[k]={...h,xy:P(h.az,h.alt),m:s[2],n:s[3]};}
       const f1=v=>v.toFixed(1);
+      /* 名前は最後にまとめて置く。大事な順に、空いている所をさがし、重なる物は出さない（拡大すると全部出る） */
+      const big=$('#scDomeS').classList.contains('big'),ph=!big&&innerWidth<=640,LB=[],dots=[];
+      const FS={skc:[8,13,11],skn:[7.5,13,10],skpn:[8.5,14,12],skin:[8,14,11],skrat:[7.5,13,10.5],skect:[7.5,13,10],skeqt:[7.5,13,10],skdpt:[7,12.5,9.5],sksm:[6.5,12,9]};   /* 拡大・スマホ・PC の字の大きさ */
+      const lab=(pri,x,y,cls,t,mid,at)=>LB.push({pri,x,y,k:cls.split(' ')[0],cls,t,mid,at:at||''});
+      const place=()=>{
+        const used=dots.slice();let o='';
+        for(const l of LB.sort((a,b)=>a.pri-b.pri)){
+          const fs=FS[l.k][big?0:ph?1:2],w=[...l.t].reduce((a,c)=>a+(c.charCodeAt(0)<256?.56:1),0)*fs,x0=l.mid?l.x-w/2:l.x,far=l.mid?0:-w-10;
+          for(const [dx,dy] of [[0,0],[0,fs],[0,-fs],[far,0],[far,fs],[0,1.7*fs],[0,-1.7*fs],[far,-fs]]){
+            const y=l.y+dy,h=Math.max(Math.abs(y-fs*.8-cy),Math.abs(y+fs*.2-cy));if(h>R-6)continue;
+            const c=Math.sqrt(R*R-h*h)-4;if(2*c<w)continue;
+            const x=Math.min(cx+c-w,Math.max(cx-c,x0+dx)),b=[x-1.5,y-fs*.86,x+w+1.5,y+fs*.22];
+            if(used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))continue;
+            used.push(b);o+=`<text x="${f1(x)}" y="${f1(y)}" class="${l.cls}" style="font-size:${fs}px;text-anchor:start"${l.at}>${l.t}</text>`;break;
+          }
+        }
+        return o;
+      };
       let g=`<defs><radialGradient id="scSkyG"><stop offset="0" stop-color="#14254a"/><stop offset="1" stop-color="#060c1c"/></radialGradient><clipPath id="scSkyC"><circle cx="${cx}" cy="${cy}" r="${R}"/></clipPath><filter id="scMwB" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
 <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#scSkyG)"/>
 <g clip-path="url(#scSkyC)">`;
@@ -823,9 +847,9 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
           band+=`<path d="${s}" stroke-width="${f1(w)}"/>`;core+=`<path d="${s}" stroke-width="${f1(w*.4)}"/>`;}
         g+=`<g class="skmw" filter="url(#scMwB)">${band}</g><g class="skmw c" filter="url(#scMwB)">${core}</g>`;
       }
-      g+=`<circle cx="${cx}" cy="${cy}" r="${R*2/3}" class="skr"/><circle cx="${cx}" cy="${cy}" r="${R/3}" class="skr"/><text x="${cx+3}" y="${f1(cy-R*2/3-3)}" class="sksm">高さ30°</text><text x="${cx+3}" y="${f1(cy-R/3-3)}" class="sksm">60°</text>`;
+      g+=`<circle cx="${cx}" cy="${cy}" r="${R*2/3}" class="skr"/><circle cx="${cx}" cy="${cy}" r="${R/3}" class="skr"/>`;lab(8,cx+3,cy-R*2/3-3,'sksm','高さ30°');lab(8,cx+3,cy-R/3-3,'sksm','60°');
       const circleLine=(pts,cls,label,at)=>{const r=path(pts);g+=`<path d="${r.d}" class="${cls}"/>`;
-        const c=r.h.filter(x=>x.alt>12);if(c.length){const x=c[Math.floor(c.length*at)],p=P(x.az,x.alt);g+=`<text x="${f1(p[0])}" y="${f1(p[1]-4)}" class="${cls}t">${label}</text>`;}};
+        const c=r.h.filter(x=>x.alt>12);if(c.length){const x=c[Math.floor(c.length*at)],p=P(x.az,x.alt);lab(6,p[0],p[1]-4,cls+'t',label,true);}};
       const every=fn=>Array.from({length:121},(_,i)=>fn(i*3));
       if(DOME.equ)circleLine(every(a=>[a/15,0]),'skeq','天の赤道',.25);
       if(DOME.ecl)circleLine(every(ecl),'skec','黄道',.7);
@@ -836,25 +860,25 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
         stars.forEach((s,i)=>{const p=q[i];if(typeof s!=='string'&&p.alt>=0)g+=`<circle cx="${f1(p.xy[0])}" cy="${f1(p.xy[1])}" r="${f1(Math.max(.8,3-p.m*.6))}" class="sks"/>`;});
         seen[n]=skyPos(q,stars.map(s=>typeof s==='string'?STARS[s]:s));
         if(DOME.name){const x=q.reduce((a,p)=>a+p.xy[0],0)/q.length,y=q.reduce((a,p)=>a+p.xy[1],0)/q.length;
-          if(seen[n].alt>8)g+=`<text x="${f1(x)}" y="${f1(y+13)}" class="skc" data-c="${n}">${n}</text>`;}
+          if(seen[n].alt>8)lab(3,x,y+13,'skc',n,true,` data-c="${n}"`);}
       }
       if(DOME.deep)for(const [n,ra,dec] of DEEP){const h=hz(ra,dec);if(h.alt<5)continue;const [x,y]=P(h.az,h.alt);
-        g+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="4.5" ry="3" class="skdp"/><text x="${f1(x+6)}" y="${f1(y+9)}" class="skdpt"${n==='すばる'?' data-c="すばる"':''}>${n}</text>`;}
+        g+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="4.5" ry="3" class="skdp"/>`;lab(n==='すばる'?4:7,x+6,y+9,'skdpt',n,false,n==='すばる'?' data-c="すばる"':'');}
       {const j=J(d);for(const [m,day,ra,dec,n] of RADIANT){const diff=Math.abs(Date.UTC(j.getUTCFullYear(),j.getUTCMonth(),j.getUTCDate())-Date.UTC(j.getUTCFullYear(),m-1,day))/864e5;
         if(diff>3)continue;const h=hz(ra,dec);if(h.alt<0)continue;const [x,y]=P(h.az,h.alt);
-        g+=`<g class="skra">${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*RAD),s=Math.sin(a*RAD);return `<line x1="${f1(x+c*5)}" y1="${f1(y+s*5)}" x2="${f1(x+c*11)}" y2="${f1(y+s*11)}"/>`;}).join('')}</g><text x="${f1(x)}" y="${f1(y-15)}" class="skrat">${n}の放射点</text>`;}}
-      if(DOME.line)for(const [n,ks] of TRI){const ps=ks.map(k=>pos[k]);if(ps.every(p=>p.alt>0))g+=`<polygon points="${ps.map(p=>p.xy.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="skt"/><text x="${(ps.reduce((a,p)=>a+p.xy[0],0)/3).toFixed(0)}" y="${(ps.reduce((a,p)=>a+p.xy[1],0)/3).toFixed(0)}" class="skc t">${n}</text>`;}
-      for(const k in pos){const p=pos[k];if(p.alt<0)continue;const r=Math.max(.8,3.4-p.m*.9);g+=`<circle cx="${p.xy[0].toFixed(1)}" cy="${p.xy[1].toFixed(1)}" r="${r.toFixed(1)}" class="sks"/>`;if(p.n&&(p.m<1.4||k==='Polaris'))g+=`<text x="${(p.xy[0]+5).toFixed(0)}" y="${(p.xy[1]-4).toFixed(0)}" class="skn">${p.n}</text>`;}
+        g+=`<g class="skra">${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*RAD),s=Math.sin(a*RAD);return `<line x1="${f1(x+c*5)}" y1="${f1(y+s*5)}" x2="${f1(x+c*11)}" y2="${f1(y+s*11)}"/>`;}).join('')}</g>`;lab(2,x,y-15,'skrat',n+'の放射点',true);}}
+      if(DOME.line)for(const [n,ks] of TRI){const ps=ks.map(k=>pos[k]);if(ps.every(p=>p.alt>0)){g+=`<polygon points="${ps.map(p=>p.xy.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="skt"/>`;lab(2.5,ps.reduce((a,p)=>a+p.xy[0],0)/3,ps.reduce((a,p)=>a+p.xy[1],0)/3,'skc t',n,true);}}
+      for(const k in pos){const p=pos[k];if(p.alt<0)continue;const r=Math.max(.8,3.4-p.m*.9);g+=`<circle cx="${p.xy[0].toFixed(1)}" cy="${p.xy[1].toFixed(1)}" r="${r.toFixed(1)}" class="sks"/>`;if(p.n&&(p.m<1.4||k==='Polaris'))lab(k==='Polaris'?2.6:5+p.m/10,p.xy[0]+5,p.xy[1]-4,'skn',p.n);}
       const vis=[];
       for(const [b,n,c] of PLANETS){const e=A.Equator(A.Body[b],d,ob,true,true),h=A.Horizon(d,ob,e.ra,e.dec,'normal');if(h.altitude<0)continue;const [x,y]=P(h.azimuth,h.altitude);
-        g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${c}" class="skp"/><text x="${(x+7).toFixed(0)}" y="${(y+4).toFixed(0)}" class="skpn">${n}</text>`;vis.push(`${n}（${dir8(h.azimuth)}の空・高さ${Math.round(h.altitude)}°）`);}
+        g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${c}" class="skp"/>`;dots.push([x-4,y-4,x+4,y+4]);lab(1,x+7,y+4,'skpn',n);vis.push(`${n}（${dir8(h.azimuth)}の空・高さ${Math.round(h.altitude)}°）`);}
       {const e=A.Equator(A.Body.Moon,d,ob,true,true),h=A.Horizon(d,ob,e.ra,e.dec,'normal');if(h.altitude>-1){const [x,y]=P(h.azimuth,Math.max(0,h.altitude)),f=A.Illumination(A.Body.Moon,d).phase_fraction;
-        g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#2a3346"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#fff1b8" opacity="${(.25+.75*f).toFixed(2)}"/><text x="${(x+12).toFixed(0)}" y="${(y+4).toFixed(0)}" class="skpn">月</text>`;vis.push(`月（${dir8(h.azimuth)}の空・高さ${Math.round(h.altitude)}°）`);}}
+        g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#2a3346"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="#fff1b8" opacity="${(.25+.75*f).toFixed(2)}"/>`;dots.push([x-9,y-9,x+9,y+9]);lab(0,x+12,y+4,'skpn','月');vis.push(`月（${dir8(h.azimuth)}の空・高さ${Math.round(h.altitude)}°）`);}}
       /* ISSの次の見える通過の通り道 */
       const nx=this.ps&&this.ps.find(p=>p.visible&&p.end.getTime()>Date.now());
       if(nx){const pts=nx.vis.map(p=>P(p.az,p.el));g+=`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" class="ski"/>`;const a=pts[pts.length-1],s=pts[0];
-        g+=`<circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="3" class="skid"/><text x="${(s[0]+5).toFixed(0)}" y="${(s[1]+12).toFixed(0)}" class="skin">ISS ${hm(nx.start)}</text><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="5" class="skid"/>`;}
-      g+=`</g><circle cx="${cx}" cy="${cy}" r="${R}" class="skh"/>
+        g+=`<circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="3" class="skid"/><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="5" class="skid"/>`;lab(.5,s[0]+5,s[1]+12,'skin','ISS '+hm(nx.start));}
+      g+=`</g>${place()}<circle cx="${cx}" cy="${cy}" r="${R}" class="skh"/>
 <text x="${cx}" y="${cy-R-6}" class="skd">北</text><text x="${cx}" y="${cy+R+16}" class="skd">南</text><text x="${cx-R-10}" y="${cy+5}" class="skd">東</text><text x="${cx+R+10}" y="${cy+5}" class="skd">西</text>`;
       $('#scDome').innerHTML=g;
       {const m=DEEP.find(x=>x[0]==='すばる');if(m){const h=hz(m[1],m[2]);seen['すばる']=skyPos([h],[[m[1],m[2]]]);}}
@@ -887,7 +911,7 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
     async iss(){
       const box=$('#scIss');box.innerHTML='<p class="wait">ISSの軌道を計算しています…</p>';
       const o=this.obs();
-      try{const r=await getPasses();this.rec=r.rec;this.ps=r.ps;}catch(e){box.innerHTML='<p class="err">ISSの軌道の情報を取れませんでした。</p>';return;}
+      try{const r=await getPasses();this.rec=r.rec;this.ps=r.ps;}catch(e){box.innerHTML='<p class="err">ISSの軌道の情報を取れませんでした。10分ほどあとに開き直してください。</p>';return;}
       if(cur!==this)return;
       const vis=this.ps.filter(p=>p.visible&&p.end.getTime()>Date.now());
       const nx=vis[0];
@@ -960,7 +984,7 @@ ${vis.length>1?`<h4>3日間の通過</h4><ul class="sclist">${vis.map(p=>`<li>${
 </div>`;
       $('#scPlace').onchange=e=>{this.place=e.target.value;LS.set('nature.scope.place',this.place);this.ps=null;if(window.Astronomy){this.night();this.dome();this.iss();}timeline();};
       $('#scDL').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;DOME[k]=!DOME[k];b.setAttribute('aria-pressed',String(DOME[k]));LS.set('nature.scope.dome',DOME);if(window.Astronomy&&this.slots)this.dome();};
-      $('#scDZ').onclick=()=>{const s=$('#scDomeS'),on=s.classList.toggle('big'),b=$('#scDZ');b.textContent=on?'縮小':'拡大';b.setAttribute('aria-pressed',String(on));if(on){s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;}};
+      $('#scDZ').onclick=()=>{const s=$('#scDomeS'),on=s.classList.toggle('big'),b=$('#scDZ');b.textContent=on?'縮小':'拡大';b.setAttribute('aria-pressed',String(on));if(window.Astronomy&&this.slots)this.dome();if(on){s.scrollLeft=(s.scrollWidth-s.clientWidth)/2;s.scrollTop=(s.scrollHeight-s.clientHeight)/2;}};
       $('#scSkyT').oninput=e=>{this.slot=+e.target.value;this.dome();};
       $('#scDome').onclick=$('#scCons').onclick=e=>{const c=e.target.closest('[data-c]');if(c)this.story(c.dataset.c);};
       $('#scSkyMap').onclick=e=>{const b=e.target.closest('[data-v]');if(b)this.mapView(b.dataset.v);};
@@ -1101,6 +1125,7 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
   const dragSet=()=>{for(const m of [map,map2])if(m&&m.dragging){if(touch&&!full)m.dragging.disable();else m.dragging.enable();}};
   function setFull(on){
     if(on===full)return;full=on;
+    if(on)window.NatureBack.open('scope',()=>setFull(false));else window.NatureBack.done('scope');
     $('#scMapW').classList.toggle('scfull',on);document.documentElement.classList.toggle('scnoscroll',on);
     const b=$('#scFs');b.textContent=on?'閉じる':'全画面';b.setAttribute('aria-pressed',String(on));
     dragSet();
@@ -1113,7 +1138,6 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
   document.addEventListener('keydown',e=>{if(!full)return;
     if(e.key==='Escape')setFull(false);
     else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!$('#scTb').hidden&&e.target.id!=='scRange'){e.preventDefault();TB.stop();TB.go(TB.i+(e.key==='ArrowLeft'?-1:1));}});
-  window.addEventListener('popstate',()=>setFull(false));
 
   /* ---------- 発見ノート（この端末の中だけに保存） ---------- */
   const FINDS=[

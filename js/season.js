@@ -201,7 +201,7 @@ const X=l=>((l+180)/360*65536-J.map.x)*J.map.s,Yp=a=>px({lat:a,lon:0})[1];
 /* ---------- 地図の札 ---------- */
 const MAIN=['札幌','旭川','函館','帯広','釧路','網走','稚内','根室','倶知安','室蘭','名寄','富良野','江差','浦河','北見','紋別','羽幌'];
 const sg=(v,n=1)=>{v=+v.toFixed(n);return (v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(n);};
-const COL={hot:'#b8412c',warm:'#c9743f',mid:'#5f7285',cool:'#4a86c5',cold:'#1f5597'};
+const COL={hot:'#b8412c',warm:'#ad5d2b',mid:'#5f7285',cool:'#3873b0',cold:'#1f5597'};
 function mark(s){
   /* → {a:大きい字, b:小さい字, c:色, off:まだ, nor:平年} */
   if(mode==='iro')return MAIN.includes(s.n)||(s===S&&!Z)?{}:null;
@@ -492,7 +492,7 @@ function openPick(){
 <div id="seAll"><p class="note">地図の好きな所を押しても選べます。</p>${Object.entries(g).map(([n,a])=>`<details class="nfold"><summary>${n}<small>${a.length}</small></summary><div class="sechips">${a.map(s=>`<button type="button" data-k="${s.k}">${esc(s.n)}</button>`).join('')}</div></details>`).join('')}</div>`;
     el.append(dg);const $d=s=>dg.querySelector(s),q=$d('#seQ'),say=x=>{$d('#seSay').textContent=x;};let tm=0;
     dg.onclick=e=>{if(e.target===dg||e.target.closest('.dlgx')){dg.close();return;}const b=e.target.closest('[data-k]'),h=e.target.closest('[data-i]');if(!b&&!h)return;const p=b?b.dataset.k:hits[+h.dataset.i].p;dg.close();setPlace(p,true);};
-    const local=v=>{const k=v.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)),f=x=>x&&(x.startsWith(v)||x.startsWith(k)?2:x.includes(v)||x.includes(k)?1:0)||0,o=[];
+    const local=v=>{const fold=window.NatureUtil.fold,k=fold(v),f=x=>{const t=x?fold(x):'';return !k?0:t.startsWith(k)?2:t.includes(k)?1:0;},o=[];
       for(const s of J.st){const w=Math.max(f(s.n),f(s.y));if(w)o.push({w:w+.5,n:s.n,c:'観測点',s:REG[+s.k.split('_')[0]],p:s.k});}
       for(const x of pool||[]){const w=Math.max(f(x.n),f(x.y));if(w)o.push({w,n:x.n,c:x.c,s:x.s,p:{n:x.n,lat:x.lat,lon:x.lon,alt:x.alt,c:x.c}});}
       return o.sort((a,b)=>b.w-a.w||a.n.length-b.n.length).slice(0,24);};

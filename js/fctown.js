@@ -105,7 +105,7 @@ async function addr(q){
     o.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=r[+b.dataset.i],[lon,lat]=x.geometry.coordinates;pick({c:'x',n:x.properties.title.replace('北海道',''),lat:+lat.toFixed(4),lon:+lon.toFixed(4),e:null});});
   }catch(e){o.innerHTML='<p class="err">住所を調べられませんでした。</p>';}
 }
-function pick(t){S=t;LS.set(t);ctl.querySelector('input').value='';chips();run(false);}
+function pick(t){S=t;LS.set(t);ctl.querySelector('input').value='';chips();run(false);if(innerWidth<900)box.closest('.frout').scrollIntoView({block:'start'});}
 async function run(force){
   const my=++seq,t=S;box.innerHTML=`<div class="frload"><span class="frspin" aria-hidden="true"></span>${esc(t.n)}の予報を取得しています…</div>`;
   let R;try{R=await Api.get({...NS.Q.town(t),force:!!force});}catch(e){if(my===seq)box.innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>。<br>${esc(window.NatureApi.msg(e))}。</div>`;return;}

@@ -119,7 +119,7 @@
 .scdome .skt{fill:none;stroke:rgba(255,220,150,.35);stroke-dasharray:4 4}
 .scdome .sks{fill:#fff}
 .scdome .skn{fill:#cfe0ff;font-size:10px}
-.scdome .skc{fill:rgba(150,190,255,.75);font-size:10.5px;text-anchor:middle;font-weight:700}
+.scdome .skc{fill:rgba(165,200,255,.92);font-size:10.5px;text-anchor:middle;font-weight:700}
 .scdome .skc.t{fill:rgba(255,220,150,.8)}
 .scdome .skp{stroke:#000;stroke-width:.5}
 .scdome .skpn{fill:#ffe9a8;font-size:12px;font-weight:700}
@@ -297,7 +297,7 @@ html.scnoscroll,html.scnoscroll body{overflow:hidden}
 .scdome .skmw{opacity:.17}
 .scdome .skmw.c{opacity:.16}
 .scdome .skmw.c path{stroke:#e4ecff}
-.scdome .sksm{fill:rgba(160,190,230,.55);font-size:8px}
+.scdome .sksm{fill:rgba(170,198,236,.8);font-size:9px}
 .scdome .skec{fill:none;stroke:#e8c84a;stroke-width:1.3;stroke-dasharray:6 4;opacity:.85}
 .scdome .skect{fill:#f0d878;font-size:10px;font-weight:700;text-anchor:middle}
 .scdome .skeq{fill:none;stroke:#e87a9a;stroke-width:1;stroke-dasharray:2 4;opacity:.8}

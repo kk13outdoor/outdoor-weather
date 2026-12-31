@@ -109,7 +109,9 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     $('#frPt').innerHTML=ps.map(x=>`<option value="${x.i}"${x.i===S.pt?' selected':''}>${esc(x.p.n)}（${x.p.e.toLocaleString('ja-JP')}m${x.p.ar&&a.all?'・'+esc(x.p.ar):''}）</option>`).join('');
   }
   const press=(box,attr,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===v)));
-  $('#frArea').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.dataset.a===S.area)return;S.area=b.dataset.a;S.pt=0;press($('#frArea'),'a',S.area);ptOpts();save();run(false);};
+  $('#frArea').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.dataset.a===S.area)return;S.area=b.dataset.a;S.pt=0;press($('#frArea'),'a',S.area);ptOpts();save();run(false);
+    /* スマホ・タブレットでは、選んでも変わる所が画面の下に隠れているので、レポートまで進める */
+    if(innerWidth<900)$('.frout').scrollIntoView({block:'start'});};
   $('#frPer').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;S.period=b.dataset.p;press($('#frPer'),'p',S.period);save();draw();};
   $('#frTh').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.theme=b.dataset.t;press($('#frTh'),'t',S.theme);draw();};
   $('#frPt').onchange=()=>{S.pt=+$('#frPt').value;save();draw();};
@@ -312,7 +314,7 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     /* 寒気（850hPa）。等圧線より細い点線にする */
     if($('#frT8').checked){const T=up(G,'t8',k,fineN);if(T)[[-6,'#2f8fd8'],[-12,'#1b5fc0'],[-18,'#6a3fd0'],[-24,'#a3249c']].forEach(([lv,c])=>{const paths=join(contour(T,lv));if(!paths.length)return;
       L.polyline(paths,{renderer:R,color:c,weight:1.8,dashArray:'6 6',opacity:.9,interactive:false}).addTo(ly);
-      for(const path of paths)label(path,'−'+(-lv)+'℃','frtl',c);});}
+      for(const path of paths)label(path,'−'+(-lv)+'℃','frtl',lv===-6?'#1f74b8':c);});}
   }
 
   /* ---------- 広域の追加読み込み ----------
@@ -405,6 +407,8 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
   /* ---------- 全画面 ----------
      天気図の部品ごと画面いっぱいに広げる（モデル／気象庁の切り替え・時刻の変更もそのまま使える）。Esc・もう一度押すと戻る */
   function setFull(on){
+    if(on===chartEl.classList.contains('frfull'))return;
+    if(on)window.NatureBack.open('frchart',()=>setFull(false));else window.NatureBack.done('frchart');
     chartEl.classList.toggle('frfull',on);document.documentElement.classList.toggle('frnoscroll',on);
     $('#frFull').setAttribute('aria-pressed',String(on));$('#frFull').textContent=on?'× 閉じる':'全画面';
     if(mapState.map){const wide=mapState.map.getZoom()<ZIN;/* 全画面ではページが動かないので、スマホでも1本指で地図を動かせるようにする */if(on)mapState.map.dragging.enable();else if(L.Browser.mobile)mapState.map.dragging.disable();setTimeout(()=>{mapState.map.invalidateSize();homeView(wide);},60);}

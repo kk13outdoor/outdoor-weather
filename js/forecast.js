@@ -19,20 +19,23 @@ function mount(el){
   el.innerHTML=`
 ${window.NatureBand.head('forecast','Nature FORECAST')}
 <section class="band frctl"><div class="wrap">
-  <div class="pgt"><h2>山域の気象解析</h2><p class="status" id="frSt" role="status"></p></div>
-  <details id="frSel" class="nfold frsel"><summary><span id="frSelT"></span><small>変える</small></summary>
+  <div class="pgt"><div id="frMode" class="seg frmode" role="group" aria-label="予報の種類"><button type="button" data-m="mt">山域の気象解析</button><button type="button" data-m="tw">まちの天気</button></div><p class="status" id="frSt" role="status"></p></div>
+  <div id="frSel" class="frsel">
     <div id="frArea" class="frchips" role="group" aria-label="エリア"></div>
     <div class="frrow">
       <div class="frg"><h4>テーマ</h4><div id="frTh" class="seg frseg" role="group" aria-label="分析テーマ"></div></div>
       <div class="frg"><h4>表の地点</h4><select id="frPt" aria-label="日別の表に使う山"></select></div>
     </div>
-  </details>
+  </div>
+  <div id="frTwC" class="frsel" hidden></div>
   <div class="frrow frrow2">
     <div id="frPer" class="seg frseg" role="group" aria-label="予報の期間"></div>
     <button type="button" id="frReload" class="tlink">更新</button>
   </div>
 </div></section>
 <section class="band alt frout"><div class="wrap">
+  <div id="frTw" hidden></div>
+  <div id="frMt">
   <div id="frMsg" aria-live="polite"></div>
   <div id="frRep" hidden>
     <div class="frhead"><h2 id="frTitle"></h2><p id="frUpd" class="upd"></p></div>
@@ -59,11 +62,13 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
       <p class="frsrc">出典：<a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener">気象庁</a></p>
     </div>
   </div>
+  </div>
 </div></section>
 <section class="band" id="frAbout"><div class="wrap">
   <details>
     <summary>画面の見方・使い方</summary>
     <ul class="legend">
+      <li><b>まちの天気</b>：道内188の市区町村（札幌は区ごと）の、役場・役所のあたりの予報です。住所でも探せます。「朝」「昼前」などの区切りは3時間ごとで、気象庁の天気予報の用語と同じです。雪の量は降水量からの換算です。位置と標高は<a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener">国土地理院</a>のデータです。</li>
       <li><b>上の絵</b>：北緯43度（札幌のあたり）の気圧を、西の大陸から東の太平洋へ並べた断面図です。高気圧が山、低気圧が谷になります。白い線は4hPaごと。データが取れないときは、平らな線だけになります。</li>
       <li><b>用語の説明</b>：レポートの中の点線の下線がある言葉（西高東低の冬型・地衡風・上空1,500mなど）を押すと、その場で説明が小窓で出ます。同じ言葉は見出しごとに最初の1か所だけ押せます。小窓の外を触るか、画面を動かすと閉じます。</li>
       <li><b>使い方</b>：エリア・期間・分析テーマを選ぶと、その場でレポートが変わります。「表の地点」で、日別の表と文章の数値に使う山を変えられます。</li>
@@ -82,9 +87,9 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
 </div></section>`;
   const $=s=>el.querySelector(s);
   const st=(t,err)=>{const e=$('#frSt');e.textContent=t||'';e.classList.toggle('err',!!err);};
-  const S=Object.assign({area:'niseko',period:'d3',theme:'all',pt:0},LS.get(KS)||{});
+  const S=Object.assign({area:'niseko',period:'d3',theme:'all',pt:0,mode:'mt'},LS.get(KS)||{});
   S.theme='all';  /* 開いたときは「総合コンディション」 */
-  const save=()=>LS.set(KS,{area:S.area,period:S.period,pt:S.pt});
+  const save=()=>LS.set(KS,{area:S.area,period:S.period,pt:S.pt,mode:S.mode});
   const mem={syn:null,area:{},obs:{},clim:{}};
   /* 天気図の部品は A の見出しの中へ移して使う。レポートを描き直す前に元の場所へ戻す（地図を壊さないように） */
   const chartEl=$('#frChart'),chartHome=chartEl.parentNode;
@@ -98,19 +103,17 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     $('#frTh').innerHTML=Object.entries(F.THEMES).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===S.theme}">${{all:'総合',syn:'気圧配置',snow:'降雪',risk:'登山リスク'}[k]}</button>`).join('');
     ptOpts();
   }
-  /* いま選んでいるもの（閉じているときの1行） */
-  function selT(){const p=F.AREA_BY[S.area].pts[S.pt];$('#frSelT').textContent=F.AREA_BY[S.area].name+(S.theme==='all'?'':'・'+$('#frTh [aria-pressed=true]').textContent)+(p?'・'+p.n:'');}
   function ptOpts(){
     const a=F.AREA_BY[S.area],ps=a.pts.map((p,i)=>({p,i})).filter(x=>!x.p.base);
     if(!ps.some(x=>x.i===S.pt))S.pt=ps[0].i;
-    $('#frPt').innerHTML=ps.map(x=>`<option value="${x.i}"${x.i===S.pt?' selected':''}>${esc(x.p.n)}（${x.p.e.toLocaleString('ja-JP')}m${x.p.ar&&a.all?'・'+esc(x.p.ar):''}）</option>`).join('');selT();
+    $('#frPt').innerHTML=ps.map(x=>`<option value="${x.i}"${x.i===S.pt?' selected':''}>${esc(x.p.n)}（${x.p.e.toLocaleString('ja-JP')}m${x.p.ar&&a.all?'・'+esc(x.p.ar):''}）</option>`).join('');
   }
   const press=(box,attr,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===v)));
-  $('#frArea').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.dataset.a===S.area)return;S.area=b.dataset.a;S.pt=0;press($('#frArea'),'a',S.area);ptOpts();save();$('#frSel').open=false;run(false);};
+  $('#frArea').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b||b.dataset.a===S.area)return;S.area=b.dataset.a;S.pt=0;press($('#frArea'),'a',S.area);ptOpts();save();run(false);};
   $('#frPer').onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;S.period=b.dataset.p;press($('#frPer'),'p',S.period);save();draw();};
-  $('#frTh').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.theme=b.dataset.t;press($('#frTh'),'t',S.theme);selT();draw();};
-  $('#frPt').onchange=()=>{S.pt=+$('#frPt').value;selT();save();draw();};
-  $('#frReload').onclick=()=>run(true);
+  $('#frTh').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;S.theme=b.dataset.t;press($('#frTh'),'t',S.theme);draw();};
+  $('#frPt').onchange=()=>{S.pt=+$('#frPt').value;save();draw();};
+  $('#frReload').onclick=()=>S.mode==='tw'?window.NatureTown&&window.NatureTown.run(true):run(true);
 
   /* ---------- データ ---------- */
   /* kind：'syn'（北海道全体）か 'area'。事前のファイル（12時間以内）と、この端末に保存した予報の、新しいほうを使う。どちらもなければ取得する */
@@ -432,7 +435,16 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
   }
 
   /* ---------- はじめ ---------- */
-  loadCore().then(()=>{F=window.NatureFcst;buildCtl();run(false);})
+  /* 山域の解析と、まちの天気の切り替え。選んでいないほうの予報は取りに行かない */
+  let tw=null,mt=null;const bad=e=>{console.error(e);$('#frTw').innerHTML='<div class="frerr">ページの部品を読み込めませんでした。通信を確かめて、再読み込みしてください。</div>';tw=null;};
+  function mode(m){
+    S.mode=m==='tw'?'tw':'mt';const t=S.mode==='tw';press($('#frMode'),'m',S.mode);
+    for(const [q,on] of [['#frSel',!t],['#frPer',!t],['#frMt',!t],['#frTwC',t],['#frTw',t]])$(q).hidden=!on;st('');
+    if(t)tw=tw||new Promise((ok,ng)=>{const s=document.createElement('script');s.src='js/fctown.js'+V;s.onload=ok;s.onerror=()=>ng(new Error('fctown'));document.head.append(s);}).then(()=>window.NatureTown.mount($('#frTwC'),$('#frTw'))).catch(bad);
+    else{mt=mt||run(false);window.dispatchEvent(new Event('resize'));}
+  }
+  $('#frMode').onclick=e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==S.mode){mode(b.dataset.m);save();}};
+  loadCore().then(()=>{F=window.NatureFcst;buildCtl();mode(S.mode);})
     .catch(()=>{$('#frMsg').innerHTML='<div class="frerr">ページの部品を読み込めませんでした。通信を確かめて、再読み込みしてください。</div>';});
 }
 window.NaturePages.forecast={mount,show(){window.dispatchEvent(new Event('resize'));}};

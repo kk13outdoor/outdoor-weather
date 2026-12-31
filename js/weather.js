@@ -161,8 +161,7 @@ async function fetchMarine(list,fd,force){const ks=list.filter(s=>s.act==='kayak
   return m;}
 
 /* ---------- 計算 ---------- */
-function interp(p,e,w10){if(!p.length)return null;if(e<=p[0][0])return w10!=null?w10:p[0][1];
-  for(let k=1;k<p.length;k++){if(e<=p[k][0]){const [z0,w0]=p[k-1],[z1,w1]=p[k];return w0+(w1-w0)*(e-z0)/((z1-z0)||1);}}return p[p.length-1][1];}
+const interp=window.NatureRidge.at;   /* 稜線の風（js/ridge.js。SKI RESORT と同じ計算） */
 function chill(t,v){if(v==null)return t;const V=v*3.6;if(t>10||V<4.8)return t;const q=V**0.16;return 13.12+0.6215*t-11.37*q+0.3965*t*q;}
 function hoursOf(h,m,s,wv){
   const g=k=>h[m?k+'_'+m:k]||[];
@@ -179,8 +178,7 @@ function hoursOf(h,m,s,wv){
     const sf=temp==null?0:temp<=0?1:temp>=2?0:(2-temp)/2;
     let ridge=null,rdir=null;
     if(L.length){const pts=L.map(([z,w,dd])=>[num(z[i]),num(w[i]),num(dd[i])]).filter(q=>q[0]!=null&&q[1]!=null).sort((a,b)=>a[0]-b[0]);ridge=interp(pts,s.elev,wind);
-      /* 稜線の風向き：山の標高にいちばん近い高さの風向き（山より上空がなければ地上の風向き） */
-      if(pts.length&&s.elev>=pts[0][0]){let b=pts[0];for(const q of pts)if(Math.abs(q[0]-s.elev)<Math.abs(b[0]-s.elev))b=q;rdir=b[2];}else rdir=wdir;}
+      rdir=pts.length?window.NatureRidge.dir(pts,s.elev,wdir):wdir;}
     return {ts,d:ts.slice(0,10),hr:+ts.slice(11,13),temp,pr,rain:pr==null?null:pr*(1-sf),snowW:pr==null?null:pr*sf,snowCm:pr==null?null:temp==null?0:pr*sf*snowRate(temp),
       wind,wdir,gust:num(G[i]),ridge,rdir,code:num(C[i]),pp:num(PP[i]),fl:num(FL[i]),feel:temp==null?null:chill(temp,s.act==='mtn'?ridge:wind),
       depth:sd==null?null:sd*100,depthAlt:sdAlt,wave:wm?(wm.get(ts)??null):null,cloud:num(CC[i]),rh:num(RH[i])};

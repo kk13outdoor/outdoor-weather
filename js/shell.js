@@ -2,7 +2,7 @@
    ページを増やすときは PAGES に1行足す。
    - 作ってあるページ: js に書いたファイルを、初めて開いたときに読み込む
      （そのファイルは window.NaturePages['ページid']={mount(el){…}} を登録する）
-   - needs: そのページが先に必要とするページ
+   - needs: そのページが先に必要とするページ。pre: 先に読み込むファイル
    - 準備中のページ: soon:true にして plan に予定を書く */
 (()=>{'use strict';
 const $=s=>document.querySelector(s);
@@ -13,7 +13,7 @@ const PAGES=[
   {id:'mtdata',name:'Nature Mt.DATA',desc:'山を選ぶ',js:'js/mtdata.js'},
   {id:'scope',name:'Nature SCOPE',desc:'いまの北海道',js:'js/scope.js'},
   {id:'ski',name:'Nature SKI RESORT',desc:'スキー場',js:'js/ski.js'},
-  {id:'season',name:'Nature SEASON',desc:'季節の進みと例年比',js:'js/season.js'},
+  {id:'season',name:'Nature SEASON',desc:'季節の進みと例年比',js:'js/season.js',pre:'js/seasonfx.js'},
 ];
 const byId=id=>PAGES.find(p=>p.id===id)||PAGES[0];
 const url=id=>location.pathname+(id==='weather'?'':'?p='+id);
@@ -43,7 +43,7 @@ function ensure(p){
   if(p.id==='weather')return ready[p.id]=loadScript('js/weather.js');
   if(p.soon){placeholder(p,section(p.id));return ready[p.id]=Promise.resolve();}
   return ready[p.id]=(p.needs?ensure(byId(p.needs)):Promise.resolve())
-    .then(()=>loadScript(p.js))
+    .then(()=>p.pre&&loadScript(p.pre)).then(()=>loadScript(p.js))
     .then(()=>{const m=(window.NaturePages||{})[p.id];if(m&&m.mount)m.mount(section(p.id));});
 }
 async function show(id,push){

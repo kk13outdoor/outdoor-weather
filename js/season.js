@@ -59,7 +59,15 @@ function sky(d){
   if(q===707||q===807)return {k:'milky',n:'七夕',night:1};
   return null;
 }
-const SKYS=y=>[['初日の出',[1,1]],['しぶんぎ座流星群',[1,4]],['七夕',[8,7]],['ペルセウス座流星群',[8,13]],...(MOON[y]?[['十五夜',MOON[y]]]:[]),['ふたご座流星群',[12,14]]];
+/* 項目ごとの演出（js/seasonfx.js）を出すか。選んだ項目の時期（札幌の日か、押した日の前後20日）だけ。七十二候に合わせた演出は、その候のあいだ */
+const SF=window.NatureSeasonFx;let pin=null;const bd={};
+const bestC=m=>{const k=m+Y+TODAY;return k in bd?bd[k]:bd[k]=best(m);};
+function scene(d){
+  const e=J&&SF.of(mode),a=sky(d);
+  if(e&&(!a||d===pin)){const b=bestC(mode);if([b,pin].some(q=>q!=null&&Math.abs(d-q)<=20*DAY))return {...SF.E[e],k:e};}
+  if(a)return a;const q=SF.KOU[kou(d).i];return q?{...SF.E[q],k:q,south:kou(d).i===48}:null;
+}
+const SKYS=y=>[['初日の出',[1,1]],['しぶんぎ座流星群',[1,4]],['雁',[4,12]],['虹',[4,17]],['ほたる',[6,13]],['七夕',[8,7]],['ペルセウス座流星群',[8,13]],['ひぐらし',[8,15]],...(MOON[y]?[['十五夜',MOON[y]]]:[]),['ふたご座流星群',[12,14]]];
 const MODES=[['iro','季節の色'],['temp','気温'],['snow','雪'],['hatsu','初積雪'],['sk','桜'],['ka','紅葉']];
 /* S＝数字を出す観測点。Z＝観測点ではない場所（山・町・地図で押した所など）を選んだときの、その場所。N＝積雪の観測点（Sで積雪を測っていないときは近くの点） */
 let el,$,J,M=null,S,Z=null,N=null,D=TODAY,mode='iro',img=null,grid=null,cv,cx,buf=null,snc=null,p1m=null,playing=0;
@@ -166,7 +174,7 @@ function field(k){
   return F;
 }
 function paint(){
-  if(!img)return;const w=J.map.w,h=J.map.h,{gw}=grid,F=field(doy(D)),o=buf.data,sk=sky(D),dk=(dark()?.82:1)*(sk&&sk.night?.8:1);
+  if(!img)return;const w=J.map.w,h=J.map.h,{gw}=grid,F=field(doy(D)),o=buf.data,sk=scene(D),dk=(dark()?.82:1)*(sk&&sk.night?.8:1);
   /* 北方領土は観測点がないので、塗らずに灰色で残す。本州は出さない */
   const nx=X(145.37),ny=Yp(43.62),hx=X(140.62),hy=Yp(41.6),sx=X(145.86);
   for(let y=0,i=0;y<h;y++){const gy=y/GS|0,fy=y/GS-gy;for(let x=0;x<w;x++,i+=4){
@@ -238,7 +246,7 @@ function ribbon(){
 /* ---------- 地図のうしろの演出（雪・桜・落ち葉・雲・流氷・満月・流れ星・初日の出） ---------- */
 /* 時期に合わせた飾り。その日の天気や、見える数を表すものではない */
 const FX={P:[],M:[],k:'',raf:0,on:false,
-  kind(){const a=sky(D);if(a)return a.k;const k=doy(D),{T,sn}=this.h&&this.hk===k+(Z?Z.n+Z.lat:S.k)?this.h:(this.hk=k+(Z?Z.n+Z.lat:S.k),this.h=here(k)),up=k>=25&&k<213;
+  kind(){const a=scene(D);this.south=!!(a&&a.south);if(a)return a.k;const k=doy(D),{T,sn}=this.h&&this.hk===k+(Z?Z.n+Z.lat:S.k)?this.h:(this.hk=k+(Z?Z.n+Z.lat:S.k),this.h=here(k)),up=k>=25&&k<213;
     if(k>=31&&k<79)return 'floe';if(sn>.5&&(k>270||k<120))return 'snow';if(up&&(T>8.6&&T<12||k>=110&&k<136))return 'sakura';if(!up&&k>258&&T>3.5&&(T<11.5||k>=277))return 'leaf';if(k>=172&&k<243)return 'cloud';return '';},
   start(){if(calm||this.on)return;this.on=true;this.last=0;this.raf=requestAnimationFrame(t=>this.tick(t));},
   stop(){this.on=false;cancelAnimationFrame(this.raf);},
@@ -250,10 +258,11 @@ const FX={P:[],M:[],k:'',raf:0,on:false,
     if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r);c.style.width=W+'px';c.style.height=H+'px';}
     return {c,W,H,r,x:m.left-h.left,y:m.top-h.top,w:m.width,h:m.height};},
   draw(dt){
-    const G=this.size(),{c,W,H,r}=G;if(!W||!G.w)return;const k=this.kind();if(k!==this.k){this.k=k;if(dt)this.fade=0;this.P=[];this.M=[];}
+    const G=this.size(),{c,W,H,r}=G;if(!W||!G.w)return;const k=this.kind();if(k!==this.k){this.k=k;if(dt)this.fade=0;this.P=[];this.M=[];this.t0=0;}
     this.t=(this.t||0)+dt;this.fade=Math.min(1,(this.fade||0)+dt*.8);const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);if(!k)return;x.globalAlpha=this.fade;
     if(k==='moon'||k==='meteor'||k==='milky')this.stars(x,G,k);
-    if(k==='moon')this.moon(x,G);else if(k==='meteor')this.meteor(x,G,dt);else if(k==='sun')this.sun(x,G);else if(k==='cloud')this.cloud(x,G,dt);else if(k==='floe'){this.floe(x,G,dt);this.fall(x,G,'snow',dt);}else if(k!=='milky')this.fall(x,G,k,dt);
+    if(SF.E[k])SF.E[k].f(this,x,G,dt,SF.stage(G));
+    else if(k==='moon')this.moon(x,G);else if(k==='meteor')this.meteor(x,G,dt);else if(k==='sun')this.sun(x,G);else if(k==='cloud')this.cloud(x,G,dt);else if(k==='floe'){this.floe(x,G,dt);this.fall(x,G,'snow',dt);}else if(k!=='milky')this.fall(x,G,k,dt);
     x.globalAlpha=1;},
   rnd(i){const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v);},
   stars(x,{W,H},k){const n=Math.round(W*H/5200);x.fillStyle='#fff';for(let i=0;i<n;i++){const a=this.rnd(i),b=this.rnd(i+500),s=this.rnd(i+900);x.globalAlpha=this.fade*(.35+.5*s)*(.75+.25*Math.sin(this.t*(1+s*2)+i));x.beginPath();x.arc(a*W,b*H,.5+s*s*1.1,0,7);x.fill();}
@@ -272,14 +281,14 @@ const FX={P:[],M:[],k:'',raf:0,on:false,
     for(const p of this.P){p.x+=dt*(5+p.i*1.5);if(p.x>W+110*p.s)p.x=-110*p.s;x.globalAlpha=this.fade*(dark()?.16:.92);x.fillStyle='#fff';x.beginPath();for(const [a,b,q] of [[-52,4,20],[-26,-12,28],[8,-22,34],[42,-6,25],[64,6,17]]){x.moveTo(p.x+(a+q)*p.s,p.y+b*p.s);x.arc(p.x+a*p.s,p.y+b*p.s,q*p.s,0,7);}x.rect(p.x-58*p.s,p.y+3*p.s,126*p.s,20*p.s);x.fill();}x.globalAlpha=this.fade;},
   /* 流氷：オホーツク海の側に浮かべる */
   floe(x,G,dt){for(let i=0;i<30;i++){const q=this.rnd(i+70),e=this.rnd(i+170),s=G.w*(.018+.03*this.rnd(i+270)),X=G.x+G.w*(.5+.56*q)+Math.sin(this.t*.25+i)*4,Y0=G.y+G.h*(.02+.4*q*(.35+.65*e)+.12*e)+Math.cos(this.t*.2+i*2)*2;x.globalAlpha=this.fade*(dark()?.35:.8);x.fillStyle='#fff';x.strokeStyle='rgba(96,140,180,.38)';x.lineWidth=1;x.beginPath();for(let j=0;j<7;j++){const a=j/7*6.283+i,R=s*(.7+.45*this.rnd(i*9+j));x[j?'lineTo':'moveTo'](X+Math.cos(a)*R*1.25,Y0+Math.sin(a)*R*.72);}x.closePath();x.fill();x.stroke();}x.globalAlpha=this.fade;},
-  fall(x,G,k,dt){const {W,H}=G,sn=k==='snow',N=Math.round((sn?40:24)*Math.min(2.4,W*H/260000));
+  fall(x,G,k,dt,mul=1){const {W,H}=G,sn=k==='snow',N=Math.round((sn?40:24)*mul*Math.min(2.4,W*H/260000));
     while(this.P.length<N){const i=this.P.length;this.P.push({x:(dt?Math.random():this.rnd(i+1))*W,y:(dt?Math.random():this.rnd(i+61))*H,s:.6+Math.random()*.8,a:Math.random()*6.3,v:Math.random()});}
     for(const p of this.P){p.a+=dt*(sn?.8:1.7)*(p.v+.4);p.y+=dt*(sn?17:23)*p.s;p.x+=dt*(Math.sin(p.a)*13+(sn?4:9));if(p.y>H+8){p.y=-8;p.x=Math.random()*W;}if(p.x>W+8)p.x=-8;
       const ed=Math.min(1,p.y/40,(H-p.y)/40);x.globalAlpha=Math.max(0,ed)*this.fade*(sn?.9:.9);x.save();x.translate(p.x,p.y);
       if(sn){x.fillStyle=dark()?'#dbe8f6':'#ffffff';x.strokeStyle='rgba(90,130,175,.45)';x.lineWidth=.7;x.beginPath();x.arc(0,0,1.9*p.s+.7,0,7);x.fill();if(!dark())x.stroke();}
       else{x.rotate(p.a*.8);x.scale(1,.55+.45*Math.sin(p.a*1.3));const q=p.s*(k==='sakura'?6.4:7);x.beginPath();
         if(k==='sakura'){x.fillStyle=p.v>.5?'#f0a4bb':'#e889a8';x.moveTo(0,-q);x.bezierCurveTo(q,-q*.6,q*.8,q*.7,q*.18,q);x.lineTo(0,q*.72);x.lineTo(-q*.18,q);x.bezierCurveTo(-q*.8,q*.7,-q,-q*.6,0,-q);x.fill();}
-        else if(p.v<.5){/* もみじの葉 */x.fillStyle=p.v<.25?'#c8402c':'#dc6a34';for(let j=0;j<5;j++){const a=-Math.PI/2+(j-2)*.72,L=q*[.95,1.25,1.45,1.25,.95][j];x.moveTo(0,q*.25);x.lineTo(Math.cos(a-.22)*L*.5,Math.sin(a-.22)*L*.5);x.lineTo(Math.cos(a)*L,Math.sin(a)*L);x.lineTo(Math.cos(a+.22)*L*.5,Math.sin(a+.22)*L*.5);}x.fill();x.strokeStyle=x.fillStyle;x.lineWidth=.9;x.beginPath();x.moveTo(0,q*.1);x.lineTo(0,q*1.05);x.stroke();}
+        else if(k==='momiji'||k==='leaf'&&p.v<.5){/* もみじの葉 */x.fillStyle=p.v%.5<.25?'#c8402c':'#dc6a34';for(let j=0;j<5;j++){const a=-Math.PI/2+(j-2)*.72,L=q*[.95,1.25,1.45,1.25,.95][j];x.moveTo(0,q*.25);x.lineTo(Math.cos(a-.22)*L*.5,Math.sin(a-.22)*L*.5);x.lineTo(Math.cos(a)*L,Math.sin(a)*L);x.lineTo(Math.cos(a+.22)*L*.5,Math.sin(a+.22)*L*.5);}x.fill();x.strokeStyle=x.fillStyle;x.lineWidth=.9;x.beginPath();x.moveTo(0,q*.1);x.lineTo(0,q*1.05);x.stroke();}
         else{/* いちょうの葉 */x.fillStyle='#e0a92c';x.moveTo(0,q*.9);x.quadraticCurveTo(-q*.35,q*.1,-q*1.05,-q*.25);x.quadraticCurveTo(-q*.65,-q*1.05,-q*.1,-q*.85);x.lineTo(0,-q*.5);x.lineTo(q*.1,-q*.85);x.quadraticCurveTo(q*.65,-q*1.05,q*1.05,-q*.25);x.quadraticCurveTo(q*.35,q*.1,0,q*.9);x.fill();}}
       x.restore();}
     x.globalAlpha=this.fade;}
@@ -290,8 +299,8 @@ let wait=0;
 function setDay(d){D=clamp(d,W0,W0+(WN-1)*DAY);if(wait)return;wait=requestAnimationFrame(()=>{wait=0;day();});}
 function day(){
   const k=doy(D),i=dark()?1:0,p=(D-W0)/DAY/(WN-1)*100,q=kou(D);
-  const a=sky(D),nt=!!(a&&a.night);el.classList.toggle('senight',nt);el.style.setProperty('--se-sea',nt?'#101f3a':a&&a.k==='sun'?(i?'#3a1f1a':'#fbdcc4'):SEA[i](k));el.style.setProperty('--se-ac',nt?'#f2d488':ACC[i](k));
-  $('#seDate').innerHTML=`<b>${md(D).replace('/','<i>.</i>')}</b><span>${WD[U(D).getUTCDay()]}${D===TODAY?'・今日':D>TODAY?'・平年':''}</span>${a?`<em>${a.n}</em>`:''}`;
+  const a=scene(D),nt=!!(a&&a.night);el.classList.toggle('senight',nt);el.style.setProperty('--se-sea',nt?'#101f3a':a&&a.k==='sun'?(i?'#3a1f1a':'#fbdcc4'):a&&a.sea?a.sea[i]:SEA[i](k));el.style.setProperty('--se-ac',nt?'#f2d488':a&&a.ac?a.ac[i]:ACC[i](k));
+  $('#seDate').innerHTML=`<b>${md(D).replace('/','<i>.</i>')}</b><span>${WD[U(D).getUTCDay()]}${D===TODAY?'・今日':D>TODAY?'・平年':''}</span>${a&&a.n?`<em>${a.n}</em>`:''}`;
   $('#seKou').innerHTML=`<b>${esc(q.k[1])}</b><span>${esc(q.k[2])}</span><small>${esc(q.k[0])}・${['初候','次候','末候'][q.i%3]}</small>`;$('#seKou').title=q.k[3];
   const r=$('#seR');r.value=String(Math.round((D-W0)/DAY));r.setAttribute('aria-valuetext',md(D));$('#seKnob').style.left=p+'%';$('#seNow').hidden=D===TODAY;
   paint();marks();now();cursor();FX.still();
@@ -501,7 +510,7 @@ const nameOf=m=>{for(const [,L] of MORE)for(const [k,n] of L)if(k===m)return n;r
 function setMode(m,first){
   mode=m;el.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
   const nm=nameOf(m),b=$('#seMoB');b.setAttribute('aria-pressed',String(!!nm));
-  if(!first){const d=m==='iro'?(Y===NOWY?TODAY:null):best(m);if(d!=null)D=clamp(d,W0,W0+(WN-1)*DAY);}
+  if(!first){const d=m==='iro'?(Y===NOWY?TODAY:null):best(m);if(d!=null)D=clamp(d,W0,W0+(WN-1)*DAY);pin=D;}
   $('#seLg').textContent=(nm?nm+'：':'')+({iro:'',temp:'大きい数字は前7日の平均気温、下は平年との差（℃）',snow:'積雪 cm と、平年比',hatsu:'初めて1cm以上積もった日と、平年との差',sk:'桜の開花日と、平年との差',ka:'かえでの紅葉日と、平年との差'}[m]??((LG[m]||'')+(WN2[m]?'（例年＝10年平均）':'')));
   day();if(m==='temp'||m==='hatsu'||WN2[m])freshAll();
 }
@@ -552,6 +561,7 @@ function mount(e){
   <details class="nfold"><summary>見方と出どころ</summary><ul class="seab">
     <li><b>選んだ場所</b>：観測点でない所（山・スキー場・町・地図で押した所）を選ぶと、いちばん近い観測点の記録を出します。1年の帯・雪のある時期・紅葉のころは、まわりの観測点と標高から計算した目安です。「いまの場所」は約1km四方に丸めて、この端末だけに保存します。</li>
     <li><b>地図の色</b>：道内173地点の平年の気温と積雪を、標高に合わせて広げて塗った目安です。過ぎた季節は、今年の桜と紅葉の早い・遅いに合わせて進みをずらしています。桜色・紅葉の色・山の雪は、実際に観測したものではありません。灰色の所は、データがありません。</li>
+    <li><b>地図のうしろの絵</b>：その時期や、選んだ項目に合わせた飾りです。その日の天気や、見える数を表すものではありません。</li>
     <li><b>札の数字</b>：気象庁の記録と平年値です。白い札は、この先の平年を表します。記録が取れなかった日は出しません。</li>
     <li><b>桜と紅葉</b>：気象台が決まった木を見て記録した日です（道内8か所。場所によって木の種類が違います）。</li>
     <li><b>流氷</b>：気象庁の流氷の初日と接岸の観測は2025年で終わったため、平年の日だけを出しています。</li>
@@ -568,14 +578,14 @@ function mount(e){
     await prep();$('#seMsg').hidden=true;
     $('#seSel').onclick=openPick;cv.onclick=tapMap;$('#seMd').onclick=e=>{const b=e.target.closest('[data-m]');if(b){if(playing)play();setMode(b.dataset.m);}};
     const mo=v=>{$('#seMo').hidden=!v;$('#seMoB').setAttribute('aria-expanded',String(v));};$('#seMoB').onclick=()=>mo($('#seMo').hidden);
-    $('#seMo').onclick=e=>{const b=e.target.closest('[data-m]'),k=e.target.closest('[data-d]');if(!b&&!k)return;if(playing)play();mo(false);if(b)setMode(b.dataset.m);else{D=+k.dataset.d;setMode('iro',true);}};
+    $('#seMo').onclick=e=>{const b=e.target.closest('[data-m]'),k=e.target.closest('[data-d]');if(!b&&!k)return;if(playing)play();mo(false);if(b)setMode(b.dataset.m);else{D=+k.dataset.d;pin=null;setMode('iro',true);}};
     $('#seYp').onclick=()=>setYear(Y-1);$('#seYn').onclick=()=>setYear(Y+1);$('#seLyB').onclick=()=>{LYON=!LYON;$('#seLyB').setAttribute('aria-pressed',String(LYON));chart();};
     for(const q of ['#seTl','#seYo'])$(q).onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;if(playing)play();go2(+b.dataset.d);$('.semap').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});};
     if(TODAY-W0<20*DAY&&Y>J.y0){LYON=true;$('#seLyB').setAttribute('aria-pressed','true');}
     sked();$('#seYp').disabled=Y<=J.y0;
     $('#seMk').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setPlace(b.dataset.k,true);};
     $('#seR').oninput=e=>{if(playing)play();setDay(W0+(+e.target.value)*DAY);};$('#seNow').onclick=()=>{if(playing)play();if(Y!==NOWY)setYear(NOWY,TODAY);else setDay(TODAY);};$('#sePy').onclick=play;
-    $('#seLt').onclick=$('#seMr').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||!b.dataset.d)return;const k=(b.className.match(/k-(\w+)/)||[])[1];if(playing)play();if(['sk','ka','sek'].includes(k)||nameOf(k))setMode(k==='sek'?'hatsu':k,true);setDay(+b.dataset.d);$('.semap').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});};
+    $('#seLt').onclick=$('#seMr').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||!b.dataset.d)return;const k=(b.className.match(/k-(\w+)/)||[])[1];if(playing)play();if(['sk','ka','sek'].includes(k)||nameOf(k))setMode(k==='sek'?'hatsu':k,true);pin=+b.dataset.d;setDay(pin);$('.semap').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});};
     S=byK('14_47412');N=S;setPlace(sv&&(typeof sv==='string'||isFinite(sv.lat)&&isFinite(sv.alt))?sv:'14_47412');setMode('iro',true);snowNow();month1();phen();
     let w=0;new ResizeObserver(()=>{if(cv.clientWidth&&cv.clientWidth!==w){w=cv.clientWidth;marks();chart();FX.still();}}).observe(cv);
     new IntersectionObserver(s=>{s.at(-1).isIntersecting&&!document.hidden?FX.start():FX.stop();}).observe(cv);document.addEventListener('visibilitychange',()=>document.hidden?FX.stop():cv.offsetParent&&FX.start());

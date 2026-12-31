@@ -207,21 +207,24 @@
 .sktdays button small{display:block;font-size:11.5px}
 .sktdays b{font:700 15px var(--num)}.sktdays b small{display:inline!important}
 .sktdays button[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--pritx)}
-.skthr{display:flex;align-items:center;gap:12px;margin-top:6px}
+.skthr{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:6px}
 .skthr .btn{min-width:92px}
-.skthr output{font:700 18px var(--num)}
+.skthr output{font:700 18px var(--num);white-space:nowrap}
 .skthr span{margin-left:auto;font-size:12px;color:var(--ink2);white-space:nowrap}
 .skthr i,.skchl i{display:inline-block;width:8px;height:11px;margin:0 4px 0 10px}
 i.sksn{background:#2f86d8}i.skrn{background:#d8457a}
-.skbars{display:grid;grid-template-columns:32px repeat(24,minmax(0,1fr));margin-top:4px}
+.skbars{display:grid;grid-template-columns:44px repeat(24,minmax(0,1fr));margin-top:4px}
 .skbars button{display:block;padding:0 1px;border:0;background:none;color:var(--ink);cursor:pointer;min-width:0}
 .skbars button[aria-pressed="true"]{background:var(--sel);box-shadow:inset 0 0 0 2px var(--pri)}
 .skbars button span,.skblab span{display:flex;align-items:flex-end;justify-content:center;height:30px;border-bottom:var(--rule)}
 .skbars button i{display:block;width:100%;max-width:12px}
-.skbars button .skgu,.skblab span:nth-child(3){height:18px;align-items:center;font:11px var(--num)}
-.skbars button .skbh,.skblab span:nth-child(4){height:16px;border:0;align-items:center;font:11px var(--num);color:var(--ink2);white-space:nowrap}
-.skblab span{justify-content:flex-start;font-size:11px;color:var(--ink2)}
-.sktime input[type=range]{width:calc(100% - 32px);margin-left:32px;min-height:32px;accent-color:var(--pri)}
+.skbars .skgu{height:18px;align-items:center;font:11px var(--num)}
+.skbars .skte{height:20px;align-items:center;margin:0 -1px;font:12px var(--num);white-space:nowrap}.skbars .skte b{font-weight:600}.skblab .skte{margin:0}
+.skbars .skwi{height:32px;flex-direction:column;align-items:center;justify-content:center;font:12px/1.15 var(--num)}.skblab .skwi{align-items:flex-start}.skbars .skwi em{font-style:normal;font-size:12px;line-height:1;color:var(--pri)}
+.skbars .skbh{height:16px;border:0;align-items:center;font:11px var(--num);color:var(--ink2);white-space:nowrap}
+.skblab span,.skblab .skte,.skblab .skgu,.skblab .skbh{justify-content:flex-start;font-family:inherit;font-size:11px;font-weight:400;line-height:1.2;color:var(--ink2);white-space:nowrap}.skblab .skwi{justify-content:center}
+@media (max-width:699px){.skbars button:not(.h3) .skte b{display:none}.skbars button .skte{overflow:visible}.skbars .skwi,.skbars .skgu{font-size:10.5px}}
+.sktime input[type=range]{width:calc(100% - 44px);margin-left:44px;min-height:32px;accent-color:var(--pri)}
 /* 詳しい天気の欄 */
 .skh4{margin:18px 0 8px;font-size:15px}.skh4 small{font-size:12px;font-weight:400;color:var(--ink2)}
 .skpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

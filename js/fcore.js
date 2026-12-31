@@ -164,6 +164,7 @@ async function fetchSyn(opt){
 /* エリアの地点 × 4モデル。山頂の気温は、指定した標高に合わせてOpen-Meteoが補正した値 */
 const PLV=[925,850,700];  /* 約750m・1,500m・3,000m。北海道の山（最高2,291m）の稜線の風はこの3つで足りる */
 const PV=['temperature_2m','precipitation','weather_code','cloud_cover','wind_speed_10m','wind_direction_10m','wind_gusts_10m','pressure_msl','snow_depth','temperature_850hPa','relative_humidity_850hPa','relative_humidity_700hPa',...PLV.flatMap(p=>[`wind_speed_${p}hPa`,`wind_direction_${p}hPa`,`geopotential_height_${p}hPa`])];
+/* 稜線の風。js/ridge.js の at と同じ式。片方を変えたら両方を直す */
 function interp(p,e,w10){if(!p.length)return null;if(e<=p[0][0])return w10!=null?w10:p[0][1];
   for(let k=1;k<p.length;k++){if(e<=p[k][0]){const [z0,w0]=p[k-1],[z1,w1]=p[k];return w0+(w1-w0)*(e-z0)/((z1-z0)||1);}}return p[p.length-1][1];}
 /* 1地点・1モデルの1時間ごとの値を、使う項目だけに絞る。稜線の風は、上空の風をその山の標高に合わせて計算（Nature WEATHER と同じ方法） */

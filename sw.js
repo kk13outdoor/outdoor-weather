@@ -8,8 +8,8 @@
 const V=new URL(self.location).searchParams.get('v')||'dev',C='nature-'+V,F='nature-forecast';
 const q='?v='+V;
 const CORE=['css/common.css','css/shell.css','css/weather.css','css/pages.css','css/forecast.css','css/scope.css','css/ski.css','css/season.css','css/motion.css',
-  'js/fset.js','js/api.js','js/store.js','js/skiwx.js','js/skiart.js','js/band.js','js/detail.js','js/shell.js','js/motion.js','js/pwa.js','js/weather.js','js/forecast.js','js/fcore.js','js/mtdata.js','js/scope.js','js/ski.js','js/season.js',
-  'data/mountains.json','data/ski.json','data/ski-map.json','data/ski-about.json','data/ski-cam.json','data/ski-cmap.json','data/ski-course.json','data/ski-ops.json','data/ski-spot.json','data/season.json','data/season-more.json','data/season-map.png','data/sky-story.json',
+  'js/fset.js','js/ridge.js','js/api.js','js/store.js','js/skiwx.js','js/skiart.js','js/band.js','js/detail.js','js/shell.js','js/motion.js','js/pwa.js','js/weather.js','js/forecast.js','js/fcore.js','js/mtdata.js','js/scope.js','js/ski.js','js/season.js','js/seasonfx.js','js/fctown.js',
+  'data/mountains.json','data/ski.json','data/ski-map.json','data/ski-about.json','data/ski-cam.json','data/ski-cmap.json','data/ski-course.json','data/ski-ops.json','data/ski-spot.json','data/season.json','data/season-more.json','data/towns.json','data/season-map.png','data/sky-story.json',
   'manifest.webmanifest','icon.svg'].map(f=>f+q);
 const LIB=['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 const HOME=new URL('./',self.registration.scope).href;

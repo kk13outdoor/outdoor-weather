@@ -48,9 +48,8 @@ const Api=window.NatureApi,Q=window.NatureSet.Q;let wxR=null;   /* wxR＝いま�
 const frac=t=>t<=0?1:t>=2?0:1-t/2;   /* 気温から、雪で降る割合 */
 /* 水1mmが何cmの雪になるか。寒いほど軽くかさばる。2026/12/25〜30 の道内アメダス（積雪計のある114地点）の実測に合わせた */
 const rate=U.snowRate;
-/* 山頂付近の風：地上10m・925hPa（約750m）・850hPa（約1450m）の風から、山頂の高さの風を求める */
-function topWind(o,w10,w9,w8){const T=o.el?o.el[1]:300,B=o.el?o.el[0]:200,P=[];if(w10!=null)P.push([Math.min(B+10,740),w10]);if(w9!=null)P.push([750,w9]);if(w8!=null)P.push([1450,w8]);
-  if(!P.length)return null;if(T<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(T<=P[i][0]){const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(T-a[0])/(b[0]-a[0]);}return P.at(-1)[1];}
+/* 山頂の高さの風（js/ridge.js。WEATHER の「稜線の風」と同じ計算） */
+const topWind=(o,h,i)=>i==null?null:window.NatureRidge.wind(h,i,o.el?o.el[1]:300)[0];
 function digest(o,h){
   const ix={};h.time.forEach((t,i)=>ix[t.slice(0,13)]=i);const at=(d,n)=>{const k=new Date(Date.parse(d+'T00:00:00Z')+n*36e5).toISOString().slice(0,13);return ix[k];};
   const v=(k,i)=>i==null?null:h[k][i];
@@ -59,9 +58,9 @@ function digest(o,h){
   const sn=(p,t)=>p*rate(t)*frac(t),rn=(p,t)=>p*(1-frac(t));const out={};
   for(const d of days){
     const s1=sum(d,-15,9,sn),s2=sum(d,-39,-15,sn),ds=sum(d,9,16,sn),dr=sum(d,9,16,rn);if(s1==null||ds==null)continue;
-    let t0=99,t1=-99,wm=0,cl=0,n=0,fog=0,th=false,nw=0;for(let k=9;k<=16;k++){const i=at(d,k),t=v('temperature_2m',i);if(t==null)continue;n++;t0=Math.min(t0,t);t1=Math.max(t1,t);const w=topWind(o,v('wind_speed_10m',i),v('wind_speed_925hPa',i),v('wind_speed_850hPa',i));if(w!=null){wm=Math.max(wm,w);nw++;}cl+=v('cloud_cover',i)||0;const c=v('weather_code',i);if(c===45||c===48)fog++;if(c>=95)th=true;}
+    let t0=99,t1=-99,wm=0,cl=0,n=0,fog=0,th=false,nw=0;for(let k=9;k<=16;k++){const i=at(d,k),t=v('temperature_2m',i);if(t==null)continue;n++;t0=Math.min(t0,t);t1=Math.max(t1,t);const w=topWind(o,h,i);if(w!=null){wm=Math.max(wm,w);nw++;}cl+=v('cloud_cover',i)||0;const c=v('weather_code',i);if(c===45||c===48)fog++;if(c>=95)th=true;}
     if(n<6||nw<6)continue;cl/=n;
-    const hr=[];for(let k=6;k<=21;k+=3){const i=at(d,k),t=v('temperature_2m',i);if(t==null)continue;const w=topWind(o,v('wind_speed_10m',i),v('wind_speed_925hPa',i),v('wind_speed_850hPa',i));const a=sum(d,k-3,k,sn)||0,b=sum(d,k-3,k,rn)||0;hr.push([k,Math.round(t),w==null?null:Math.round(w),+a.toFixed(1),+b.toFixed(1),v('cloud_cover',i)]);}
+    const hr=[];for(let k=6;k<=21;k+=3){const i=at(d,k),t=v('temperature_2m',i);if(t==null)continue;const w=topWind(o,h,i);const a=sum(d,k-3,k,sn)||0,b=sum(d,k-3,k,rn)||0;hr.push([k,Math.round(t),w==null?null:Math.round(w),+a.toFixed(1),+b.toFixed(1),v('cloud_cover',i)]);}
     out[d]=judge({s1,s2:s2||0,ds,dr,t0:Math.round(t0),t1:Math.round(t1),w:Math.round(wm),cl:Math.round(cl),fog:fog>=3,th,hr});
   }
   return out;
@@ -592,7 +591,7 @@ function weather(o,w,map,gl,SPOT,done){
     const M={};if(SPOT)for(const k of ['top','base']){const e=document.createElement('div');e.className='skmwx '+k;M[k]=new gl.Marker({element:e,anchor:k==='top'?'bottom':'top',offset:[0,k==='top'?-8:8]}).setLngLat(SPOT[k]).addTo(map);}
     bar.hidden=false;
     bar.innerHTML=`<div class="sktdays" role="group" aria-label="日を選ぶ">${ds.map(x=>{const s=d.t.reduce((a,t,i)=>a+(t.startsWith(x)?d.top.sn[i]||0:0),0);return `<button type="button" data-day="${x}"><small>${x===today?'今日':X.md(x)}</small><b>雪${Math.round(s)}<small>cm</small></b></button>`;}).join('')}</div>
-<div class="skthr"><button type="button" class="btn" data-play aria-pressed="false">▶ 再生</button><output aria-live="off"></output><span><i class="sksn"></i>雪<i class="skrn"></i>雨</span></div>
+<div class="skthr"><button type="button" class="btn" data-play aria-pressed="false">▶ 再生</button><output aria-live="off"></output><span>風 m/s・山頂${window.NatureQ('風は、上空の風から計算した山頂の高さの風です（Nature WEATHER の稜線の風と同じ計算）。突風は、地面の近くの予報です。別々の予報なので、風のほうが突風より大きくなる時間もあります。矢印は、風が吹いていく向きです。','風と突風の説明')}<i class="sksn"></i>雪<i class="skrn"></i>雨</span></div>
 <div class="skbars"></div><input type="range" min="0" max="23" step="1" aria-label="時刻">`;
     const out=bar.querySelector('output'),rg=bar.querySelector('input'),bars=bar.querySelector('.skbars'),play=bar.querySelector('[data-play]');let shown='';
     const stop=()=>{clearInterval(tmr);tmr=0;play.textContent='▶ 再生';play.setAttribute('aria-pressed','false');};
@@ -601,7 +600,11 @@ function weather(o,w,map,gl,SPOT,done){
       bar.querySelectorAll('[data-day]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.day===st.day));
       if(shown!==st.day){shown=st.day;const ix=Array.from({length:24},(_,h)=>X.at(d,st.day,h)),mx=Math.max(1,...ix.flatMap(j=>j<0?[]:['top','base'].map(k=>Math.max(d[k].sn[j]||0,d[k].rn[j]||0))));
         const col=(k,j)=>{const s=j<0?0:d[k].sn[j]||0,r=j<0?0:d[k].rn[j]||0,v=Math.max(s,r);return `<span>${v>=.05?`<i class="${s>=r?'sksn':'skrn'}" style="height:${Math.max(8,v/mx*100)}%"></i>`:''}</span>`;};
-        bars.innerHTML=`<div class="skblab"><span>山頂</span><span>山麓</span><span>突風</span><span></span></div>`+ix.map((j,h)=>{const g=j<0?null:d.top.G[j];return `<button type="button" data-h="${h}" aria-label="${h}時">${col('top',j)}${col('base',j)}<span class="skgu ${g>=20?'bad':g>=15?'warn':''}">${g==null?'':Math.round(g)}</span><span class="skbh">${h%3?'':h}</span></button>`;}).join('');}
+        /* 気温は色つきの数字、風は向きの矢印（吹いていく方向）と風速。狭い画面では、気温の数字を3時間ごとに間引く（CSS） */
+        const val=(k,q,j)=>j<0||d[k][q][j]==null?null:Math.round(d[k][q][j])+0,wc=v=>v>=20?'bad':v>=12?'warn':'',tc=t=>t==null?'':` style="background:${t<=0?`rgba(47,134,216,${Math.min(.42,.04-t*.018).toFixed(2)})`:`rgba(226,110,50,${Math.min(.42,.06+t*.018).toFixed(2)})`}"`;
+        const tp=(k,j)=>{const t=val(k,'T',j);return `<span class="skte"${tc(t)}><b>${t==null?'':t}</b></span>`;};
+        bars.innerHTML=`<div class="skblab"><span class="skte">山頂℃</span><span class="skte">山麓℃</span><span>山頂 雪</span><span>山麓 雪</span><span class="skwi">風</span><span class="skgu">突風</span><span class="skbh">時</span></div>`+ix.map((j,h)=>{const g=val('top','G',j),v=val('top','W',j),t=val('top','T',j),b=val('base','T',j);
+          return `<button type="button" data-h="${h}" class="${h%3?'':'h3'}" aria-label="${h}時${t==null?'':` 気温 山頂${t}度・山麓${b}度`}${v==null?'':` 山頂の風${X.dir(d.top.D[j])}${v}メートル`}${g==null?'':` 突風${g}メートル`}">${tp('top',j)}${tp('base',j)}${col('top',j)}${col('base',j)}<span class="skwi ${wc(v)}">${v==null?'':`<em style="transform:rotate(${(d.top.D[j]||0)+180}deg)">↑</em>${v}`}</span><span class="skgu ${g>=20?'bad':g>=15?'warn':''}">${g==null?'':g}</span><span class="skbh">${h%3?'':h}</span></button>`;}).join('');}
       bars.querySelectorAll('[data-h]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.h===st.hour));
       rg.value=st.hour;out.textContent=`${X.md(st.day)} ${st.hour}:00`;
       for(const k in M){const p=X.point(d,k,i),e=M[k].getElement();e.innerHTML=`<small>${k==='top'?'山頂':'山麓'} ${U.fmtE(d[k].el)}m</small>`+(p?`<p>${X.icon(p.k)}<b>${Math.round(p.T)}℃</b><em class="${p.rn>p.sn&&p.rn>=.1?'skrnt':'sksnt'}">${p.sn>=.1&&p.sn>=p.rn?'雪'+f1(p.sn)+'cm':p.rn>=.1?'雨'+f1(p.rn)+'mm':'降水なし'}</em></p>${p.W==null?'':`<small class="${p.W>=20?'bad':p.W>=12?'warn':''}"><i style="transform:rotate(${(p.D||0)+180}deg)">↑</i>${X.dir(p.D)} ${Math.round(p.W)}m/s${p.G==null?'':`（突風${Math.round(p.G)}）`}</small>`}`:'<p>予報なし</p>');}

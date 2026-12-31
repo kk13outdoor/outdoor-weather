@@ -42,7 +42,10 @@ const IX=readJ('index.json')||{at:0,files:{}};
 /* 前に作ったことがあり、ファイルもあるものだけを残す */
 for(const n of Object.keys(IX.files))if(!fs.existsSync(path.join(DIR,n+'.json')))delete IX.files[n];
 const older=arg('--if-older');
-if(older&&Date.now()-IX.at<+older*H){console.log(`前回のデータ（${F.fmtAt(IX.at)}作成）がまだ新しいので、そのまま使います。消費 0回分`);process.exit(0);}
+/* 予報は新しくても、SKI の項目を増やした直後で古い形のファイルなら、SKI だけ作り直す */
+const skiOld=()=>{const f=readJ('ski.json'),h=f&&Object.values(f.pts)[0]?.h;return !h||Q.ski([]).hourly.some(k=>!(k in h));};
+const ONLY=older&&Date.now()-IX.at<+older*H&&skiOld()?/^SKI RESORT/:null;
+if(older&&!ONLY&&Date.now()-IX.at<+older*H){console.log(`前回のデータ（${F.fmtAt(IX.at)}作成）がまだ新しいので、そのまま使います。消費 0回分`);process.exit(0);}
 
 /* ---------- 通信（消費量を数えながら、間をあけて） ---------- */
 let used=0,real=0;const log=[];
@@ -130,8 +133,8 @@ console.log('予定の消費量（地点数×max(1,項目数×モデル数÷10)�
 console.log(`  合計 ${total.toFixed(0)}回分（1回の上限 ${LIMIT}）・1日4回で ${(total*4).toFixed(0)}回分`);
 if(PLAN)process.exit(total>LIMIT?1:0);
 let runs=null;{const R=['jma_msm','jma_gsm','ecmwf_ifs025','ncep_gfs013','dwd_icon'];runs=await Promise.all(R.map(async id=>{try{return {id,...await meta(id)};}catch(e){return {id,init:null};}}));}
-for(const j of jobs){console.log(j.name);try{await j.run(runs);}catch(e){ng.push(j.name);console.log('  取得できませんでした。前回のファイルを残します：',e.message);}}
-if(ok.length)IX.at=Date.now();
+for(const j of jobs){if(ONLY&&!ONLY.test(j.name))continue;console.log(j.name);try{await j.run(runs);}catch(e){ng.push(j.name);console.log('  取得できませんでした。前回のファイルを残します：',e.message);}}
+if(ok.length&&!ONLY)IX.at=Date.now();
 IX.cost=Math.round(used);
 fs.writeFileSync(path.join(DIR,'index.json'),JSON.stringify(IX));
 console.log(`完了：書き出し ${ok.length}件・失敗 ${ng.length}件${ng.length?'（'+ng.join('、')+'）':''}`);

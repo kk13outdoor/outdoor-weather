@@ -13,17 +13,8 @@ const WN={sun:'晴れ',partly:'晴れ時々くもり',cloud:'くもり',fog:'霧
 const icon=k=>`<svg class="skic" role="img" aria-label="${WN[k]}"><use href="#i-${k}"/></svg>`;
 const r=v=>v==null?'—':String(Math.round(v)+0),r1=v=>v==null?'—':v<.05?'0':v<10?String(Math.round(v*10)/10):r(v);
 
-/* 山頂の高さの風：地上10m・925hPa（約750m）・850hPa（約1450m）から按分 */
-function windAt(h,i,el){
-  const g=k=>h[k]?h[k][i]:null,P=[];
-  if(g('wind_speed_10m')!=null)P.push([Math.min(el,740),g('wind_speed_10m'),g('wind_direction_10m')]);
-  if(el>750&&g('wind_speed_925hPa')!=null)P.push([750,g('wind_speed_925hPa'),g('wind_direction_925hPa')]);
-  if(el>750&&g('wind_speed_850hPa')!=null)P.push([1450,g('wind_speed_850hPa'),g('wind_direction_850hPa')]);
-  if(!P.length)return [null,null];
-  if(el<=P[0][0]||P.length<2)return [P[0][1],P[0][2]];
-  for(let k=1;k<P.length;k++)if(el<=P[k][0]){const a=P[k-1],b=P[k],t=(el-a[0])/(b[0]-a[0]||1);return [a[1]+(b[1]-a[1])*t,t<.5?a[2]:b[2]];}
-  const z=P.at(-1);return [z[1],z[2]];
-}
+/* 山頂の高さの風と風向き（js/ridge.js。WEATHER の「稜線の風」と同じ計算） */
+const windAt=window.NatureRidge.wind;
 function side(h,el,n){
   const o={el,T:[],A:[],sn:[],rn:[],PP:[],C:[],W:[],D:[],G:[],SD:[],FL:[],VIS:[]},g=(k,i)=>h[k]&&h[k][i]!=null?h[k][i]:null,f1=v=>v==null?null:Math.round(v*10)/10;
   for(let i=0;i<n;i++){

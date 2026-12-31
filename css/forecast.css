@@ -3,8 +3,7 @@
 .frctl .wrap{display:grid;gap:18px}
 .frctl.band{padding-top:clamp(20px,3vw,36px);padding-bottom:clamp(20px,3vw,36px)}
 .frsel{border-bottom:var(--rule)}
-.frsel>summary{font-size:17px}.frsel>summary small{margin-left:auto;font-size:13px;color:var(--pri)}
-.frsel[open]{padding-bottom:16px}
+.frsel{padding-bottom:16px}
 .frrow2{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .frnotes{margin-top:14px}.frnotes>summary{font-size:13px;color:var(--ink2);min-height:44px}
 .frsrc{font-size:12px;color:var(--ink2)}
@@ -150,3 +149,23 @@ html.frnoscroll,html.frnoscroll body{overflow:hidden}
 }
 .frsel .frrow{margin-top:14px}
 .frrow2{flex-wrap:nowrap}.frrow2 #frPer{flex:1;width:auto}
+
+/* まちの天気（js/fctown.js） */
+.frctl [hidden],.frout [hidden]{display:none!important}
+.frmode{gap:0 28px}.frmode button{min-height:54px;font-size:clamp(18px,2.3vw,25px);font-weight:700}.frmode button::after{bottom:0}
+.ftq{display:flex;gap:10px;align-items:center;max-width:520px;margin-bottom:12px}.ftq input{flex:1;min-width:0;min-height:44px;font-size:16px}
+.ftc h4{margin:10px 0 2px}
+.ftl{display:flex;flex-wrap:wrap;gap:0 22px}
+.ftl button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid transparent;background:none;color:var(--ink);font:inherit;font-size:15.5px;cursor:pointer}
+.ftl button:hover{border-bottom-color:var(--axis)}.ftl button[aria-pressed=true]{border-bottom-color:var(--pri);font-weight:700}
+.ftcds{display:grid;grid-template-columns:repeat(2,minmax(0,280px));gap:0 40px;margin:6px 0 4px}
+.ftcd h3{margin:0;font-size:16px}.ftcd h3 small{margin-left:8px;font-size:13px;font-weight:400;color:var(--ink2)}
+.ftcd p{display:flex;align-items:center;gap:6px;margin:4px 0;font-family:var(--num)}.ftcd .skic{width:46px;height:46px;margin-right:6px}
+.ftcd p b{font-size:32px;line-height:1.1}.ftcd p i{font-style:normal;color:var(--ink2)}.ftcd p small{font-size:15px}.ftcd>small{font-size:13.5px;color:var(--ink2)}
+.frout .hot{color:#b8371f}.frout .cold{color:#1f62ad}
+.frout .skic{width:26px;height:26px;flex:none;vertical-align:middle}
+.ftt td{font-family:var(--num);font-size:15px}.ftt thead tr:first-child th{border-bottom:0}.ftt .ftd{color:var(--ink);font-size:13.5px;border-left:1px solid var(--axis)}.ftt thead tr:last-child th{text-align:center}
+.ftsn{color:#1668c4}.ftrn{color:#c2386b}.ftw{color:var(--warntx);font-weight:700}
+.ftw7 td{vertical-align:middle}.ftw7 th{vertical-align:middle}.ftw7 .ftk .skic{margin-right:6px}
+@media (prefers-color-scheme:dark){.frout .hot{color:#f7a393}.frout .cold{color:#9fcbf3}.ftsn{color:#8fc1f5}.ftrn{color:#f29bbd}}
+@media (max-width:640px){.frmode{width:100%;justify-content:space-between;gap:0 12px}.ftcds{gap:0 18px}.ftcd p b{font-size:26px}.ftcd .skic{width:36px;height:36px;margin-right:2px}.ftl{gap:0 16px}.ftw7 td,.ftw7 th{padding:8px 6px}}

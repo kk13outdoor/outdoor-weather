@@ -38,15 +38,8 @@ const memo={};   /* そのページを開いている間だけ覚える（同じ
 async function once(k,ms,f){const m=memo[k];if(m&&Date.now()-m.t<ms)return m.p;const p=f();memo[k]={t:Date.now(),p};p.catch(()=>{if(memo[k]&&memo[k].p===p)delete memo[k];});return p;}
 
 /* ---------- アイコン（線だけの簡単な絵） ---------- */
-const IC={
-  sat:'<path d="M4 20l4-4M9.5 6.5l8 8M7 9l3-3 8 8-3 3zM3 13l3-3 3 3-3 3zM15 3l3-3 3 3-3 3z" transform="translate(0 1)"/>',
-  cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',
-  ground:'<path d="M3 20h18M5 20l5-9 3 5 2-3 4 7"/><circle cx="17" cy="6" r="2"/>',
-  earth:'<path d="M3 19l6-12 3 6 2-3 7 9z"/><path d="M8 4l1 2M12 3v2M16 4l-1 2"/>',
-  sky:'<path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z"/><path d="M6 5l.5 1.5L8 7l-1.5.5L6 9l-.5-1.5L4 7l1.5-.5z"/>',
-  view:'<path d="M2 17c3-2 5-2 8 0s5 2 8 0 3-1 4-1"/><path d="M5 13l4-6 3 4 2-2 4 4"/><circle cx="18" cy="5" r="1.6"/>'
-};
-const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+/* 切り替えの絵は Blender で作ったもの（tools/icon3d）。星空は、天気のマークの「晴れた夜」と同じ */
+const ico=k=>`<img src="data/icon/${k==='sky'?'star':'scope-'+k}.webp${window.NV?'?v='+window.NV:''}" alt="" width="36" height="36" decoding="async">`;
 const MODES=[
   {k:'sat',t:'宇宙',s:'衛星写真'},
   {k:'cloud',t:'上空',s:'雲と雨雲'},

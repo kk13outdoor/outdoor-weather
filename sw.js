@@ -10,6 +10,7 @@ const q='?v='+V;
 const CORE=['css/common.css','css/shell.css','css/weather.css','css/pages.css','css/forecast.css','css/scope.css','css/ski.css','css/season.css','css/blend.css','css/motion.css',
   'js/fset.js','js/ridge.js','js/api.js','js/store.js','js/skiwx.js','js/skiart.js','js/band.js','js/detail.js','js/blend.js','js/shell.js','js/motion.js','js/pwa.js','js/weather.js','js/forecast.js','js/fcore.js','js/mtdata.js','js/scope.js','js/ski.js','js/season.js','js/seasonfx.js','js/fctown.js',
   'data/mountains.json','data/ski.json','data/ski-map.json','data/ski-about.json','data/ski-cam.json','data/ski-cmap.json','data/ski-course.json','data/ski-ops.json','data/ski-spot.json','data/season.json','data/season-more.json','data/towns.json','data/season-map.png','data/season-relief.webp','data/sky-story.json',
+  'data/icon/sun.webp','data/icon/partly.webp','data/icon/cloud.webp','data/icon/fog.webp','data/icon/rain.webp','data/icon/snow.webp','data/icon/star.webp','data/icon/nightc.webp','data/icon/thunder.webp','data/icon/scope-sat.webp','data/icon/scope-cloud.webp','data/icon/scope-ground.webp','data/icon/scope-earth.webp','data/icon/scope-view.webp',
   'manifest.webmanifest','icon.svg'].map(f=>f+q);
 const LIB=['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 const HOME=new URL('./',self.registration.scope).href;

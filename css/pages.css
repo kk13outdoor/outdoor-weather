@@ -179,6 +179,7 @@ button.mdbd:hover{text-decoration-color:currentColor}
 .md3d .maplibregl-canvas{outline:none}
 .md3d .maplibregl-ctrl-attrib{font-size:10.5px}
 .md3dpin{padding:2px 8px;background:rgba(15,39,64,.86);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;pointer-events:none}
+.md1mload{position:absolute;left:0;right:0;top:12px;z-index:3;width:max-content;margin:0 auto;padding:4px 12px;background:rgba(15,39,64,.86);color:#fff;font-size:14px}
 .md3dpin::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:rgba(15,39,64,.86);border-bottom:0}
 .md3dlg{width:min(1100px,calc(100vw - 20px));height:calc(100dvh - 20px)}
 .md3dlg .mdlgh .btn{white-space:nowrap}

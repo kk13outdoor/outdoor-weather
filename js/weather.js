@@ -508,7 +508,7 @@ function renderOverview(){
   document.querySelectorAll('#viewSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
   const nOther=spots.length-vs.length;
   $('#ovEmpty').hidden=vs.length>0;
-  $('#ovEmpty').textContent=spots.length?`「${GRPS[view]||''}」のスポットはまだありません。「全て」を押すか、「＋ スポットを追加」で登録してください。`:'スポットがありません。「＋ スポットを追加」から登録してください。';
+  $('#ovEmpty').textContent=spots.length?`「${GRPS[view]||''}」のスポットはまだありません。「全て」を押すか、「＋ 追加」で登録してください。`:'スポットがありません。「＋ 追加」から登録してください。';
   $('#viewNote').textContent=`${vs.length}件`;
   renderOvMap();renderRidge();
   if(!vs.length){tb.innerHTML='';$('#quick').hidden=true;$('#ovRange').textContent='';renderOvBar();return;}
@@ -876,7 +876,7 @@ async function pickPoint(lat,lon){
     const s=ptSpot();
     const [r,wm]=await Promise.all([Api.get(Q.point(s)),elev<=1?fetchMarine([{...s,act:'kayak',water:'sea'}]):new Map()]);
     if(my!==ptSeq)return;pt.data={j:r.list[0],wv:wm.get(s.id)||null,note:Api.note(r)};
-  }catch(x){if(my!==ptSeq)return;pt.err=x.message;}
+  }catch(x){if(my!==ptSeq)return;pt.err=window.NatureApi.msg(x);}
   renderPt();box.scrollIntoView({block:'nearest'});
 }
 function renderPt(){
@@ -933,8 +933,8 @@ async function loadOverview(force){
     else if(r.why){const ng=list.filter(s=>!r.map.has(s.id));setStatus(`${ng.length>4?ng.length+'か所':ng.map(s=>s.name).join('・')}の予報を取得できませんでした。${r.why}。${kept?'前に取得した分を表示しています。':''}`,true);}
     renderOverview();return r;
   }catch(e){if(my!==ovSeq)return;
-    if(spots.length&&spots.every(oldOk)){ovState='ok';ovData=old;ovRes=oldRes;loadedAt=oldAt;setStatus(`新しい予報を取得できませんでした。${e.message}。前に取得した分を表示しています。`,true);renderOverview();return;}
-    ovState='error';ovData=new Map();ovRes=null;loadedAt=0;$('#updInfo').hidden=true;setStatus(`予報を取得できませんでした。${e.message}。`,true);}
+    if(spots.length&&spots.every(oldOk)){ovState='ok';ovData=old;ovRes=oldRes;loadedAt=oldAt;setStatus(`新しい予報を取得できませんでした。${window.NatureApi.msg(e)}。前に取得した分を表示しています。`,true);renderOverview();return;}
+    ovState='error';ovData=new Map();ovRes=null;loadedAt=0;$('#updInfo').hidden=true;setStatus(`予報を取得できませんでした。${window.NatureApi.msg(e)}。`,true);}
   renderOverview();
 }
 
@@ -966,7 +966,7 @@ async function loadDetail(force){
     try{
       const [r,wm]=await Promise.all([Api.get({...Q.detail(s),force}),fetchMarine([s],8,force)]);
       D={j:r.list[0],wv:wm.get(s.id)||null,at:r.at,t:Date.now(),stale:r.stale,pre:r.pre,net:r.net,runs:r.runs,note:Api.note(r)};detCache.set(key,D);
-    }catch(e){if(my===detSeq){det=null;setDState(`詳しい予報を取得できませんでした。${e.message}。`,true);}return;}
+    }catch(e){if(my===detSeq){det=null;setDState(`詳しい予報を取得できませんでした。${window.NatureApi.msg(e)}。`,true);}return;}
   }
   if(my!==detSeq)return;
   setDState('');det={s,D};$('#dUpd').textContent=!D.stale&&Date.now()-D.at>30*60e3?Api.when(D):'';renderDetail();renderSnow();
@@ -1105,7 +1105,7 @@ async function renderTh(){
   if(!j){
     body.innerHTML='<p class="wait">登山口の予報を取得中…</p>';
     try{const r=await Api.get({...Q.th(t,s.id),force:thForce});j=r.list[0];j.note=Api.note(r);if(!r.stale)thCache.set(key,j);}
-    catch(e){if(my===thSeq)body.innerHTML=`<p class="err">登山口の予報を取得できませんでした。${esc(e.message)}。</p>`;return;}
+    catch(e){if(my===thSeq)body.innerHTML=`<p class="err">登山口の予報を取得できませんでした。${esc(window.NatureApi.msg(e))}。</p>`;return;}
     if(my!==thSeq)return;
   }
   drawTh(s,t,j);
@@ -1412,7 +1412,7 @@ async function loadSkill(s){
       res=calcSkill(j);skillCache.set(key,res);
     }
     if(my!==skillSeq)return;skill={key,res};renderSkill();renderDayDet();
-  }catch(e){if(my===skillSeq)box.innerHTML=`<p class="err">答え合わせのデータを取得できませんでした（${esc(e.message)}）。</p>`;}
+  }catch(e){if(my===skillSeq)box.innerHTML=`<p class="err">答え合わせのデータを取得できませんでした（${esc(window.NatureApi.msg(e))}）。</p>`;}
 }
 /* ---------- 実測との比較（気象庁アメダス） ----------
    tools/verify.mjs が毎日作る data/verify/index.json を読むだけ（Open-Meteo の取得は使わない）。
@@ -1504,7 +1504,7 @@ async function showPastDay(){
       <div class="scroll"><table class="tht"><thead><tr><th scope="col">日付</th><th scope="col">天気</th>${judged?'<th scope="col">判定</th>':''}<th scope="col">気温℃</th><th scope="col">${wn}<br>m/s</th><th scope="col">雨mm</th><th scope="col">雪cm</th></tr></thead><tbody>${wk}</tbody></table></div>
       <details class="runs"><summary>この日の1時間ごとを見る</summary><div class="scroll"><table class="tht"><thead><tr><th scope="col">時刻</th><th scope="col">天気</th><th scope="col">気温℃</th><th scope="col">${wn}<br>m/s</th><th scope="col">雨mm</th><th scope="col">雪cm</th></tr></thead><tbody>${hr}</tbody></table></div></details>
       <p class="snote">${modern?'過去の予報の記録':'長期再解析データ'}（観測値ではありません）。${s.act==='kayak'&&s.water==='sea'&&!wm?'波は直近2か月の分だけです。':''}<a href="https://www.data.jma.go.jp/stats/etrn/index.php" target="_blank" rel="noopener">気象庁の過去の観測データ</a></p></div>`;
-  }catch(e){if(my===pastSeq)box.innerHTML=`<p class="err">過去の天気を取得できませんでした（${esc(e.message)}）。少し待ってから、もう一度「見る」を押してください。</p>`;}
+  }catch(e){if(my===pastSeq)box.innerHTML=`<p class="err">過去の天気を取得できませんでした（${esc(window.NatureApi.msg(e))}）。少し待ってから、もう一度「見る」を押してください。</p>`;}
 }
 const quant=(a,q)=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),p=(s.length-1)*q,i=Math.floor(p);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(p-i);};
 async function showClim(){
@@ -1534,7 +1534,7 @@ async function showClim(){
       <div class="snowgrid">${stat('最高気温（真ん中の値）',temp(hi),span(hi))}${stat('最低気温（真ん中の値）',temp(lo),span(lo))}${stat('雨・雪が降った日（1mm以上）',pct(share(pr,1)),days(share(pr,1))+`・10mm以上は${pct(share(pr,10))}`)}${stat('雪が降った日（1cm以上）',pct(share(sn,1)),`10cm以上の日は${pct(share(sn,10))}`)}${stat('地上の風が強い日（最大8m/s以上）',pct(share(wd,8)),`真ん中の値 ${r0(quant(wd,.5))}m/s・最大 ${wd.length?r0(Math.max(...wd)):'—'}m/s`)}</div>
       <details class="runs"><summary>年ごとに見る（各7日間）</summary><div class="scroll"><table class="tht"><thead><tr><th scope="col">年</th><th scope="col">最高℃</th><th scope="col">最低℃</th><th scope="col">降水の<br>合計mm</th><th scope="col">雪の<br>合計cm</th><th scope="col">地上の<br>最大風速</th></tr></thead><tbody>${rows}</tbody></table></div></details>
       <p class="snote">長期再解析データの集計。山の稜線の風は、これよりずっと強いのがふつうです。</p></div>`;
-  }catch(e){if(my===pastSeq)box.innerHTML=`<p class="err">過去10年のデータを取得できませんでした（${esc(e.message)}）。しばらくしてから、もう一度押してください。</p>`;}
+  }catch(e){if(my===pastSeq)box.innerHTML=`<p class="err">過去10年のデータを取得できませんでした（${esc(window.NatureApi.msg(e))}）。しばらくしてから、もう一度押してください。</p>`;}
 }
 
 /* ---------- 共有 ---------- */

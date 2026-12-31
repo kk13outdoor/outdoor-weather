@@ -754,7 +754,7 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
     },
     async stars(){
       const box=$('#scPct');if(!box)return;
-      let v;try{v=await starData();}catch(e){box.innerHTML=`<p class="err">雲の予報を取得できませんでした。${esc(e.message)}。</p>`;if(this.plg){map.removeLayer(this.plg);this.plg=null;}return;}
+      let v;try{v=await starData();}catch(e){box.innerHTML=`<p class="err">雲の予報を取得できませんでした。${esc(window.NatureApi.msg(e))}。</p>`;if(this.plg){map.removeLayer(this.plg);this.plg=null;}return;}
       if(cur!==this)return;
       const all=[...Array(SNIGHTS).keys()].map(n=>starPct(v,this.hsel,n));
       const {res,from,night}=all[this.nsel];
@@ -1026,8 +1026,8 @@ ${vis.length>1?`<h4>3日間の通過</h4><ul class="sclist">${vis.map(p=>`<li>${
     async on(){
       if(map.getZoom()<5.5)map.fitBounds(HB);
       $('#scLeg').innerHTML=LVT.map((t,i)=>`<span><i class="scdot" style="background:${LVC[i]}"></i>${t}</span>`).join('');
-      $('#scPanel').innerHTML='<div id="scView"><p class="wait">予報を読み込んでいます…</p></div>';
-      let C;try{C=await viewCalc();}catch(e){$('#scView').innerHTML=`<p class="err">予報を取得できませんでした。${esc(e.message)}。</p>`;return;}
+      $('#scPanel').innerHTML='<div id="scView"><p class="wait">予報を読み込んでいます…</p></div><div id="scPano"></div>';window.NatureBlend.pano($('#scPano'));
+      let C;try{C=await viewCalc();}catch(e){$('#scView').innerHTML=`<p class="err">予報を取得できませんでした。${esc(window.NatureApi.msg(e))}。</p>`;return;}
       if(cur!==this)return;
       const {v,ctx,res,today,tom}=C;
       const dayLab=d=>d===today?'今日':d===tom?'明日':md(jdate(d));
@@ -1045,20 +1045,21 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
 
   /* ---------- 今日のひとこと（いろいろな話題を少しずつ集める） ---------- */
   async function today(){
-    const box=$('#scToday'),chips=[];
-    const put=()=>{box.innerHTML=chips.length?chips.sort((a,b)=>a.o-b.o).map(c=>`<button type="button" class="sctc" data-m="${c.m}">${c.h}</button>`).join(''):'<span class="sctl0">読み込み中…</span>';};
+    const box=$('#scToday'),chips=[],jobs=[];let done=false;
+    const put=()=>{box.innerHTML=chips.length?chips.sort((a,b)=>a.o-b.o).map(c=>`<button type="button" class="sctc" data-m="${c.m}">${c.h}</button>`).join(''):`<span class="sctl0">${done?'いまの情報を取得できませんでした。通信を確かめて、再読み込みしてください。':'読み込み中…'}</span>`;};
     const add=(o,m,h)=>{chips.push({o,m,h});put();};
-    amedas().then(d=>{const a=d.list.map(s=>({s,v:val(s,'temp')})).filter(x=>x.v!=null).sort((x,y)=>x.v-y.v);
+    jobs.push(amedas().then(d=>{const a=d.list.map(s=>({s,v:val(s,'temp')})).filter(x=>x.v!=null).sort((x,y)=>x.v-y.v);
       if(a.length)add(1,'ground',`いま一番寒い <b>${esc(a[0].s.n)} ${f1(a[0].v)}℃</b>`);
-      const sn=d.list.map(s=>({s,v:val(s,'snow24h')})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v);if(sn.length)add(2,'ground',`24時間の降雪 <b>${esc(sn[0].s.n)} ${r0(sn[0].v)}cm</b>`);}).catch(()=>{});
-    quakes().then(q=>{const r=q.filter(e=>Date.now()-e.t.getTime()<864e5);if(r.length){const m=r.reduce((a,b)=>b.mag>a.mag?b:a);add(4,'earth',`24時間の地震 <b>${r.length}回</b>（最大 M${m.mag.toFixed(1)} ${esc(m.place)}）`);}}).catch(()=>{});
-    volcanoes().then(v=>{const w=v.filter(x=>x.w);if(w.length)add(5,'earth',`噴火警報 <b>${w.map(x=>esc(x.n)).join('・')}</b>`);}).catch(()=>{});
-    getJSON('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json').then(a=>{const r=a[a.length-1],k=+(Array.isArray(r)?r[1]:r.Kp);if(isFinite(k))add(6,'sky',`オーロラ指数 <b>Kp ${k.toFixed(1)}</b>${k>=7?'（北海道でもチャンス！）':''}`);}).catch(()=>{});
+      const sn=d.list.map(s=>({s,v:val(s,'snow24h')})).filter(x=>x.v>0).sort((x,y)=>y.v-x.v);if(sn.length)add(2,'ground',`24時間の降雪 <b>${esc(sn[0].s.n)} ${r0(sn[0].v)}cm</b>`);}).catch(()=>{}));
+    jobs.push(quakes().then(q=>{const r=q.filter(e=>Date.now()-e.t.getTime()<864e5);if(r.length){const m=r.reduce((a,b)=>b.mag>a.mag?b:a);add(4,'earth',`24時間の地震 <b>${r.length}回</b>（最大 M${m.mag.toFixed(1)} ${esc(m.place)}）`);}}).catch(()=>{}));
+    jobs.push(volcanoes().then(v=>{const w=v.filter(x=>x.w);if(w.length)add(5,'earth',`噴火警報 <b>${w.map(x=>esc(x.n)).join('・')}</b>`);}).catch(()=>{}));
+    jobs.push(getJSON('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json').then(a=>{const r=a[a.length-1],k=+(Array.isArray(r)?r[1]:r.Kp);if(isFinite(k))add(6,'sky',`オーロラ指数 <b>Kp ${k.toFixed(1)}</b>${k>=7?'（北海道でもチャンス！）':''}`);}).catch(()=>{}));
     try{const {ps}=await getPasses();
       const nx=ps.find(p=>p.visible&&p.end.getTime()>Date.now());
       if(nx)add(3,'sky',`ISSが見える <b>${md(nx.start)} ${hm(nx.start)}</b>（${dir8(nx.vis[0].az)}→${dir8(nx.vis[nx.vis.length-1].az)}）`);
       const A=window.Astronomy,f=A.Illumination(A.Body.Moon,new Date()).phase_fraction;add(7,'sky',`月 <b>輝き${Math.round(f*100)}%</b>${f<.25?'（星空のチャンス）':''}`);
     }catch(e){}
+    await Promise.all(jobs);done=true;put();   /* 全部終わっても1つもなければ、取得できなかったと書く */
   }
 
   /* ---------- これから36時間の見どころ（時間順） ---------- */

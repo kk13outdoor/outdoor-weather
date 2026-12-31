@@ -116,7 +116,7 @@ function mount(box,o){
     const paint=()=>{if(box.isConnected)render(box,d);};paint();on(paint);
     box.onclick=e=>{const h=e.target.closest('[data-h]');if(h)return set({hour:+h.dataset.h});const k=e.target.closest('[data-day]');if(k)set({day:k.dataset.day});};
     return d;
-  }).catch(e=>{if(!box.isConnected||st.id!==o.id)return;box.innerHTML=`<p class="err">山頂と山麓の詳しい予報を取得できませんでした。${esc(e.message)}。</p><p><button type="button" class="btn">もう一度</button></p>`;box.querySelector('button').onclick=()=>mount(box,o);});
+  }).catch(e=>{if(!box.isConnected||st.id!==o.id)return;box.innerHTML=`<p class="err">山頂と山麓の詳しい予報を取得できませんでした。${esc(window.NatureApi.msg(e))}。</p><p><button type="button" class="btn">もう一度</button></p>`;box.querySelector('button').onclick=()=>mount(box,o);});
 }
 return {load,mount,start,set,on,at,point,icon,md,dir,days,get state(){return st;}};
 })();

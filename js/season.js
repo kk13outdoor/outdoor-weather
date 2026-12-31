@@ -70,7 +70,7 @@ function scene(d){
 const SKYS=y=>[['初日の出',[1,1]],['しぶんぎ座流星群',[1,4]],['雁',[4,12]],['虹',[4,17]],['ほたる',[6,13]],['七夕',[8,7]],['ペルセウス座流星群',[8,13]],['ひぐらし',[8,15]],...(MOON[y]?[['十五夜',MOON[y]]]:[]),['ふたご座流星群',[12,14]]];
 const MODES=[['iro','季節の色'],['temp','気温'],['snow','雪'],['hatsu','初積雪'],['sk','桜'],['ka','紅葉']];
 /* S＝数字を出す観測点。Z＝観測点ではない場所（山・町・地図で押した所など）を選んだときの、その場所。N＝積雪の観測点（Sで積雪を測っていないときは近くの点） */
-let el,$,J,M=null,S,Z=null,N=null,D=TODAY,mode='iro',img=null,grid=null,cv,cx,buf=null,snc=null,p1m=null,playing=0;
+let el,$,J,M=null,S,Z=null,N=null,D=TODAY,mode='iro',img=null,rel=null,low=null,lnd=null,grid=null,cv,cx,buf=null,snc=null,p1m=null,playing=0;
 const byK=k=>J.st.find(s=>s.k===k);
 
 /* ---------- 値の取り出し（ない日は null） ---------- */
@@ -155,7 +155,13 @@ async function prep(){
   img=x.getImageData(0,0,c.width,c.height).data;
   const gw=Math.ceil(J.map.w/GS)+2,gh=Math.ceil(J.map.h/GS)+2,A=J.st.map(s=>({s,p:px(s)})),near=[];
   for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const f=(L,n)=>{const q=L.map(a=>({s:a.s,w:1/Math.pow(((a.p[0]-i*GS)**2+(a.p[1]-j*GS)**2)+260,1.25)})).sort((a,b)=>b.w-a.w).slice(0,n),t=q.reduce((a,b)=>a+b.w,0);return q.map(a=>[a.s,a.w/t]);};near.push([f(A,6),f(A.filter(a=>a.s.ws),6)]);}
-  grid={gw,gh,near};buf=x.createImageData(J.map.w,J.map.h);cv.width=J.map.w;cv.height=J.map.h;cx=cv.getContext('2d');
+  grid={gw,gh,near};buf=x.createImageData(J.map.w,J.map.h);
+  /* 細かい陰影（Blenderで作った絵。tools/season3d/）。読めないときは、season-map.png の陰影で描く */
+  try{const r2=await fetch('data/season-relief.webp'+(window.NV?'?v='+window.NV:''));if(!r2.ok)throw new Error(r2.status);rel=await createImageBitmap(await r2.blob());low=c;}catch(e){rel=null;}
+  /* 色は粗い絵で塗って広げるので、海岸の外側へ2画素だけ色をのばしておく（ふちは細かい絵の形で切り抜く） */
+  const w=J.map.w,h=J.map.h;lnd=new Uint8Array(w*h);for(let i=0;i<lnd.length;i++)lnd[i]=img[i*4+2]?img[i*4]:0;
+  if(rel)for(let n=0;n<2;n++){const o=lnd.slice();for(let y=1,i;y<h-1;y++)for(let q=1;q<w-1;q++){i=y*w+q;if(!o[i])lnd[i]=o[i-1]||o[i+1]||o[i-w]||o[i+w]?1:0;}}
+  cv.width=rel?rel.width:w;cv.height=rel?rel.height:h;cx=cv.getContext('2d');
 }
 const px=s=>{const r=s.lat*Math.PI/180,X=(s.lon+180)/360*65536,Y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*65536;return [(X-J.map.x)*J.map.s,(Y-J.map.y)*J.map.s];};
 const sm=(s,k)=>{let a=0;for(let i=-6;i<=6;i+=3)a+=s.nt[(k+i+365)%365];return a/50;};      /* 平年気温を、前後6日でならす */
@@ -178,13 +184,17 @@ function paint(){
   /* 北方領土は観測点がないので、塗らずに灰色で残す。本州は出さない */
   const nx=X(145.37),ny=Yp(43.62),hx=X(140.62),hy=Yp(41.6),sx=X(145.86);
   for(let y=0,i=0;y<h;y++){const gy=y/GS|0,fy=y/GS-gy;for(let x=0;x<w;x++,i+=4){
-    const e=img[i];if(!e||!img[i+2]||(y>hy&&x>hx)){o[i+3]=0;continue;}
-    const sh=(.7+img[i+1]/252*.46)*dk;let r,g,b;
+    const e=lnd[i>>2];if(!e||(y>hy&&x>hx)){o[i+3]=0;continue;}
+    const sh=rel?dk:(.7+img[i+1]/252*.46)*dk;let r,g,b;
     if((x>nx&&y<ny)||x>sx){r=NEUT[0];g=NEUT[1];b=NEUT[2];}
     else{const gx=x/GS|0,fx=x/GS-gx,zf=(e-1)/20,z=Math.min(NZ-2,zf|0),fz=Math.min(1,zf-z),n=(gy*gw+gx)*NZ*3+z*3,m=n+gw*NZ*3,p=NZ*3,
       a=(1-fx)*(1-fy),c=fx*(1-fy),d=(1-fx)*fy,u=fx*fy,L=q=>{const v=F[n+q]*a+F[n+p+q]*c+F[m+q]*d+F[m+p+q]*u,V=F[n+3+q]*a+F[n+p+3+q]*c+F[m+3+q]*d+F[m+p+3+q]*u;return v+(V-v)*fz;};r=L(0);g=L(1);b=L(2);}
-    o[i]=r*sh;o[i+1]=g*sh;o[i+2]=b*sh;o[i+3]=img[i+2];}}
-  cx.putImageData(buf,0,0);
+    o[i]=r*sh;o[i+1]=g*sh;o[i+2]=b*sh;o[i+3]=rel?255:img[i+2];}}
+  if(!rel){cx.putImageData(buf,0,0);return;}
+  low.getContext('2d').putImageData(buf,0,0);const W=cv.width,H=cv.height;
+  cx.globalCompositeOperation='copy';cx.drawImage(low,0,0,W,H);
+  cx.globalCompositeOperation='hard-light';cx.drawImage(rel,0,0);
+  cx.globalCompositeOperation='destination-in';cx.drawImage(rel,0,0);cx.clearRect(hx*W/w,hy*H/h,W,H);
 }
 const X=l=>((l+180)/360*65536-J.map.x)*J.map.s,Yp=a=>px({lat:a,lon:0})[1];
 
@@ -302,7 +312,7 @@ function day(){
   const a=scene(D),nt=!!(a&&a.night);el.classList.toggle('senight',nt);el.style.setProperty('--se-sea',nt?'#101f3a':a&&a.k==='sun'?(i?'#3a1f1a':'#fbdcc4'):a&&a.sea?a.sea[i]:SEA[i](k));el.style.setProperty('--se-ac',nt?'#f2d488':a&&a.ac?a.ac[i]:ACC[i](k));
   $('#seDate').innerHTML=`<b>${md(D).replace('/','<i>.</i>')}</b><span>${WD[U(D).getUTCDay()]}${D===TODAY?'・今日':D>TODAY?'・平年':''}</span>${a&&a.n?`<em>${a.n}</em>`:''}`;
   $('#seKou').innerHTML=`<b>${esc(q.k[1])}</b><span>${esc(q.k[2])}</span><small>${esc(q.k[0])}・${['初候','次候','末候'][q.i%3]}</small>`;$('#seKou').title=q.k[3];
-  const r=$('#seR');r.value=String(Math.round((D-W0)/DAY));r.setAttribute('aria-valuetext',md(D));$('#seKnob').style.left=p+'%';$('#seNow').hidden=D===TODAY;
+  const r=$('#seR');r.value=String(Math.round((D-W0)/DAY));r.setAttribute('aria-valuetext',md(D));$('#seKnob').style.left=p+'%';
   paint();marks();now();cursor();FX.still();
 }
 /* 選んだ場所の、その日の例年比 */
@@ -450,6 +460,8 @@ async function phen(){
 
 /* ---------- 画面 ---------- */
 /* p＝観測点の番号、または {n,lat,lon,alt,c}（c は「山」「スキー場」など） */
+/* 保存してある場所の形を確かめる。壊れていたら、札幌に戻す */
+const okPlace=p=>typeof p==='string'||!!p&&typeof p.n==='string'&&!!p.n&&[p.lat,p.lon,p.alt].every(Number.isFinite)&&p.lat>41&&p.lat<46&&p.lon>139&&p.lon<147;
 function setPlace(p,go){
   if(typeof p==='string'){S=byK(p)||byK('14_47412');Z=null;}
   else{const s=near(p);if(km(p,s)<1.2&&Math.abs(p.alt-s.alt)<60&&p.c==='地図'){S=s;Z=null;}else{S=s;Z={...p};if(p.c==='地図')Z.n=`${s.n}の近く`;}}
@@ -537,7 +549,7 @@ function mount(e){
     <div class="seyl"><p id="seLg" class="selg"></p><div class="seyr"><button type="button" id="seYp" aria-label="前の年">‹</button><b id="seYr">${Y}年</b><button type="button" id="seYn" aria-label="次の年" disabled>›</button></div></div>
     <div class="serb"><button type="button" id="sePy" class="sepy" aria-label="1年を動かす">▶</button>
       <div class="sert"><div class="serc"><canvas id="seRib" aria-hidden="true"></canvas><i id="seFut" aria-hidden="true"></i><i id="seKnob" aria-hidden="true"></i><input type="range" id="seR" min="0" max="${WN-1}" step="1" aria-label="日付"></div><div id="seMon" class="semon" aria-hidden="true"></div></div>
-      <button type="button" id="seNow" class="tlink" hidden>今日</button></div>
+      <button type="button" id="seNow" class="tlink">今日</button></div>
   </div>
   <div class="sepl" id="sePl">
     <div class="sepn"><button type="button" id="seSel" aria-haspopup="dialog"><span id="seNm"></span><i>変える</i></button><span id="seAlt"></span></div>
@@ -586,11 +598,11 @@ function mount(e){
     $('#seMk').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setPlace(b.dataset.k,true);};
     $('#seR').oninput=e=>{if(playing)play();setDay(W0+(+e.target.value)*DAY);};$('#seNow').onclick=()=>{if(playing)play();if(Y!==NOWY)setYear(NOWY,TODAY);else setDay(TODAY);};$('#sePy').onclick=play;
     $('#seLt').onclick=$('#seMr').onclick=e=>{const b=e.target.closest('[data-d]');if(!b||!b.dataset.d)return;const k=(b.className.match(/k-(\w+)/)||[])[1];if(playing)play();if(['sk','ka','sek'].includes(k)||nameOf(k))setMode(k==='sek'?'hatsu':k,true);pin=+b.dataset.d;setDay(pin);$('.semap').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});};
-    S=byK('14_47412');N=S;setPlace(sv&&(typeof sv==='string'||isFinite(sv.lat)&&isFinite(sv.alt))?sv:'14_47412');setMode('iro',true);snowNow();month1();phen();
+    S=byK('14_47412');N=S;setPlace(okPlace(sv)?sv:'14_47412');setMode('iro',true);snowNow();month1();phen();
     let w=0;new ResizeObserver(()=>{if(cv.clientWidth&&cv.clientWidth!==w){w=cv.clientWidth;marks();chart();FX.still();}}).observe(cv);
     new IntersectionObserver(s=>{s.at(-1).isIntersecting&&!document.hidden?FX.start():FX.stop();}).observe(cv);document.addEventListener('visibilitychange',()=>document.hidden?FX.stop():cv.offsetParent&&FX.start());
     matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>day());
-  }).catch(e=>{console.error(e);$('#seMsg').className='err';$('#seMsg').textContent='データを読み込めませんでした。通信を確かめて、再読み込みしてください。';});
+  }).catch(e=>{console.error(e);$('#seMsg').hidden=false;$('#seMsg').className='err';$('#seMsg').textContent='データを読み込めませんでした。通信を確かめて、再読み込みしてください。';});
 }
 (window.NaturePages=window.NaturePages||{}).season={mount};
 })();

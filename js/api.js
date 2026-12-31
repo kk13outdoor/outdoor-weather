@@ -47,6 +47,12 @@ function limitMsg(b){
   if(b.kind==='hour')return `1時間あたりの取得上限に達しました。約${Math.max(1,Math.round(m/60e3))}分後に取得できます`;
   return `1分あたりの取得上限に達しました。約${Math.ceil(m/1e3)}秒後に取得できます`;
 }
+/* 画面に出す失敗の理由。内部の英語の文は出さず、日本語にする（元の文は、開発者用の記録に残す） */
+function msg(e){
+  const t=String(e&&e.message||'');if(/[ぁ-んァ-ヶ一-龠]/.test(t))return t;
+  console.error('取得の失敗',e);
+  const h=t.match(/^HTTP (\d+)$/);return h?`相手のサーバーから、データが返ってきませんでした（番号 ${h[1]}）`:'データを読み取れませんでした';
+}
 function limitErr(b){const e=new Error(limitMsg(b));e.limit=b.kind;e.until=b.until;return e;}
 function setBlock(host,r,reason){
   const t=String(reason||''),kind=/daily|tomorrow/i.test(t)?'day':/hour/i.test(t)?'hour':'min';
@@ -150,7 +156,7 @@ async function get(r){
     if(day0&&err&&list.every(Boolean)&&new Set(list.map(start)).size>1){list=ks.map((_,i)=>newer(saved[i],pre[i]));if(new Set(list.map(start)).size>1)throw err;}
     const got=list.filter(Boolean);
     if(!got.length||(!r.partial&&got.length<list.length))throw err||new Error('予報のデータが足りません');
-    return {list:list.map(v=>v&&v.d),at:Math.min(...got.map(v=>v.at)),stale,why:err?err.message:'',limit:err&&err.limit||null,net,pre:!!got.reduce((a,b)=>b.at<a.at?b:a).pre,runs:F&&got.every(v=>v.pre)?F.runs:null};
+    return {list:list.map(v=>v&&v.d),at:Math.min(...got.map(v=>v.at)),stale,why:err?msg(err):'',limit:err&&err.limit||null,net,pre:!!got.reduce((a,b)=>b.at<a.at?b:a).pre,runs:F&&got.every(v=>v.pre)?F.runs:null};
   })();
   pend.set(id,job);
   try{return await job;}finally{pend.delete(id);}
@@ -158,7 +164,7 @@ async function get(r){
 /* 同じ一覧を、いくつかの頼み方に分けて取り、id ごとにまとめる。reqOf(部分の一覧)→get の中身 */
 async function getBy(lists,reqOf,force){
   const rs=await Promise.allSettled(lists.map(l=>get({...reqOf(l),force}))),map=new Map(),ok=[];let why='',limit=null,e0=null;
-  rs.forEach((r,i)=>{if(r.status==='rejected'){e0=r.reason;why=e0.message;limit=e0.limit||limit;return;}
+  rs.forEach((r,i)=>{if(r.status==='rejected'){e0=r.reason;why=msg(e0);limit=e0.limit||limit;return;}
     ok.push(r.value);why=r.value.why||why;limit=r.value.limit||limit;lists[i].forEach((s,k)=>{if(r.value.list[k])map.set(s.id,r.value.list[k]);});});
   if(!ok.length)throw e0||new Error('予報のデータが足りません');
   return {map,at:Math.min(...ok.map(o=>o.at)),stale:ok.some(o=>o.stale),why,limit,net:ok.reduce((a,o)=>a+o.net,0),pre:ok.reduce((a,b)=>b.at<a.at?b:a).pre,runs:ok[0].runs};
@@ -186,5 +192,5 @@ const recent=at=>`${ago(at)}に取得したばかりです。取り直せるの�
 
 /* 前の版が使っていた保存場所を空ける */
 try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(/^nature\.(scope\.(stars|view)\.|ski\.(wx|d)\.)/.test(k||''))localStorage.removeItem(k);}}catch(e){}
-return {get,getBy,meta,preFile,index,note,when,ago,stamp,recent,used,PRE_OK,STALE_OK,AGAIN};
+return {get,getBy,msg,meta,preFile,index,note,when,ago,stamp,recent,used,PRE_OK,STALE_OK,AGAIN};
 })();

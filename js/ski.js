@@ -120,7 +120,7 @@ async function loadWx(list){
     r.list.forEach((a,k)=>{if(!a){miss++;return;}wx[nd[k].id]=digest(nd[k],a.hourly);sn[nd[k].id]=hourly(a.hourly);});
     if(!wxR||r.stale||r.at<wxR.at)wxR=r;wxAt=wxR.at;if(miss){wxErr=true;wxWhy=r.why;wxLim=r.limit;}
   })();
-  try{await busy;}catch(e){wxErr=true;wxWhy=e.message;wxLim=e.limit;}finally{busy=null;}
+  try{await busy;}catch(e){wxErr=true;wxWhy=window.NatureApi.msg(e);wxLim=e.limit;}finally{busy=null;}
 }
 
 /* ---------- 期間と料金 ---------- */
@@ -333,7 +333,7 @@ function open(id){
   const pn=price(o,day),dr=DR(o);
   d.innerHTML=`<div class="mdlgh"><div><h2 id="skT"><button type="button" class="skname" aria-expanded="false" aria-controls="skInfo">${esc(o.n)}<span aria-hidden="true">▾</span></button> <i class="sksz z${size(o)}">${SZ[size(o)]}</i>${star(o.id)}</h2><p class="muted">${esc(o.ct)}・${esc(st.t)}</p></div><button type="button" class="dlgx" aria-label="閉じる" autofocus>×</button></div>
 <div class="mdlgb">
-<p class="skacts">${opsBtn(o,'btn primary','運行状況')}${camBtn(o,OPS[o.id]?'btn':'btn primary')}<a class="btn" href="${esc(o.u)}" target="_blank" rel="noopener">公式HP</a>${mapBtn(o)}<button type="button" class="btn" data-art>絵地図</button><button type="button" class="btn" data-info aria-expanded="false" aria-controls="skInfo">情報・料金</button><button type="button" class="btn" data-cmpd aria-pressed="${inC(o.id)}">${inC(o.id)?'✓比較中':'＋比較'}</button></p>
+<p class="skacts">${opsBtn(o,'btn primary','運行状況')}${camBtn(o,OPS[o.id]?'btn':'btn primary')}<a class="btn" href="${esc(o.u)}" target="_blank" rel="noopener">公式HP</a>${mapBtn(o)}<button type="button" class="btn" data-art>絵地図</button>${window.NatureBlend.has(o.id)?'<button type="button" class="btn" data-sun>日当たり</button>':''}<button type="button" class="btn" data-info aria-expanded="false" aria-controls="skInfo">情報・料金</button><button type="button" class="btn" data-cmpd aria-pressed="${inC(o.id)}">${inC(o.id)?'✓比較中':'＋比較'}</button></p>
 <div id="skInfo" class="skinfo" hidden>
 ${about(o)}
 <dl class="mdfacts skquick">${f('大人1日券',pn?yen(pn.n)+(pn.w?`<small>${esc(o.wl||'WEB')} ${yen(pn.w)}</small>`:'')+(pn.l?`<small>${esc(pn.l)}</small>`:'')+(pn.old?'<small>昨季の値段</small>':''):'<small>公式サイトで確認</small>')}${f('車で',dr?U.fmtMin(dr.min)+`<small>（${window.NatureDrive.roadNote()}）</small>`:'')}</dl>
@@ -357,6 +357,7 @@ ${o.d?`<section class="mdsec"><h3>割引</h3><ul class="mdul skdeal">${o.d.map(x
   const info=()=>{const p=d.querySelector('#skInfo'),on=p.hidden;p.hidden=!on;d.querySelectorAll('[aria-controls=skInfo]').forEach(x=>x.setAttribute('aria-expanded',on));d.querySelector('[data-info]').textContent=on?'情報・料金▴':'情報・料金';if(on)d.querySelector('.mdlgb').scrollTop=0;};
   d.querySelector('[data-info]').onclick=info;
   d.querySelector('[data-art]').onclick=()=>art(o);
+  {const b=d.querySelector('[data-sun]');if(b)b.onclick=()=>window.NatureBlend.sun(o);}
   d.querySelector('[data-cmpd]').onclick=e=>{setCmp(id);const on=inC(id);e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'✓比較中':'＋比較';};
   d.querySelector('.mdlgh').onclick=e=>{if(e.target.closest('.skname'))return info();const v=e.target.closest('[data-fav]');if(v){setF(id);v.outerHTML=star(id);draw();}};
   d.querySelector('[data-share]').onclick=async e=>{const b=e.currentTarget,u=location.origin+location.pathname+'?p=ski&r='+id;try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:o.n+'｜Nature SKI RESORT',url:u});else{await navigator.clipboard.writeText(u);b.textContent='リンクをコピーしました';}}catch(x){if(x.name!=='AbortError')b.textContent='コピーできませんでした';}};
@@ -403,7 +404,7 @@ function art(o){
   const show=md=>{const t=++turn;mode=md;ms.forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===md));
     dlgA.querySelectorAll('[data-z],[data-save]').forEach(x=>x.disabled=true);box.classList.remove('big');box.innerHTML=wait;
     (ARTS.has(o.id+md)?make(md):calm().then(()=>make(md))).then(cv=>{if(n!==artN||t!==turn||!dlgA.open)return;box.innerHTML='';box.append(cv);ready(cv,md);
-    }).catch(e=>{if(n!==artN||t!==turn)return;console.error('オリジナル図',o.id,e);box.innerHTML=`<p class="err">図を描けませんでした（${esc(e.message)}）。</p>`;});};
+    }).catch(e=>{if(n!==artN||t!==turn)return;console.error('オリジナル図',o.id,e);box.innerHTML=`<p class="err">図を描けませんでした（${esc(window.NatureApi.msg(e))}）。</p>`;});};
   const ready=(cv,md)=>{
     /* 拡大：画面の幅の1・2・3・4倍。はみ出した分は指やスクロールで動かす */
     let zm=1;const zs=[...dlgA.querySelectorAll('[data-z]')],set=v=>{const cx=(box.scrollLeft+box.clientWidth/2)/box.scrollWidth,cy=(box.scrollTop+box.clientHeight/2)/box.scrollHeight;zm=Math.max(1,Math.min(4,v));box.classList.toggle('big',zm>1);cv.style.width=zm*100+'%';box.scrollLeft=cx*box.scrollWidth-box.clientWidth/2;box.scrollTop=cy*box.scrollHeight-box.clientHeight/2;zs[0].disabled=zm<=1;zs[1].disabled=zm>=4;};

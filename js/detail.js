@@ -238,30 +238,40 @@ function open1m(m){
     w.innerHTML=`<div class="md3dbar" role="group" aria-label="見え方"><button type="button" class="btn" data-v="0" aria-pressed="true">真上</button><button type="button" class="btn" data-v="62" aria-pressed="false">立体</button><button type="button" class="btn" data-ph aria-pressed="false">写真を重ねる</button><button type="button" class="btn" data-r="-1">左へ回す</button><button type="button" class="btn" data-r="1">右へ回す</button><button type="button" class="btn" data-z="1">近づく</button><button type="button" class="btn" data-z="-1">離れる</button></div><div id="md1m" class="md3d" role="img" aria-label="${esc(m.name)}の1m地形の地図"></div>
 <p class="mdnote2">オレンジ＝尾根　青＝谷　暗い所＝急な斜面</p><details class="nfold"><summary>説明</summary><p class="mdnote2">国土地理院の標高タイルを加工して、画面を開いたときに色分けしています。1m間隔のデータがある所はそれを使い、無い所は5m、10mの順に補います（大きく離れて見るときは10m）。登山道は描いていません。地形を知るための目安で、登山の判断には使わないでください。通信量が多めです。</p></details>`;
     const touch=matchMedia('(pointer:coarse)').matches,attr='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（標高タイル・シームレス空中写真）を加工';
-    const map=new gl.Map({container:w.querySelector('#md1m'),
-      style:{version:8,sources:{
-        relief:{type:'raster',tiles:['gsirelief://{z}/{x}/{y}'],tileSize:256,minzoom:9,maxzoom:17,attribution:attr},
-        photo:{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'],tileSize:256,maxzoom:18},
-        dem:{type:'raster-dem',tiles:['gsidem1m://{z}/{x}/{y}'],tileSize:256,maxzoom:15,encoding:'terrarium'}},
-        layers:[{id:'relief',type:'raster',source:'relief'},{id:'photo',type:'raster',source:'photo',layout:{visibility:'none'},paint:{'raster-opacity':.5}}]},
-      center:[m.lon,m.lat],zoom:14.3,pitch:0,bearing:0,maxPitch:80,minZoom:11,maxZoom:17.5,cooperativeGestures:touch,scrollZoom:false,
-      locale:{'CooperativeGesturesHandler.MobileHelpText':'2本指で地図を動かします','CooperativeGesturesHandler.WindowsHelpText':'Ctrl＋スクロールで拡大します','CooperativeGesturesHandler.MacHelpText':'⌘＋スクロールで拡大します'}});
-    map1=map;
-    map.addControl(new gl.ScaleControl({maxWidth:110,unit:'metric'}),'bottom-left');
-    const el=document.createElement('div');el.className='md3dpin';el.textContent=m.name;
-    new gl.Marker({element:el,anchor:'bottom'}).setLngLat([m.lon,m.lat]).addTo(map);
-    w.querySelector('.md3dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    let ph=false,bear=0;
+    /* 真上と立体は、押すたびに地図を作り直す。あとから地形を立体にすると、視点の高さが0mのままになり、山の中から見た絵になるため */
+    const make=solid=>{
+      kill1m();
+      const map=new gl.Map({container:w.querySelector('#md1m'),
+        style:{version:8,sources:{
+          relief:{type:'raster',tiles:['gsirelief://{z}/{x}/{y}'],tileSize:256,minzoom:9,maxzoom:17,attribution:attr},
+          photo:{type:'raster',tiles:['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'],tileSize:256,maxzoom:18},
+          dem:{type:'raster-dem',tiles:['gsidem1m://{z}/{x}/{y}'],tileSize:256,maxzoom:15,encoding:'terrarium'}},
+          layers:[{id:'relief',type:'raster',source:'relief'},{id:'photo',type:'raster',source:'photo',layout:{visibility:ph?'visible':'none'},paint:{'raster-opacity':.5}}],
+          ...(solid?{terrain:{source:'dem',exaggeration:1}}:{})},
+        center:[m.lon,m.lat],zoom:solid?12.6:14.3,pitch:solid?62:0,bearing:bear,maxPitch:80,minZoom:11,maxZoom:solid?16:17.5,cooperativeGestures:touch,scrollZoom:false,
+        locale:{'CooperativeGesturesHandler.MobileHelpText':'2本指で地図を動かします','CooperativeGesturesHandler.WindowsHelpText':'Ctrl＋スクロールで拡大します','CooperativeGesturesHandler.MacHelpText':'⌘＋スクロールで拡大します'}});
+      map1=map;
+      map.addControl(new gl.ScaleControl({maxWidth:110,unit:'metric'}),'bottom-left');
+      const el=document.createElement('div');el.className='md3dpin';el.textContent=m.name;
+      new gl.Marker({element:el,anchor:'bottom'}).setLngLat([m.lon,m.lat]).addTo(map);
+      map.on('error',()=>{});
+      /* 立体は、山頂の高さが届くまで動かさない（届く前に動かすと、視点の高さが0mのまま止まる） */
+      const box=w.querySelector('#md1m'),bs=w.querySelectorAll('[data-r],[data-z]'),wait=on=>{bs.forEach(x=>x.disabled=on);box.style.pointerEvents=on?'none':'';const t=box.querySelector('.md1mload');if(!on){if(t)t.remove();}else if(!t){const p=document.createElement('p');p.className='md1mload';p.textContent='地形を読み込んでいます…';box.append(p);}};
+      wait(solid);
+      if(solid){const ok=()=>{if(map1!==map||!(map.transform.elevation>0||map.loaded()))return;map.off('render',ok);map.off('idle',ok);wait(false);};map.on('render',ok);map.on('idle',ok);}
+    };
+    make(false);
+    w.querySelector('.md3dbar').onclick=e=>{const b=e.target.closest('button'),map=map1;if(!b||!map)return;
       if(b.dataset.v!=null){
-        const solid=+b.dataset.v>0;
+        if(b.getAttribute('aria-pressed')==='true')return;
         w.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-        if(solid)map.setTerrain({source:'dem',exaggeration:1});
-        map.easeTo(Object.assign({pitch:+b.dataset.v,duration:900},solid?{zoom:14.2,center:[m.lon,m.lat]}:{}));
-        if(!solid)map.once('moveend',()=>map.setTerrain(null));
+        bear=map.getBearing();make(+b.dataset.v>0);
       }else if(b.hasAttribute('data-ph')){
-        const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);map.setLayoutProperty('photo','visibility',on?'visible':'none');
+        ph=!ph;b.setAttribute('aria-pressed',ph);
+        const set=()=>{if(map1===map)map.setLayoutProperty('photo','visibility',ph?'visible':'none');};if(map.getLayer('photo'))set();else map.once('style.load',set);
       }else if(b.dataset.r)map.easeTo({bearing:map.getBearing()+45*+b.dataset.r,duration:600});
-      else map.easeTo({zoom:Math.min(map.getTerrain()?14.6:17.5,Math.max(11,map.getZoom()+0.8*+b.dataset.z)),duration:500});};
-    map.on('error',()=>{});
+      else map.easeTo({zoom:Math.min(map.getMaxZoom(),Math.max(11,map.getZoom()+0.8*+b.dataset.z)),duration:500});};
   }).catch(()=>{const w=d.querySelector('#md1mw');if(w)w.innerHTML='<p class="muted">地図を読み込めませんでした。通信を確かめて、もう一度お試しください。</p>';});
 }
 

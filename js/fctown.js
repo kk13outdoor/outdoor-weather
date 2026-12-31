@@ -108,7 +108,7 @@ async function addr(q){
 function pick(t){S=t;LS.set(t);ctl.querySelector('input').value='';chips();run(false);}
 async function run(force){
   const my=++seq,t=S;box.innerHTML=`<div class="frload"><span class="frspin" aria-hidden="true"></span>${esc(t.n)}の予報を取得しています…</div>`;
-  let R;try{R=await Api.get({...NS.Q.town(t),force:!!force});}catch(e){if(my===seq)box.innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>。<br>${esc(e.message)}。</div>`;return;}
+  let R;try{R=await Api.get({...NS.Q.town(t),force:!!force});}catch(e){if(my===seq)box.innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>。<br>${esc(window.NatureApi.msg(e))}。</div>`;return;}
   if(my!==seq)return;const B=build(R.list[0]);cur={t,B,R};
   if(!B.days.length||B.days[0].d!==B.today){box.innerHTML='<div class="frerr"><b>今日の予報データが足りません</b>。時間をおいて「更新」を押してください。</div>';return;}
   const [a,b]=B.days,f=Math.floor(B.hour/3),late=B.hour>=18,N=B.night,sun=B.sun?B.sun.time.findIndex((x,i)=>x===a.d&&B.sun.sunrise[i]&&B.sun.sunset[i]):-1,sp=[];

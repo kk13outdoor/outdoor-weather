@@ -127,7 +127,7 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
       return d?put(d,'この端末で取得'):put(pre,'事前に作成');
     }
     let d;try{d=await go({force:!!force});}
-    catch(e){if(!pre)throw e;return put({...pre,stale:true,why:e.message},'事前に作成');}
+    catch(e){if(!pre)throw e;return put({...pre,stale:true,why:window.NatureApi.msg(e)},'事前に作成');}
     if(d.stale&&pre&&pre.at>d.at)return put({...pre,stale:true,why:d.why},'事前に作成');
     return put(d,'この端末で取得');
   }
@@ -141,7 +141,7 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     $('#frRep').removeAttribute('aria-busy');
     if(a.status!=='fulfilled'){
       ar=null;$('#frRep').hidden=true;chartHome.append(chartEl);chartEl.hidden=true;
-      $('#frMsg').innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>。<br>${esc(a.reason&&a.reason.message||'理由不明')}。</div>`;
+      $('#frMsg').innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>。<br>${esc(a.reason?Api.msg(a.reason):'理由不明')}。</div>`;
       st('取得できませんでした',true);return;
     }
     syn=s.status==='fulfilled'?s.value:null;ar=a.value;
@@ -328,7 +328,7 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     if(mapState.fail&&mapState.fail.d===d&&Date.now()-mapState.fail.at<60e3){wideMsg(mapState.fail.t);return;}
     mapState.busy=d;wideMsg('広い範囲の天気図を読み込んでいます…');
     try{d.wide=await F.fetchWide(g);mapState.fail=null;}
-    catch(e){mapState.fail={d,at:Date.now(),t:`広い範囲のデータを読み込めませんでした。北海道のまわりだけ表示しています。${e.message}。`};}
+    catch(e){mapState.fail={d,at:Date.now(),t:`広い範囲のデータを読み込めませんでした。北海道のまわりだけ表示しています。${window.NatureApi.msg(e)}。`};}
     if(mapState.busy===d)mapState.busy=null;
     if(!syn||syn.d!==d)return;
     wideMsg(d.wide?'':mapState.fail.t);drawLines();

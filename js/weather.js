@@ -2,6 +2,10 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>(v==null||v===''||!isFinite(v))?null:+v;
+/* 手で入れた数字を読む。全角は半角に直し、3けた区切りのカンマだけ外す。それでも数字だけでなければ null（「43度」「141.3abc」は受け付けない） */
+const readNum=v=>{let t=String(v==null?'':v).normalize('NFKC').trim().replace(/−/g,'-');
+  if(/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))t=t.replace(/,/g,'');
+  return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t)?+t:null;};
 const r0=v=>v==null?'—':String(Math.round(v)+0);
 const r1=v=>v==null?'—':String(Math.round(v*10)/10+0);
 const fmtE=v=>v==null?'—':Math.round(v).toLocaleString('ja-JP');
@@ -91,11 +95,12 @@ const KEY='owb.spots.v1',KSEL='owb.sel.v1';
 /* ---------- 保存 ---------- */
 const inRange=s=>isFinite(s.lat)&&isFinite(s.lon)&&s.lat>=-90&&s.lat<=90&&s.lon>=-180&&s.lon<=180&&isFinite(s.elev)&&s.elev>=-50&&s.elev<=9000;
 /* 古いデータの読み替え：スキー→登山、カヤックには水の種類を付ける */
+const isKey=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 function normSpot(x){
   if(!x||typeof x!=='object')return null;
   if(x.act==='ski')x.act='mtn';
-  if(typeof x.name!=='string'||!ACT[x.act]||!inRange(x))return null;
-  if(x.act==='kayak'){if(!WATER[x.water])x.water=x.elev<=5?'sea':'lake';const r=x.water==='river'?riverURL(x.river):null;if(r)x.river=r;else delete x.river;}
+  if(typeof x.name!=='string'||!isKey(ACT,x.act)||!inRange(x))return null;
+  if(x.act==='kayak'){if(!isKey(WATER,x.water))x.water=x.elev<=5?'sea':'lake';const r=x.water==='river'?riverURL(x.river):null;if(r)x.river=r;else delete x.river;}
   else{delete x.water;delete x.river;}
   delete x.season;  /* 夏・冬の設定は使わなくなった */
   /* 登山口：{n,lat,lon,elev}。0は「消した」の印 */
@@ -1587,7 +1592,7 @@ function pickArea(a){
 let thPicking=false,thAuto=false,thMk=null;
 function drawThMk(){
   if(!mapObj)return;if(thMk){thMk.remove();thMk=null;}
-  const la=num(parseFloat($('#fThLat').value)),lo=num(parseFloat($('#fThLon').value));
+  const la=readNum($('#fThLat').value),lo=readNum($('#fThLon').value);
   if(la!=null&&lo!=null&&$('#fAct').value==='mtn')thMk=L.circleMarker([la,lo],{radius:7,weight:3,color:'#ffffff',fillColor:'#1f5fb8',fillOpacity:1}).bindTooltip('登山口',{permanent:true,direction:'bottom'}).addTo(mapObj);
 }
 function setThFields(t,auto){
@@ -1598,7 +1603,7 @@ function setThMode(on){
   thPicking=on;const b=$('#thPick');b.textContent=on?'選ぶのをやめる':'地図で登山口を選ぶ';b.setAttribute('aria-pressed',String(on));b.classList.toggle('primary',on);
   $('#map').classList.toggle('picking',on);
   $('#mapHint').textContent=on?'地図で登山口を押してください。':MAPHINT;if(on)$('#fThBox').open=true;
-  if(on&&mapObj){const la=num(parseFloat($('#fLat').value)),lo=num(parseFloat($('#fLon').value));if(la!=null&&lo!=null)mapObj.setView([la,lo],12);$('#map').scrollIntoView({block:'center'});}
+  if(on&&mapObj){const la=readNum($('#fLat').value),lo=readNum($('#fLon').value);if(la!=null&&lo!=null)mapObj.setView([la,lo],12);$('#map').scrollIntoView({block:'center'});}
 }
 async function thPickAt(lat,lon,name,elev){
   const la=(+lat).toFixed(4),lo=(+lon).toFixed(4);
@@ -1720,7 +1725,7 @@ function openDlg(id,pre){
 function syncAct(){
   const a=$('#fAct').value,ky=a==='kayak',rv=ky&&$('#fWater').value==='river';
   $('#fWaterL').hidden=!ky;$('#fRiverL').hidden=!rv;$('#fRiverH').hidden=!rv;
-  $('#fRiverMap').href=riverMapURL(num(parseFloat($('#fLat').value)),num(parseFloat($('#fLon').value)));
+  $('#fRiverMap').href=riverMapURL(readNum($('#fLat').value),readNum($('#fLon').value));
   $('#fActH').textContent=a==='mtn'?'11〜4月は雪山、5〜10月は登山の基準で判定します。'
     :`一覧では「${GRPS[grpOf({act:a})]}」に入ります。`;
   $('#fActH').hidden=false;
@@ -1811,24 +1816,25 @@ const ro=new ResizeObserver(()=>{if(cur)drawMG();});ro.observe(mg);
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
 $('#qBtn').onclick=search;
 $('#fName').addEventListener('input',e=>{e.target.dataset.auto='0';});
-['#fLat','#fLon'].forEach(k=>$(k).addEventListener('change',()=>{const la=num(parseFloat($('#fLat').value)),lo=num(parseFloat($('#fLon').value));syncAct();if(la!=null&&lo!=null&&mapObj){setMk([la,lo]);mapObj.setView([la,lo],12);}}));
+['#fLat','#fLon'].forEach(k=>$(k).addEventListener('change',()=>{const la=readNum($('#fLat').value),lo=readNum($('#fLon').value);syncAct();if(la!=null&&lo!=null&&mapObj){setMk([la,lo]);mapObj.setView([la,lo],12);}}));
 $('#fCancel').onclick=()=>$('#dlg').close();
 $('#dlgX').onclick=()=>$('#dlg').close();
 $('#fDel').onclick=()=>{const b=$('#fDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='もう一度押すと削除します';return;}
   $('#dlg').close();delSpot(editId);};
 $('#frm').addEventListener('submit',e=>{e.preventDefault();
-  const name=$('#fName').value.trim(),act=$('#fAct').value,lat=num(parseFloat($('#fLat').value)),lon=num(parseFloat($('#fLon').value)),elev=num(parseFloat($('#fElev').value));
+  const name=$('#fName').value.trim(),act=$('#fAct').value,lat=readNum($('#fLat').value),lon=readNum($('#fLon').value),elev=readNum($('#fElev').value);
   let err='';
   if(!name)err='名前を入れてください。';
+  else if(['#fLat','#fLon'].some(k=>$(k).value.trim()&&readNum($(k).value)==null))err='緯度・経度は数字だけで入れてください（例：43.06 と 141.35）。';
   else if(lat==null||lon==null||lat<-90||lat>90||lon<-180||lon>180)err='場所を検索するか、地図をタップして選んでください。';
-  else if(elev==null||elev<-50||elev>9000)err='標高（m）を入れてください。';
+  else if(elev==null||elev<-50||elev>9000)err='標高（m）は、-50〜9000の数字で入れてください。';
   const water=act==='kayak'?$('#fWater').value:null,rIn=$('#fRiver').value.trim(),river=water==='river'&&rIn?riverURL(rIn):null;
   if(!err&&water==='river'&&rIn&&!river)err='水位観測所は、川の防災情報のページのURL（https://www.river.go.jp/ で始まるもの）を貼り付けてください。';
   let th;
   if(!err&&act==='mtn'){
     const [tn,tla,tlo,tel]=['#fThName','#fThLat','#fThLon','#fThElev'].map(k=>$(k).value.trim());
-    if(tn||tla||tlo||tel){const t={n:tn||'登山口',lat:num(parseFloat(tla)),lon:num(parseFloat(tlo)),elev:num(parseFloat(tel))};
-      if(t.lat==null||t.lon==null||t.elev==null||!inRange(t))err='登山口は、「地図で登山口を選ぶ」で選ぶか、緯度・経度・標高をすべて入れてください（不要なら「登山口を消す」）。';else th=t;}
+    if(tn||tla||tlo||tel){const t={n:tn||'登山口',lat:readNum(tla),lon:readNum(tlo),elev:readNum(tel)};
+      if(t.lat==null||t.lon==null||t.elev==null||!inRange(t))err='登山口は、「地図で登山口を選ぶ」で選ぶか、緯度・経度・標高をすべて数字で入れてください（標高は-50〜9000。不要なら「登山口を消す」）。';else th=t;}
     else if(editId)th=0;
   }
   if(err){$('#fErr').textContent=err;return;}

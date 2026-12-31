@@ -120,10 +120,17 @@ window.NatureHome=(()=>{
    結果は、そのタブの中（sessionStorage）に出発地ごとに覚える。 */
 window.NatureDrive=(()=>{
   const KMH=45,OSRM='https://router.project-osrm.org/table/v1/driving/';
+  const WINTER=1.3;     /* 11〜4月は雪道のぶん、所要時間を約1.3倍にする */
+  const winter=()=>{const m=new Date(Date.now()+9*36e5).getUTCMonth()+1;return m>=11||m<=4;};
+  const roadNote=()=>winter()?'冬道の目安':'下道の目安';
   const URBAN_KMH=25;   /* 札幌市内の平均の速さ(km/h)。選べない固定の設定（少し時間がかかる） */
   const SAP={lat:43.0687,lon:141.3508,r:9};
   let st={key:'',map:new Map()},detour=1.4;
-  const dest=m=>{const t=(m.th||[]).find(x=>x.kind==='t')||(m.th||[])[0];
+  /* 車で行く先：登山口（t）→ 車で行ける最寄りの拠点（b）→ なければ山に近い道路。歩いてしか行けない山小屋（foot）は使わない */
+  const road=m=>{const L=(m.th||[]).filter(x=>!x.foot);return L.find(x=>x.kind==='t')||L[0]||null;};
+  const toTh=m=>!!(m.th||[]).some(x=>x.kind==='t');   /* 登山口の位置を確かめてある山か */
+  const toLabel=m=>toTh(m)?'登山口まで':'近くの道路まで';
+  const dest=m=>{const t=road(m);
     return t?{lat:t.lat,lon:t.lon,label:t.name,kind:t.kind}:{lat:m.lat,lon:m.lon,label:'山の近くの道路',kind:'p'};};
   const hav=(a,b,c,d)=>{const R=6371,x=Math.PI/180,dl=(c-a)*x,dn=(d-b)*x,q=Math.sin(dl/2)**2+Math.cos(a*x)*Math.cos(c*x)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q));};
   /* 出発地→登山口の直線が、札幌中心部の円を通る長さ(km)×1.3（道のり換算） */
@@ -136,7 +143,7 @@ window.NatureDrive=(()=>{
     return hi>lo?(hi-lo)*Math.sqrt(A)*1.3:0;
   }
   const extraPerKm=()=>60/URBAN_KMH-60/KMH;   /* 市内1kmあたりに足す分（分） */
-  const SK=k=>'nature.drive3.'+k;
+  const SK=k=>'nature.drive4.'+k;
   async function ensure(list){
     const home=window.NatureHome.get(),key=home.lat+','+home.lon;
     if(st.key!==key){const c=(()=>{try{return JSON.parse(sessionStorage.getItem(SK(key)))||{};}catch(e){return {};}})();st={key,map:new Map(Object.entries(c))};}
@@ -157,14 +164,15 @@ window.NatureDrive=(()=>{
       });
     }
     try{const o={};drive.forEach((v,k)=>o[k]={km:v.km,approx:v.approx,ukm:v.ukm});sessionStorage.setItem(SK(cur.key),JSON.stringify(o));}catch(e){}
-    /* 移動時間 = 道のり÷45km/h + 札幌市内を通る分の上乗せ（設定で変わる） */
+    /* 移動時間 =（道のり÷45km/h + 札幌市内を通る分の上乗せ）×（11〜4月は1.3） */
     const ex=extraPerKm();
-    drive.forEach(v=>{v.min=v.km/KMH*60+Math.min(v.ukm||0,v.km)*ex;});
+    const wx=winter()?WINTER:1;
+    drive.forEach(v=>{v.min=(v.km/KMH*60+Math.min(v.ukm||0,v.km)*ex)*wx;});
     /* 道のり÷直線距離の中央値（SPOTS の地図の輪の大きさに使う） */
     const rs=[];for(const m of list){const v=drive.get(m.id),d=dest(m);if(v&&!v.approx){const s=hav(home.lat,home.lon,d.lat,d.lon);if(s>5)rs.push(v.km/s);}}
     if(rs.length>=8){rs.sort((a,b)=>a-b);detour=Math.min(2,Math.max(1.1,rs[rs.length>>1]));}else detour=1.4;
     return drive;
   }
-  return {KMH,URBAN_KMH,dest,hav,ensure,detour:()=>detour,
+  return {KMH,URBAN_KMH,winter,roadNote,dest,road,toTh,toLabel,hav,ensure,detour:()=>detour,
     key:()=>{const h=window.NatureHome.get();return h.lat+','+h.lon;}};
 })();

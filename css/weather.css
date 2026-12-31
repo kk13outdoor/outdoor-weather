@@ -126,6 +126,9 @@
 .rsn .r1{color:var(--warntx);font-weight:600}
 .rsn .r2{color:var(--badtx)}
 .rsn small{line-height:1;font-size:11px;margin-left:1px;font-weight:400}
+/* 札が長い行（「雪崩要因 強風+1」など）は、その行だけ札を2行分の高さにする。広い画面の7日表示は1行に入るのでそのまま */
+@media (max-width:1259px){.ov tr.rs2 .cell:not(.sc){grid-template-rows:25px 36px 24px 20px 20px}.ov tr.rs2 .rsn{flex-direction:column;align-items:flex-start;gap:0;height:36px}.ov tr.rs2 .rsn span{line-height:18px}}
+@media (min-width:1260px){.ov.d14 tr.rs2 .cell:not(.sc){grid-template-rows:26px 38px 25px 19px 20px}.ov.d14 tr.rs2 .rsn{flex-direction:column;align-items:flex-start;gap:0;height:38px}}
 /* 数字の段。どのマスも同じ高さの段に置く */
 .vl{display:block;font-size:12.5px;line-height:19px;white-space:nowrap;color:var(--ink2);font-variant-numeric:tabular-nums}
 .vl b{font-family:var(--num);font-size:15px;font-weight:700;color:var(--ink);margin:0 1px}
@@ -372,6 +375,8 @@ rect.rain{fill:var(--rain)}rect.snow{fill:var(--snow)}
 .thtop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0 6px}
 .thsum{font-size:16px;font-weight:600;line-height:1.7;margin:10px 0;max-width:44em}
 .skt thead th{white-space:normal}
+#vrf h4,#skill h4{margin:14px 0 4px;font-size:15px}#vrf h4 small,#skill h4 small{margin-left:8px;font-size:12.5px;font-weight:400;color:var(--ink2)}
+.vrt td{white-space:nowrap}.vrt td small{display:block;font-size:12px;color:var(--ink2)}.skl small{color:var(--ink2)}
 /* いまの積雪と降雪：行＝時間、列＝場所 */
 .snt{width:100%;max-width:760px;table-layout:fixed}
 .snt col.lb{width:92px}

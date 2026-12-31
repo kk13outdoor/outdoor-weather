@@ -116,3 +116,10 @@ select,input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-r
 .nfold[open]>summary::before{content:"－"}
 .nfold>summary h3,.nfold>summary h4{margin:0;padding:0;border:0;font-size:17px}
 .ntip .tipb a.btn{color:var(--ink)}
+
+/* 古い予報を出しているときの表示（全ページ共通。js/api.js の note） */
+.nstale{margin:10px 0;padding:10px 0 10px 12px;border-left:6px solid var(--warn);font-size:14px;line-height:1.6;color:var(--ink);font-weight:400}
+.nstale b{display:block;font-size:18px;line-height:1.4;color:var(--badtx)}
+/* 圏外のとき・ホーム画面に追加の案内 */
+.noff{margin:0;padding:8px 16px;background:#10233a;color:#fff;font-size:13px;line-height:1.5;text-align:center}
+.nadd{display:block;margin:14px 20px 4px;width:calc(100% - 40px)}

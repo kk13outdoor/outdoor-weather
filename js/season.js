@@ -97,7 +97,8 @@ function kou(d){const n=(d+15*36e5)/DAY-10957.5,g=(357.528+.9856003*n)*Math.PI/1
 /* ---------- 地図を塗る ---------- */
 const GS=26,NZ=12;
 async function prep(){
-  const im=new Image();im.src='data/season-map.png'+(window.NV?'?v='+window.NV:'');await im.decode();
+  const im=new Image(),r=await fetch('data/season-map.png'+(window.NV?'?v='+window.NV:''));if(!r.ok)throw new Error('season-map '+r.status);const u=URL.createObjectURL(await r.blob());   /* 圏外でも、保存した画像から確実に読むため、fetch で受け取る */
+  await new Promise((ok,ng)=>{im.onload=ok;im.onerror=()=>ng(new Error('season-map'));im.src=u;});
   const c=document.createElement('canvas');c.width=J.map.w;c.height=J.map.h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   img=x.getImageData(0,0,c.width,c.height).data;
   const gw=Math.ceil(J.map.w/GS)+2,gh=Math.ceil(J.map.h/GS)+2,A=J.st.map(s=>({s,p:px(s)})),near=[];

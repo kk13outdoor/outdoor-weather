@@ -144,14 +144,15 @@ function thwBlock(m){
 }
 function thBlock(m){
   const ths=m.th||[];
-  if(!ths.length)return '<p class="muted">登山口は未登録です</p>'+thwBlock(m);
-  return thwBlock(m)+'<ul class="mdul">'+ths.map(t=>{
+  const no='<p class="muted">登山口は未確認です</p>';
+  if(!ths.length)return no+thwBlock(m);
+  return (window.NatureDrive.road(m)?'':no)+thwBlock(m)+'<ul class="mdul">'+ths.map(t=>{
     const t1=t.kind==='t';
     const gain=t1&&t.elev!=null?`・標高差 ${U.fmtE(m.elev-t.elev)}m`:'';
     const park=t.park?`<br><span class="mdk">駐車場</span> ${esc(t.park)}`:'';
-    return `<li><span class="ptag ${t1?'tt':''}">${t1?'登山口':'最寄りの拠点'}</span> <b>${esc(t.name)}</b>
+    return `<li><span class="ptag ${t1?'tt':''}">${t1?'登山口':t.foot?'途中の山小屋':'最寄りの拠点'}</span> <b>${esc(t.name)}</b>
 <span class="muted">（${U.fmtE(t.elev)}m${gain}）</span>${park}
-<span class="mdthbtn"><a class="btn gnav" href="${esc(U.gmapNavURL(t.lat,t.lon))}" target="_blank" rel="noopener">Googleマップ</a><a class="btn" href="${esc(U.mapURL(t.lat,t.lon))}" target="_blank" rel="noopener">地理院地図</a></span></li>`;
+<span class="mdthbtn">${t.foot?'':`<a class="btn gnav" href="${esc(U.gmapNavURL(t.lat,t.lon))}" target="_blank" rel="noopener">Googleマップ</a>`}<a class="btn" href="${esc(U.mapURL(t.lat,t.lon))}" target="_blank" rel="noopener">地理院地図</a></span></li>`;
   }).join('')+'</ul>';
 }
 /* 登山ガイド本（伊藤健次『改訂版 北海道の山』）の掲載データを、作者が要約した目安 */
@@ -203,7 +204,7 @@ function autoDesc(m,th0){
   let s=m.name.replace(/（.*$/,'')+'は、'+(m.city?m.city.replace(/^北海道/,'')+'にある':'北海道にある')+'標高'+U.fmtE(m.elev)+'mの山です。';
   if(m.area)s+='山域は「'+m.area+'」です。';
   if(bd.length)s+=bd.slice(0,3).join('・')+'に選ばれています。';
-  if(th0)s+='登山口の目安は「'+th0.name+'」です。';
+  if(th0)s+=(th0.kind==='t'?'登山口は「':'最寄りの拠点は「')+th0.name+'」です。';
   return s;
 }
 /* データ全体を使う項目（標高の順位・近くの山）。データが届いたら差し込む */
@@ -220,11 +221,11 @@ function fillRelated(d,m,ctx){
   }).catch(()=>{});
 }
 function show(m,ctx){
-  const d=ensure(),gain=gainOf(m),th0=(m.th||[]).find(x=>x.kind==='t')||(m.th||[])[0];
+  const d=ensure(),gain=gainOf(m),th0=window.NatureDrive.road(m);
   kill3d();
   d.dataset.mid=m.id;
   const tags=(m.tags||[]).map(t=>`<span class="ptag">${esc(t)}</span>`).join(' ');
-  const dr=ctx&&ctx.dr?`<div><dt>車で</dt><dd>${esc(U.fmtMin(ctx.dr.min)).replace('約','')}<small>（${Math.round(ctx.dr.km)}km${ctx.dr.approx?'・直線からの概算':''}）</small></dd></div>`:'';
+  const dr=ctx&&ctx.dr?`<div><dt>${window.NatureDrive.toLabel(m)}</dt><dd>${esc(U.fmtMin(ctx.dr.min)).replace('約','')}<small>（${Math.round(ctx.dr.km)}km・${window.NatureDrive.roadNote()}${ctx.dr.approx?'・直線からの概算':''}）</small></dd></div>`:'';
   d.innerHTML=`<div class="mdlgh"><div><h2 id="mdlgT">${esc(m.name)}</h2><p class="muted">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}${m.verified?'':' ・ 位置は目安'}</p>${badgeRow(m)}</div><button type="button" class="dlgx" id="mdlgX" aria-label="閉じる">×</button></div>
 <div class="mdlgb">
 ${photo(m)}

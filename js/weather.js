@@ -36,41 +36,7 @@ const MODELS=[
   {id:'icon_seamless',label:'ICON（ドイツ）',sh:'ICON',sub:'ドイツ'},
 ];
 /* 標準で入っている山（北海道） */
-const PRESETS=[
-  /* 並び順＝最初に開いたときの一覧の順（ユーザー指定：札幌→藻岩山→手稲山→漁岳→ニセコアンヌプリ→羊蹄山→十勝岳→旭岳） */
-  /* 街 */
-  {id:'d15',name:'札幌',act:'town',lat:43.0621,lon:141.3544,elev:21},
-  /* 登山 */
-  {id:'d7',name:'藻岩山',act:'mtn',lat:43.0222,lon:141.3221,elev:531},
-  {id:'d8',name:'手稲山',act:'mtn',lat:43.0767,lon:141.1926,elev:1023},
-  {id:'d9',name:'漁岳',act:'mtn',lat:42.8211,lon:141.2355,elev:1318},
-  {id:'d10',name:'ニセコアンヌプリ',act:'mtn',lat:42.875,lon:140.6589,elev:1308},
-  {id:'d1',name:'羊蹄山',act:'mtn',lat:42.8267,lon:140.8114,elev:1898},
-  {id:'d4',name:'十勝岳',act:'mtn',lat:43.4178,lon:142.6863,elev:2077},
-  {id:'d3',name:'旭岳',act:'mtn',lat:43.6635,lon:142.8541,elev:2291},
-  {id:'d2',name:'余市岳',act:'mtn',lat:43.0327,lon:141.0198,elev:1488},
-  {id:'d5',name:'積丹岳',act:'mtn',lat:43.2706,lon:140.4804,elev:1255},
-  {id:'d6',name:'暑寒別岳',act:'mtn',lat:43.7159,lon:141.5229,elev:1492},
-  {id:'d11',name:'中山峠',act:'mtn',lat:42.8571,lon:141.0978,elev:834},
-  {id:'d17',name:'白老岳',act:'mtn',lat:42.6835,lon:141.183,elev:968},
-  /* 水辺 */
-  {id:'d12',name:'美国漁港海岸緑地広場',act:'kayak',water:'sea',lat:43.2995,lon:140.604,elev:0},
-  {id:'d13',name:'雷電岬',act:'kayak',water:'sea',lat:42.9226,lon:140.3915,elev:0},
-  {id:'d14',name:'雄冬岬',act:'kayak',water:'sea',lat:43.7185,lon:141.328,elev:0},
-  {id:'d16',name:'支笏湖温泉',act:'kayak',water:'lake',lat:42.7793,lon:141.385,elev:248},
-  {id:'d18',name:'かなやま湖',act:'kayak',water:'lake',lat:43.1479,lon:142.4881,elev:335},
-];
-/* 標準の山の登山口（代表的な1か所）。位置は国土地理院・OpenStreetMap、標高は国土地理院で確認 */
-const PRESET_TH={
-  d1:{n:'真狩コース登山口',lat:42.7937,lon:140.7855,elev:351},
-  d2:{n:'キロロリゾート（山麓）',lat:43.0674,lon:140.9904,elev:566},
-  d3:{n:'旭岳温泉',lat:43.6528,lon:142.7962,elev:1119},
-  d4:{n:'望岳台',lat:43.4459,lon:142.6501,elev:950},
-  d6:{n:'暑寒荘',lat:43.771,lon:141.5087,elev:316},
-  d7:{n:'旭山記念公園',lat:43.039,lon:141.3122,elev:116},
-  d8:{n:'平和の滝',lat:43.0535,lon:141.222,elev:226},
-  d10:{n:'五色温泉',lat:42.8738,lon:140.6375,elev:741},
-};
+const {PRESETS,PRESET_TH,PL,PLV,BASEV,Q}=window.NatureSet,Api=window.NatureApi;   /* 標準の場所と、予報の頼み方は js/fset.js、通信と保存は js/api.js */
 /* 追加画面の地図に出す北海道の主な場所。[種類,名前,緯度,経度,標高,登山口] 種類 m=山 s=海 l=湖 r=川 c=キャンプ場 */
 const AKIND={m:{label:'山',act:'mtn'},s:{label:'海',act:'kayak',water:'sea'},l:{label:'湖',act:'kayak',water:'lake'},r:{label:'川',act:'kayak',water:'river'},c:{label:'キャンプ',act:'camp'}};
 const AICON={
@@ -110,9 +76,6 @@ const GRPS={mtn:'登山',water:'水辺',town:'街'};
 const grpOf=s=>s.act==='mtn'?'mtn':s.act==='town'?'town':'water';
 const isDefault=s=>/^d\d+$/.test(s.id);
 const LV=['行きやすい','注意','厳しい'],SYM=['◎','△','×'];
-const PL=[925,850,700,600];
-const BASEV=['temperature_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation_probability'];
-const PLV=PL.flatMap(p=>[`wind_speed_${p}hPa`,`wind_direction_${p}hPa`,`geopotential_height_${p}hPa`]);
 /* 風向き：風が吹いてくる方角。矢印は風が吹いていく向き */
 const D16=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
 const D8=['北','北東','東','南東','南','南西','西','北西'];
@@ -122,7 +85,6 @@ const arw=d=>d==null?'':`<span class="wa" style="transform:rotate(${Math.round(d
 /* 時間帯の代表的な風向き（風速で重みをつけた平均） */
 function domDir(a,kv,kd){let x=0,y=0;for(const h of a){const v=h[kv],d=h[kd];if(v==null||d==null)continue;const r=d*Math.PI/180;x+=v*Math.sin(r);y+=v*Math.cos(r);}
   if(!x&&!y)return null;return (Math.atan2(x,y)*180/Math.PI+360)%360;}
-const FC='https://api.open-meteo.com/v1/forecast',MR='https://marine-api.open-meteo.com/v1/marine';
 const RAMP=['#dde9ee','#b6d1de','#86b2ca','#5590b1','#2b688d','#154460'];
 const KEY='owb.spots.v1',KSEL='owb.sel.v1';
 
@@ -185,23 +147,17 @@ const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 /* ---------- 通信 ---------- */
 async function getJSON(url,ms){
   const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms||25000);
-  try{const r=await fetch(url,{signal:ac.signal});const j=await r.json().catch(()=>null);if(!r.ok){const e=new Error(r.status===429?'予報サービスが混み合っています。少し待ってから、もう一度お試しください':(j&&j.reason)||('HTTP '+r.status));e.retry=r.status>=500;throw e;}return j;}
+  try{const r=await fetch(url,{signal:ac.signal});const j=await r.json().catch(()=>null);if(!r.ok){throw new Error((j&&j.reason)||('HTTP '+r.status));}return j;}
   catch(x){
     /* ブラウザの英語のエラーは、日本語の理由に置きかえる */
-    if(ac.signal.aborted||x.name==='TypeError'){const e=new Error(ac.signal.aborted?'応答がなく、時間切れになりました':'通信できませんでした');e.retry=true;throw e;}
+    if(ac.signal.aborted||x.name==='TypeError'){throw new Error(ac.signal.aborted?'応答がなく、時間切れになりました':'通信できませんでした');}
     throw x;
   }finally{clearTimeout(t);}
 }
-/* 時間切れ・通信の失敗・相手側の一時的な不調は、1回だけ自動でやり直す。onRetry はやり直す直前に呼ぶ */
-async function getRetry(url,onRetry){
-  try{return await getJSON(url,12000);}
-  catch(e){if(!e.retry)throw e;if(onRetry)onRetry();await new Promise(r=>setTimeout(r,1000));return getJSON(url,25000);}
-}
-const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
-const locP=l=>({latitude:l.map(s=>s.lat).join(','),longitude:l.map(s=>s.lon).join(','),elevation:l.map(s=>Math.round(s.elev)).join(',')});
-async function fetchMarine(list,fd){const ks=list.filter(s=>s.act==='kayak'&&s.water==='sea');const m=new Map();if(!ks.length)return m;
-  try{const j=arr(await getJSON(MR+'?'+qs({latitude:ks.map(s=>s.lat).join(','),longitude:ks.map(s=>s.lon).join(','),hourly:'wave_height',timezone:'auto',past_days:2,forecast_days:fd||8})));
-    ks.forEach((s,i)=>{const h=j[i]&&j[i].hourly;if(h&&h.wave_height&&h.wave_height.some(v=>v!=null))m.set(s.id,h);});}catch(e){}
+/* 予報（Open-Meteo）は、すべて NatureApi（js/api.js）で取る。ここの getJSON は気象庁・国土地理院用 */
+async function fetchMarine(list,fd,force){const ks=list.filter(s=>s.act==='kayak'&&s.water==='sea');const m=new Map();if(!ks.length)return m;
+  try{const r=await Api.get({...Q.sea(ks,fd),force});m.stale=r.stale;
+    ks.forEach((s,i)=>{const h=r.list[i]&&r.list[i].hourly;if(h&&h.wave_height&&h.wave_height.some(v=>v!=null))m.set(s.id,h);});}catch(e){}
   return m;}
 
 /* ---------- 計算 ---------- */
@@ -393,7 +349,7 @@ function avIcon(lv,cls){
   return `<svg class="${cls||'avi'}" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="7" fill="#fff" stroke="#6a4fc4" stroke-width="1.6"/>${bar}</svg>`;
 }
 /* ---------- 一覧 ---------- */
-let ovData=new Map(),ovState='loading',ovSeq=0,loadedAt=0;
+let ovData=new Map(),ovState='loading',ovSeq=0,loadedAt=0,checkedAt=0,ovRes=null;   /* loadedAt＝いま出している予報の時刻、checkedAt＝最後に見直した時刻 */
 /* 週間一覧の表示：期間（7日／14日）と、中身（天気／星空）。選んだものを覚えておく */
 const KSPAN='owb.span.v1',KMODE='owb.mode.v1';
 let span=(()=>{try{return localStorage.getItem(KSPAN)==='14'?14:7;}catch(e){return 7;}})();
@@ -454,17 +410,18 @@ function relRanges(x){
 const relText=x=>x?(x.lv==null?x.why:`モデル間の一致度 ${AGL[x.lv]}`)+'（'+relRanges(x).slice(0,2).map(r=>r.t).join('、')+'）':'';
 let relData=new Map();
 /* 週間一覧用：4つの予報をまとめて取得（一覧の表示を待たせないよう、あとから足す） */
-async function loadRel(list,my){
+async function loadRel(list,my,stale){
   try{
-    const vars=['temperature_2m','precipitation','wind_speed_10m',...(list.some(s=>s.act==='mtn')?PL.flatMap(p=>[`wind_speed_${p}hPa`,`geopotential_height_${p}hPa`]):[])];
-    const a=arr(await getJSON(FC+'?'+qs({...locP(list),hourly:vars.join(','),models:MODELS.slice(1).map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',forecast_days:8})));
-    if(my!==ovSeq)return;const m=new Map();
-    list.forEach((s,i)=>{if(a[i]&&a[i].hourly)m.set(s.id,relOf(a[i],s));});
+    const r=await Api.getBy(window.NatureSet.groups(list),Q.rel);
+    if(my!==ovSeq||(r.stale&&!stale))return;const m=new Map();
+    for(const s of list)if(r.map.has(s.id))m.set(s.id,relOf(r.map.get(s.id),s));
     relData=m;renderOverview();
   }catch(e){/* 信頼度が取れないときは表示しないだけ */}
 }
 /* 週間一覧の1マス。理由は重い順に2つまで（同じ種類は1つ） */
 function shortWhy(why){const seen=new Set();return why.filter(w=>{if(w.l<1||seen.has(w.c))return false;seen.add(w.c);return true;});}
+/* 札が1行に入らない長さか（スマホのマスは約74px。1文字12px＋すき間＋「+数」）。入らない場所の行だけ、札を2行にする */
+function longWhy(x){const a=shortWhy(x.j.why);return a.length>1&&(a[0].k.length+a[1].k.length)*12+4+(a.length>2?13:0)>72;}
 function cellHtml(s,x,attrs,rel){
   const why=(x.j.why.map(w=>w.t).join('、')||'')+(rel?`。${relText(rel)}`:''),rs=shortWhy(x.j.why);
   const rv=rel&&rel.lv!=null?`<span class="rv" aria-hidden="true"><i class="rd${rel.lv}"></i><span class="rvt">${RELS[rel.lv]}</span></span>`:'<span class="rv"></span>';
@@ -562,7 +519,7 @@ function renderOverview(){
     const P=ovData.get(s.id),dm=new Map((P?P.days:[]).map(d=>[d.d,d]));
     const mv=reorder?`<span class="mv"><button type="button" data-mv="-1" data-id="${esc(s.id)}" aria-label="${esc(s.name)}を上へ"${s===vs[0]?' disabled':''}>▲</button><button type="button" data-mv="1" data-id="${esc(s.id)}" aria-label="${esc(s.name)}を下へ"${s===vs[vs.length-1]?' disabled':''}>▼</button></span>`:'';
     const del=reorder?`<button type="button" class="delb" data-del="${esc(s.id)}" aria-label="${esc(s.name)}を削除">削除</button>`:'';
-    h+=`<tr class="${s.id===sel?'on':''}"><th class="sp" scope="row"><div class="spw">${mv}<button type="button" class="spb" data-id="${esc(s.id)}"><span class="nm">${esc(s.name)}</span><small><span class="el"><b>${fmtE(s.elev)}</b>m</span> <span class="al">${esc(actLabel(s))}</span><span class="as">${esc(actShort(s))}</span></small>${amtTag(s)}</button>${del}</div></th>`;
+    h+=`<tr class="${s.id===sel?'on':''}${P&&ovMode==='wx'&&P.days.some(d=>dates.includes(d.d)&&longWhy(d))?' rs2':''}"><th class="sp" scope="row"><div class="spw">${mv}<button type="button" class="spb" data-id="${esc(s.id)}"><span class="nm">${esc(s.name)}</span><small><span class="el"><b>${fmtE(s.elev)}</b>m</span> <span class="al">${esc(actLabel(s))}</span><span class="as">${esc(actShort(s))}</span></small>${amtTag(s)}</button>${del}</div></th>`;
     /* 取得中は日付だけ先に出して、マスは空の線。失敗したときは古い値を出さず、理由は表の上に1回だけ書く */
     if(!P){h+=dates.map(d=>`<td class="${fc(d)}"><span class="skel${ovState==='loading'?'':' ng'}">${ovState==='loading'?'<i></i><i></i><i></i>':'—'}</span></td>`).join('')+'</tr>';continue;}
     for(const d of dates){
@@ -634,15 +591,22 @@ function renderRidge(){
 {let w0=0,t=0;
   addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{if(innerWidth===w0||$('#pg-weather').hidden)return;w0=innerWidth;renderRidge();renderOvBar();},120);});
   addEventListener('scroll',syncOvBar,{passive:true});$('#ovTable').parentElement.addEventListener('scroll',syncOvBar,{passive:true});}
-function ovDates(){const first=spots.map(s=>ovData.get(s.id)).find(Boolean);return first?first.days.slice(0,span).map(d=>d.d):[];}
+function ovDates(){let first=null;for(const s of spots){const P=ovData.get(s.id);if(P&&(!first||P.days.length>first.days.length))first=P;}return first?first.days.slice(0,span).map(d=>d.d):[];}
 /* ---------- 日を選んで早見（今日・明日・土日祝） ---------- */
 let focusDay=null;
+/* 今日の判定に使う時間帯（登山は5〜15時）がもう終わったか。終わっていれば、早見は明日から見せる（判定そのものは変えない）。星空はその夜が本番なので、今日のまま */
+function dayDone(dates,vs){
+  if(dates.length<2||dates[0]!==todayStr()||!vs.length)return false;
+  const w=vs.some(s=>s.act==='mtn')?ACT.mtn.win[1]:Math.max(...vs.map(s=>ACT[s.act].win[1]));
+  return new Date(Date.now()+9*36e5).getUTCHours()>w;
+}
 function renderQuick(dates,vs){
   const box=$('#quick');
   if(!dates.length||!ovData.size){box.hidden=true;return;}
   /* 選んだ日（なければ今日）の、◎△×の数と、条件がいい場所 */
-  const d=focusDay||dates[0],I=dayInfo(d),g=[[],[],[]];
   const M=OVM[ovMode];/* 天気以外の表示のとき */
+  const so=/^good(\d)/.exec(sortMode);
+  const d=focusDay||(so&&dates[+so[1]])||dates[!(M&&M.night)&&dayDone(dates,vs)?1:0],I=dayInfo(d),g=[[],[],[]];
   /* 新雪・雪崩：気象要因の4段階ごとの数と、「やや多い」以上の場所を2行目に出す */
   let avRow='';
   if(ovMode==='pow'){
@@ -907,8 +871,8 @@ async function pickPoint(lat,lon){
   renderPt();
   try{
     const s=ptSpot();
-    const [j,wm]=await Promise.all([getJSON(FC+'?'+qs({...locP([s]),hourly:[...BASEV,...PLV].join(','),daily:'sunrise,sunset',timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:8})),fetchMarine([{...s,act:'kayak',water:'sea'}])]);
-    if(my!==ptSeq)return;pt.data={j:arr(j)[0],wv:wm.get(s.id)||null};
+    const [r,wm]=await Promise.all([Api.get(Q.point(s)),elev<=1?fetchMarine([{...s,act:'kayak',water:'sea'}]):new Map()]);
+    if(my!==ptSeq)return;pt.data={j:r.list[0],wv:wm.get(s.id)||null,note:Api.note(r)};
   }catch(x){if(my!==ptSeq)return;pt.err=x.message;}
   renderPt();box.scrollIntoView({block:'nearest'});
 }
@@ -918,7 +882,7 @@ function renderPt(){
   let body;
   if(pt.data){
     const P=prep(pt.data.j,s,null,s.act==='kayak'&&s.water==='sea'?pt.data.wv:null);
-    body=`<div class="ptdays">${P.days.map(d=>{const I=dayInfo(d.d);return `<div class="ptd ${I.cls}"><span class="h w${I.wc}">${I.today?'今日':I.tomo?'明日':d.md}(${d.w})</span>${cellHtml(s,d,'data-pt="open"')}</div>`;}).join('')}</div>
+    body=`${pt.data.note}<div class="ptdays">${P.days.map(d=>{const I=dayInfo(d.d);return `<div class="ptd ${I.cls}"><span class="h w${I.wc}">${I.today?'今日':I.tomo?'明日':d.md}(${d.w})</span>${cellHtml(s,d,'data-pt="open"')}</div>`;}).join('')}</div>
       ${s.act==='kayak'&&s.water==='sea'&&!pt.data.wv?'<p class="note">この地点は波の予報がありません。</p>':''}`;
   }else body=pt.err?`<p class="err">この地点の予報を取得できませんでした（${esc(pt.err)}）。もう一度地図を押してください。</p>`:'<p class="wait">予報を取得中…</p>';
   box.innerHTML=`<div class="pth"><div><h3>${esc(pt.name)}</h3><p class="note">約${fmtE(pt.elev)}m</p></div>
@@ -943,21 +907,31 @@ function selectSpot(id,d){
 }
 
 function setStatus(t,err){const p=$('#status');p.textContent=t;p.classList.toggle('err',!!err);p.classList.toggle('wait',!!t&&!err);}
-async function loadOverview(){
-  const my=++ovSeq;
+/* 取り直せなかった場所は、今日この画面で出していた12時間以内の予報を残す（7日→14日の切り替えで上限に当たったときなどに、見えていた予報を消さないため）。
+   場所の位置・標高・種類を変えたときは使わない */
+const spKey=s=>[s.lat,s.lon,s.elev,s.act,s.water].join();
+let ovKept={day:'',key:new Map()};
+async function loadOverview(force){
+  const my=++ovSeq;checkedAt=Date.now();
+  const old=ovData,oldAt=loadedAt,oldRes=ovRes,oldOk=s=>ovKept.day===todayStr()&&oldAt&&Date.now()-oldAt<Api.PRE_OK&&old.has(s.id)&&ovKept.key.get(s.id)===spKey(s);
   if(!spots.length){ovData=new Map();renderOverview();setStatus('');return;}
   ovState='loading';setStatus('予報を取得中…');renderOverview();
   try{
     /* 14日表示のときは15日分（14日目の夜の星空のため1日多く）取る */
-    const list=spots.slice(),nd=span,fd=nd===14?15:8,vars=[...BASEV,'cloud_cover','relative_humidity_2m',...(list.some(s=>s.act==='mtn')?PLV:[])];
-    const [j,wm]=await Promise.all([getJSON(FC+'?'+qs({...locP(list),hourly:vars.join(','),daily:'sunrise,sunset',timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:fd})),fetchMarine(list,fd)]);
+    const list=spots.slice(),nd=span,fd=nd===14?15:8;
+    const [r,wm]=await Promise.all([Api.getBy(window.NatureSet.groups(list),l=>Q.ov(l,nd),force),fetchMarine(list,fd,force)]);
     if(my!==ovSeq)return;
-    const a=arr(j),m=new Map();
-    list.forEach((s,i)=>{if(a[i]&&a[i].hourly)m.set(s.id,prep(a[i],s,null,wm.get(s.id)||null,nd));});
-    ovData=m;ovSpan=nd;ovState='ok';loadedAt=Date.now();loadRel(list,my);loadRuns(true);
+    const m=new Map();
+    let kept=0;for(const s of list)if(r.map.has(s.id))m.set(s.id,prep(r.map.get(s.id),s,null,wm.get(s.id)||null,nd));else if(oldOk(s)){m.set(s.id,old.get(s.id));kept++;}
+    ovKept={day:todayStr(),key:new Map(list.map(s=>[s.id,spKey(s)]))};
+    ovData=m;if(!kept)ovSpan=nd;ovState='ok';ovRes=r;loadedAt=kept?Math.min(r.at,oldAt):r.at;loadRel(list,my,r.stale);loadRuns(r.stale?r.runs||[]:r.runs);   /* 古い予報のときは、いまの計算時刻を出さない */
     /* 取得時刻は週間一覧の上（#updInfo）に出すので、ここは空にする */
-    setStatus('');
-  }catch(e){if(my!==ovSeq)return;ovState='error';setStatus('予報を取得できませんでした。通信を確認して「更新」を押してください。（'+e.message+'）'+(ovData.size&&loadedAt?`　下の表は ${stamp(loadedAt)} に取得した予報です。`:''),true);}
+    setStatus('');if(r.stale)$('#status').innerHTML=Api.note(r);
+    else if(r.why){const ng=list.filter(s=>!r.map.has(s.id));setStatus(`${ng.length>4?ng.length+'か所':ng.map(s=>s.name).join('・')}の予報を取得できませんでした。${r.why}。${kept?'前に取得した分を表示しています。':''}`,true);}
+    renderOverview();return r;
+  }catch(e){if(my!==ovSeq)return;
+    if(spots.length&&spots.every(oldOk)){ovState='ok';ovData=old;ovRes=oldRes;loadedAt=oldAt;setStatus(`新しい予報を取得できませんでした。${e.message}。前に取得した分を表示しています。`,true);renderOverview();return;}
+    ovState='error';ovData=new Map();ovRes=null;loadedAt=0;$('#updInfo').hidden=true;setStatus(`予報を取得できませんでした。${e.message}。`,true);}
   renderOverview();
 }
 
@@ -982,29 +956,28 @@ async function loadDetail(force){
   if(!s){$('#detail').hidden=true;cur=null;return;}
   $('#detail').hidden=false;renderHead(s);
   const key=[s.id,s.lat,s.lon,s.elev,s.act,s.water].join('|'),my=++detSeq;
-  let D=force?null:detCache.get(key);
+  let D=force?null:detCache.get(key);if(D&&(D.stale||Date.now()-D.t>60*60e3))D=null;
   if(!D){
     setDState('予報を取得中…');
     if(!det||det.s.id!==s.id){$('#days').innerHTML='';$('#mg').innerHTML='';$('#cmp').innerHTML='';$('#snowNow').hidden=true;$('#thSec').hidden=true;thSeq++;cur=null;}
     try{
-      const vars=[...BASEV,'freezing_level_height','snow_depth',...(s.act==='mtn'?PLV:[])];
-      const [j,wm]=await Promise.all([getJSON(FC+'?'+qs({...locP([s]),hourly:vars.join(','),daily:'sunrise,sunset',models:MODELS.map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:8})),fetchMarine([s])]);
-      D={j:arr(j)[0],wv:wm.get(s.id)||null,at:Date.now()};detCache.set(key,D);
-    }catch(e){if(my===detSeq)setDState('詳しい予報を取得できませんでした（'+e.message+'）',true);return;}
+      const [r,wm]=await Promise.all([Api.get({...Q.detail(s),force}),fetchMarine([s],8,force)]);
+      D={j:r.list[0],wv:wm.get(s.id)||null,at:r.at,t:Date.now(),stale:r.stale,pre:r.pre,net:r.net,runs:r.runs,note:Api.note(r)};detCache.set(key,D);
+    }catch(e){if(my===detSeq){det=null;setDState(`詳しい予報を取得できませんでした。${e.message}。`,true);}return;}
   }
   if(my!==detSeq)return;
-  setDState('');det={s,D};$('#dUpd').textContent=Date.now()-D.at>30*60e3?`${stamp(D.at)} 取得`:'';renderDetail();renderSnow();
-  resetPast(s);renderNearCam(s);loadSkill(s);loadRuns();
+  setDState('');det={s,D};$('#dUpd').textContent=!D.stale&&Date.now()-D.at>30*60e3?Api.when(D):'';renderDetail();renderSnow();
+  resetPast(s);renderNearCam(s);skillOpen();loadRuns(D.stale?D.runs||[]:D.runs||undefined);return D;
 }
-const stamp=ms=>{const t=new Date(ms);return `${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${pad2(t.getMinutes())}`;};
 /* ---------- 各モデルが、いつ計算した予報か ---------- */
 const RUNS=[['jma_msm','気象庁（日本周辺・数日先まで）'],['jma_gsm','気象庁（全世界）'],['ecmwf_ifs025','ECMWF'],['ncep_gfs013','GFS'],['dwd_icon','ICON']];
 let runs=null,runsAt=0;
-async function loadRuns(force){
-  if(!force&&runs&&Date.now()-runsAt<10*60e3){renderRuns();return;}
+async function loadRuns(pre){
+  /* 事前に作ったデータを出しているときは、そのデータを作った時の計算時刻を出す（いまの最新ではないため） */
+  if(pre!==undefined)runs=null;if(pre){runs=RUNS.map(([id,n])=>({n,init:null,...(pre.find(x=>x.id===id)||{}),n}));runsAt=Infinity;renderRuns();return;}
+  if(runs&&(runsAt===Infinity||Date.now()-runsAt<10*60e3)){renderRuns();return;}
   runsAt=Date.now();
-  const a=await Promise.all(RUNS.map(async([id,n])=>{try{const j=await getJSON(`https://api.open-meteo.com/data/${id}/static/meta.json`);return {n,init:j.last_run_initialisation_time*1000,avail:j.last_run_availability_time*1000};}catch(e){return {n,init:null};}}));
-  runs=a;renderRuns();
+  runs=await Promise.all(RUNS.map(async([id,n])=>{try{return {n,...await Api.meta(id)};}catch(e){return {n,init:null};}}));renderRuns();
 }
 function renderRuns(){
   if(!runs)return;
@@ -1012,8 +985,8 @@ function renderRuns(){
   const full=runs.map(r=>`<li><span>${r.n}</span><b>${r.init?jst(r.init)+' 開始':'確認できません'}</b>${r.avail?`<small>${jst(r.avail)}ごろ公開</small>`:''}</li>`).join('');
   $('#runInfo').innerHTML=`<details class="runs"><summary>計算時刻</summary><ul>${full}</ul></details>`;
   const u=$('#updInfo');
-  u.innerHTML=`<b>${loadedAt?stamp(loadedAt):'—'}</b> 取得`;u.dataset.run=ok.length?jst(Math.max(...ok.map(r=>r.init))):'';
-  u.hidden=!loadedAt;
+  u.innerHTML=ovRes?`<b>${Api.stamp(ovRes.at)}</b> ${ovRes.pre?'作成':'取得'}・おまかせの値`:'';u.dataset.run=ok.length?jst(Math.max(...ok.map(r=>r.init))):'';
+  u.hidden=!loadedAt||ovRes.stale;
 }
 
 /* ---------- いまの積雪 ---------- */
@@ -1110,12 +1083,12 @@ function renderDetail(){
   if(!det)return;const s=det.s;
   cur={...prep(det.D.j,s,model,det.D.wv),spot:s};
   if(!cur.H.length||cur.H.every(h=>h.temp==null)){setDState('この予報モデルには、この場所のデータがありません。別のモデルを選んでください。',true);}
-  else setDState('');
+  else{setDState('');if(det.D.stale)$('#dState').innerHTML=det.D.note;}
   renderDays();drawMG();renderCmp();renderTh();
 }
 /* ---------- 山頂と登山口の比較 ---------- */
 let thDay='',thFor='',thSeq=0;
-const thCache=new Map();
+const thCache=new Map();let thForce=false;
 async function renderTh(){
   const sec=$('#thSec'),body=$('#thBody'),my=++thSeq;
   const jb=document.querySelector('#jump [data-j="thSec"]');
@@ -1128,8 +1101,8 @@ async function renderTh(){
   let j=thCache.get(key);
   if(!j){
     body.innerHTML='<p class="wait">登山口の予報を取得中…</p>';
-    try{j=arr(await getJSON(FC+'?'+qs({...locP([t]),hourly:'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m',daily:'sunrise,sunset',models:MODELS.map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:8})))[0];thCache.set(key,j);}
-    catch(e){if(my===thSeq)body.innerHTML=`<p class="err">登山口の予報を取得できませんでした（${esc(e.message)}）。「更新」を押してください。</p>`;return;}
+    try{const r=await Api.get({...Q.th(t,s.id),force:thForce});j=r.list[0];j.note=Api.note(r);if(!r.stale)thCache.set(key,j);}
+    catch(e){if(my===thSeq)body.innerHTML=`<p class="err">登山口の予報を取得できませんでした。${esc(e.message)}。</p>`;return;}
     if(my!==thSeq)return;
   }
   drawTh(s,t,j);
@@ -1152,7 +1125,7 @@ function drawTh(s,t,j){
   {const [a,b]=pairs(k),ds=a.map((h,i)=>h.temp!=null&&b[i].temp!=null?h.temp-b[i].temp:null).filter(v=>v!=null),wa=maxN(a,'ridge'),wb=maxN(b,'wind');
     if(ds.length){const dt=Math.round(ds.reduce((x,y)=>x+y,0)/ds.length),dw=diff(wa,wb);
       sum=`${d.md}(${d.w})：山頂は${dt<0?`${-dt}℃低い`:dt>0?`${dt}℃高い`:'気温ほぼ同じ'}${dw==null?'':dw>0?`・風は${dw}m/s強い`:dw<0?`・風は${-dw}m/s弱い`:'・風ほぼ同じ'}`;}}
-  $('#thBody').innerHTML=`<p class="note"><b>${esc(t.n)}</b> ${fmtE(t.elev)}m（標高差 ${fmtE(s.elev-t.elev)}m）</p>
+  $('#thBody').innerHTML=`${j.note||''}<p class="note"><b>${esc(t.n)}</b> ${fmtE(t.elev)}m（標高差 ${fmtE(s.elev-t.elev)}m）</p>
     <div class="thtop"><select id="thSel" aria-label="表示する日"><option value="">7日間</option>${cur.days.map(d=>`<option value="${d.d}"${d.d===thDay?' selected':''}>${d.md}(${d.w})</option>`).join('')}</select><button type="button" class="btn" data-th="set">変える</button></div>
     ${sum?`<p class="thsum">${sum}</p>`:''}
     <div class="scroll"><table class="tht"><thead><tr><th scope="col" rowspan="2">${thDay?'時刻':'日付'}</th><th scope="colgroup" colspan="3" class="grp bl">気温（℃）</th><th scope="colgroup" colspan="3" class="grp bl">風（m/s）</th></tr><tr><th scope="col" class="bl">山頂</th><th scope="col">登山口</th><th scope="col" class="sm">差</th><th scope="col" class="bl">山頂</th><th scope="col">登山口</th><th scope="col" class="sm">差</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -1224,6 +1197,7 @@ function renderDayDet(){
     <p class="ddj">${lv==null?'判定なし':badge(lv)+' <b>'+LV[lv]+'</b>'}　${esc(d.j.why.map(w=>w.t).join('、')||'')}</p>
     ${(()=>{const x=det&&relOf(det.D.j,s).get(d.d);return x?relHtml(x,'ddr'):'';})()}
     ${skillLine(s,k)}
+    ${vrfLine(s,d,k)}
     ${cur.sun[d.d]?`<p class="ddj">日の出 <b>${hm(cur.sun[d.d][0])}</b>　日の入り <b>${hm(cur.sun[d.d][1])}</b></p>`:''}
     <p class="snote">色つき＝判定の時間帯。赤字＝風${TH.v}m/s以上${ky&&s.water==='sea'?`・波${WAVE.warn}m以上`:''}</p>
     <div class="scroll"><table class="hrs">${t}</table></div>`;
@@ -1231,7 +1205,7 @@ function renderDayDet(){
   $('#ddClose').onclick=()=>{const c=document.querySelector(`.day[data-d="${selDay}"]`);selDay=null;renderDays();if(c){const n=document.querySelector(`.day[data-d="${c.dataset.d}"]`);if(n)n.focus();}};
 }
 function toggleDay(dd){
-  selDay=selDay===dd?null:dd;renderDays();
+  selDay=selDay===dd?null:dd;renderDays();if(selDay&&!vrf)loadVrf().then(()=>{if(selDay)renderDayDet();});
   const c=document.querySelector(`.day[data-d="${dd}"]`);if(c)c.focus({preventScroll:true});
   if(selDay)requestAnimationFrame(()=>$('#dayDet').scrollIntoView({block:'nearest'}));
 }
@@ -1373,7 +1347,6 @@ function relHtml(x,cls){
 }
 
 /* ---------- 予報の当たり具合（過去60日の答え合わせ） ---------- */
-const PREV='https://previous-runs-api.open-meteo.com/v1/forecast',HIST='https://historical-forecast-api.open-meteo.com/v1/forecast',ARCH='https://archive-api.open-meteo.com/v1/archive';
 const LEADS=[1,3,5],skillCache=new Map();
 let skill=null,skillSeq=0;
 const skKey=s=>[(+s.lat).toFixed(3),(+s.lon).toFixed(3),Math.round(s.elev)].join('|');
@@ -1416,6 +1389,14 @@ function skillLine(s,k){
   const L=k<2?1:k<4?3:5,a=skillAvg(L);if(!a)return '';
   return `<p class="skl">過去60日の実績（<b>${L}日先</b>の予報）：雨・雪の有無が合った日 <b>${pct(a.hit)}</b> ／ 最高気温のずれ 平均<b>${pm(a.t,'℃')}</b> ／ 地上の最大風速のずれ 平均<b>${pm(a.w,'m/s')}</b></p>`;
 }
+/* 60日分の答え合わせは消費が大きい（約41回分）ので、「予報の当たり具合」を開いたときだけ取る */
+function skillOpen(){
+  const s=spotById(sel);if(!s)return;
+  if($('#hSkill').open){loadVrf().then(renderVrf);loadSkill(s);return;}
+  $('#vrf').innerHTML='';
+  if(skill&&skill.key!==skKey(s)){skillSeq++;skill=null;$('#skill').innerHTML='';}
+}
+$('#hSkill').addEventListener('toggle',()=>{if($('#hSkill').open)skillOpen();});
 async function loadSkill(s){
   const key=skKey(s),box=$('#skill'),my=++skillSeq;
   if(skill&&skill.key===key&&skill.res){renderSkill();return;}
@@ -1424,11 +1405,48 @@ async function loadSkill(s){
     let res=skillCache.get(key);
     if(!res){
       const vars=['temperature_2m','precipitation','wind_speed_10m'].flatMap(v=>[v,...LEADS.map(L=>`${v}_previous_day${L}`)]);
-      const j=arr(await getRetry(PREV+'?'+qs({...locP([s]),hourly:vars.join(','),models:MODELS.slice(1).map(m=>m.id).join(','),timezone:'auto',wind_speed_unit:'ms',past_days:60,forecast_days:0}),()=>{if(my===skillSeq)box.innerHTML='<p class="wait">時間がかかっているため、もう一度取りに行っています…</p>';}))[0];
+      const j=(await Api.get({base:'prev',pts:[s],hourly:vars,models:MODELS.slice(1).map(m=>m.id),q:{timezone:'auto',wind_speed_unit:'ms',past_days:60,forecast_days:0},keep:24*3600e3})).list[0];
       res=calcSkill(j);skillCache.set(key,res);
     }
     if(my!==skillSeq)return;skill={key,res};renderSkill();renderDayDet();
   }catch(e){if(my===skillSeq)box.innerHTML=`<p class="err">答え合わせのデータを取得できませんでした（${esc(e.message)}）。</p>`;}
+}
+/* ---------- 実測との比較（気象庁アメダス） ----------
+   tools/verify.mjs が毎日作る data/verify/index.json を読むだけ（Open-Meteo の取得は使わない）。
+   観測所はふもとにしかないので、山の上の答え合わせではない。補正後の気温は参考で、判定には使わない */
+let vrf=null,vrfP=null;
+function loadVrf(){return vrfP||(vrfP=fetch('data/verify/index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>vrf=j).catch(()=>{vrfP=null;return null;}));}
+/* いちばん近い観測所（40km以内。標高の近さも少し見る） */
+function vrfSt(s){
+  if(!vrf)return null;let b=null;
+  for(const t of vrf.st){const km=window.NatureDrive.hav(+s.lat,+s.lon,t.lat,t.lon);if(km>40)continue;const v=km+Math.abs(s.elev-t.alt)/30;if(!b||v<b.v)b={t,km,v,dz:s.elev-t.alt};}
+  return b;
+}
+/* 補正に使える「ずれ」（予報−実測の平均）。k＝何日先か。30日分たまっていて、観測所と近く、標高差が300m以内のときだけ */
+function vrfFix(s,k){
+  if(s.act==='mtn')return null;const b=vrfSt(s);if(!b||b.km>25||Math.abs(b.dz)>300)return null;
+  const L=k<=1?1:k===2?2:k===3?3:k<=5?5:7,a=b.t.m[model]&&b.t.m[model][L];return a&&a[0]>=30?{x:a[1],n:a[2],L,b}:null;
+}
+const fixT=(t,b)=>t==null||b==null?null:t-b;
+/* 1日の詳細に出す1行 */
+function vrfLine(s,d,k){const f=vrfFix(s,k);if(!f||d.tmax==null)return '';
+  return `<p class="skl">補正後の気温（参考）：最高 <b>${r1(fixT(d.tmax,f.x))}℃</b>・最低 <b>${r1(fixT(d.tmin,f.n))}℃</b><small>（予報は ${r1(d.tmax)}℃・${r1(d.tmin)}℃）</small></p>`;}
+const sgn=(v,hi,lo)=>v==null||Math.abs(v)<.05?'':`<small>${v>0?hi:lo} ${Math.abs(Math.round(v*10)/10)}</small>`;
+function renderVrf(){
+  const box=$('#vrf'),s=spotById(sel);if(!box||!s)return;
+  if(!vrf||!vrf.days){box.innerHTML='';return;}
+  const b=vrfSt(s);if(!b){box.innerHTML='<h4>実測との比較</h4><p class="note">40km以内に、比べられる観測所がありません。</p>';return;}
+  const far=s.act==='mtn'||Math.abs(b.dz)>300,md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10);
+  const cells=a=>`<td><b>${pm(a[3],'℃')}</b>${sgn(a[1],'高め','低め')}</td><td>${pm(a[4],'℃')}${sgn(a[2],'高め','低め')}</td><td>${pm(a[7],'m/s')}${sgn(a[6],'強め','弱め')}</td><td>${a[8]?pct(a[9]/a[8]):'—'}</td><td>${a[14]>=5?pm(a[16],'cm')+sgn(a[15],'多め','少なめ'):'—'}</td>`;
+  const head=h=>`<thead><tr><th scope="col">${h}</th><th scope="col">最高<br>気温</th><th scope="col">最低<br>気温</th><th scope="col">最大<br>風速</th><th scope="col">雨雪の<br>的中</th><th scope="col">24時間<br>降雪</th></tr></thead>`;
+  const row=(h,a)=>a&&a[0]?`<tr><th scope="row">${h}</th>${cells(a)}</tr>`:'';
+  const fx=cur&&cur.spot.id===s.id?cur.days.slice(0,7).map((d,k)=>{const f=vrfFix(s,k);return f&&d.tmax!=null?`<tr><th scope="row">${d.md}(${d.w})</th><td>${r1(d.tmax)} / ${r1(d.tmin)}</td><td><b>${r1(fixT(d.tmax,f.x))} / ${r1(fixT(d.tmin,f.n))}</b></td></tr>`:'';}).join(''):'';
+  const ml=(MODELS.find(m=>m.id===model)||MODELS[0]).sh||'おまかせ';
+  box.innerHTML=`<h4>実測との比較<small>${far?'ふもとでの検証':'近くの観測所での検証'}</small></h4>
+    <p class="thsum">${esc(b.t.n)}（${b.t.alt}m・${Math.round(b.km)}km）　${md(vrf.from)}〜${md(vrf.to)}の${vrf.days}日分${far?'。山の上には観測がありません':''}</p>
+    <div class="scroll"><table class="tht skt vrt">${head('何日前の<br>予報')}<tbody>${vrf.leads.map(L=>row(L+'日前',b.t.m.best_match[L])).join('')}</tbody></table></div>
+    <details class="runs"><summary>モデルごと（3日前の予報）</summary><div class="scroll"><table class="tht skt vrt">${head('モデル')}<tbody>${MODELS.map(m=>row(m.sh||'おまかせ',(b.t.m[m.id]||{})[3])).join('')}</tbody></table></div></details>
+    ${fx?`<details class="runs"><summary>補正後の気温（参考）</summary><div class="scroll"><table class="tht"><thead><tr><th scope="col">日</th><th scope="col">予報 ℃<br><small>${esc(ml)}</small></th><th scope="col">補正後 ℃</th></tr></thead><tbody>${fx}</tbody></table></div><p class="note">${esc(b.t.n)}で出ていた、いつものずれを引いた値です。◎△×の判定には使っていません。</p></details>`:''}`;
 }
 function renderSkill(){
   const box=$('#skill');if(!skill||!skill.res)return;
@@ -1438,7 +1456,7 @@ function renderSkill(){
   const best=(k,high)=>{const v=m3.filter(x=>x[k]!=null);if(!v.length)return '—';const top=v.reduce((a,b)=>(high?b[k]>a[k]:b[k]<a[k])?b:a);return top.m.sh;};
   const per=m3.map(x=>`<tr><th scope="row">${x.m.sh}</th><td>${pct(x.hit)}</td><td>${pm(x.t,'℃')}</td><td>${pm(x.w,'m/s')}</td></tr>`).join('');
   const a3=skillAvg(3);
-  box.innerHTML=`${a3?`<p class="thsum">3日先の雨・雪の予報：${a3.days}日中 約${Math.round(a3.hit*a3.days)}日が的中</p>`:''}
+  box.innerHTML=`<h4>最新の計算との比較<small>過去60日</small></h4>${a3?`<p class="thsum">3日先の雨・雪の予報：${a3.days}日中 約${Math.round(a3.hit*a3.days)}日が的中</p>`:''}
     <div class="scroll"><table class="tht skt"><thead><tr><th scope="col">何日先</th><th scope="col">雨雪の<br>的中</th><th scope="col">見逃し</th><th scope="col">空振り</th><th scope="col">気温の<br>ずれ</th><th scope="col">風の<br>ずれ</th></tr></thead><tbody>${rows}</tbody></table></div>
     <details class="runs"><summary>モデルごと（3日先）</summary><div class="scroll"><table class="tht"><thead><tr><th scope="col">モデル</th><th scope="col">雨・雪の有無</th><th scope="col">気温のずれ</th><th scope="col">風のずれ</th></tr></thead><tbody>${per}</tbody></table></div><p class="note">いちばん合っていたモデル：雨・雪 ${best('hit',true)}、気温 ${best('t')}、風 ${best('w')}</p></details>`;
 }
@@ -1465,10 +1483,10 @@ async function showPastDay(){
   const modern=d>='2022-01-08',from=addDays(d,-8);
   const vars=modern?['temperature_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m','wind_gusts_10m',...(s.act==='mtn'?PLV:[])]:['temperature_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m','wind_gusts_10m'];
   try{
-    const [j0,wm]=await Promise.all([getRetry((modern?HIST:ARCH)+'?'+qs({...locP([s]),hourly:vars.join(','),daily:'sunrise,sunset',start_date:from,end_date:d,timezone:'auto',wind_speed_unit:'ms'}),()=>{if(my===pastSeq)box.innerHTML='<p class="wait">時間がかかっているため、もう一度取りに行っています…</p>';}),
-      s.act==='kayak'&&s.water==='sea'&&d>=addDays(todayStr(),-60)?getJSON(MR+'?'+qs({latitude:s.lat,longitude:s.lon,hourly:'wave_height',timezone:'auto',start_date:from,end_date:d})).catch(()=>null):null]);
+    const [j0,wm]=await Promise.all([Api.get({base:modern?'hist':'arch',pts:[s],hourly:vars,daily:'sunrise,sunset',q:{start_date:from,end_date:d,timezone:'auto',wind_speed_unit:'ms'},keep:24*3600e3}),
+      s.act==='kayak'&&s.water==='sea'&&d>=addDays(todayStr(),-60)?Api.get({base:'sea',pts:[{lat:s.lat,lon:s.lon}],hourly:['wave_height'],q:{timezone:'auto',start_date:from,end_date:d},keep:24*3600e3}).catch(()=>null):null]);
     if(my!==pastSeq)return;
-    const j=arr(j0)[0],all=hoursOf(j.hourly||{},null,s,wm?arr(wm)[0].hourly:null),i=all.findIndex(h=>h.d===d);
+    const j=j0.list[0],all=hoursOf(j.hourly||{},null,s,wm?wm.list[0].hourly:null),i=all.findIndex(h=>h.d===d);
     if(i<0||all.slice(i,i+24).every(h=>h.temp==null))throw new Error('この日のデータがありません');
     const week=[];for(let k=6;k>=0;k--){const i0=i-k*24;if(i0>=0)week.push(daysOf(all,i0,s)[0]);}
     const x=week[week.length-1],H=all.slice(i,i+24),mt=s.act==='mtn',L=dlabel(d),judged=modern||!mt;
@@ -1493,7 +1511,7 @@ async function showClim(){
   let y=+todayStr().slice(0,4);while(addDays(`${y}-${md}`,3)>limit)y--;
   const years=Array.from({length:10},(_,k)=>y-k);
   try{
-    const res=await Promise.all(years.map(async yy=>{const c=`${yy}-${md}`;const j=arr(await getRetry(ARCH+'?'+qs({...locP([s]),daily:'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max',start_date:addDays(c,-3),end_date:addDays(c,3),timezone:'auto',wind_speed_unit:'ms'}),()=>{if(my===pastSeq)box.innerHTML='<p class="wait">時間がかかっているため、もう一度取りに行っています…</p>';}))[0];return {yy,d:j.daily};}));
+    const res=await Promise.all(years.map(async yy=>{const c=`${yy}-${md}`;const j=await Api.get({base:'arch',pts:[s],daily:'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max',q:{start_date:addDays(c,-3),end_date:addDays(c,3),timezone:'auto',wind_speed_unit:'ms'},keep:24*3600e3});return {yy,d:j.list[0].daily};}));
     if(my!==pastSeq)return;
     /* 元の値は1mm＝0.7cmで計算されているので、予報と同じ換算にそろえる（気温は最高と最低の真ん中） */
     const snowOf=r=>(r.d.snowfall_sum||[]).map((v,i)=>{const a=r.d.temperature_2m_max?.[i],b=r.d.temperature_2m_min?.[i];return v==null||a==null||b==null?null:v/.7*snowRate((a+b)/2);}).filter(v=>v!=null);
@@ -1711,7 +1729,13 @@ function syncAct(){
   $('#fThBox').hidden=a!=='mtn';if(a!=='mtn'&&thPicking)setThMode(false);drawThMk();
 }
 function refreshAll(){renderOverview();loadOverview();loadDetail();}
-function reloadAll(){detCache.clear();thCache.clear();loadOverview();loadDetail(true);}
+/* 「更新」：前回の取得から10分以内のものは、通信せずにそのまま使う（js/api.js の AGAIN） */
+async function reloadAll(){
+  detCache.clear();thCache.clear();thForce=true;$('#btnReload').disabled=true;
+  try{const [o,d]=await Promise.all([loadOverview(true),loadDetail(true)]);
+    if(o&&!o.net&&!o.why&&(!d||!d.net))toast(Api.recent(o.at));
+  }finally{thForce=false;$('#btnReload').disabled=false;}
+}
 
 /* ---------- 初期化 ---------- */
 $('#fAct').innerHTML=Object.entries(ACT).map(([k,a])=>`<option value="${k}">${a.label}</option>`).join('');
@@ -1719,8 +1743,10 @@ $('#modelSel').innerHTML=MODELS.map(m=>`<option value="${m.id}">${m.label}</opti
 $('#btnAdd').onclick=()=>openDlg(null);
 $('#btnShareAll').onclick=()=>doShare(spots,'アウトドア天気ボードのスポット');
 $('#btnReload').onclick=reloadAll;
+/* 今日この端末が使った量（上限は1日1万回分）。「データと計算について」を開いたときに書く */
+$('#apiUse').closest('details').addEventListener('toggle',()=>{const e=$('#apiUse');e.hidden=false;e.textContent=`今日この端末で取得した量：約${Math.round(Api.used()).toLocaleString('ja-JP')}回分（予報サービスの上限は1日1万回分。朝9時に0へ戻ります）。`;});
 /* 1時間以上たってから開き直したら、自動で新しい予報にする */
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loadedAt&&Date.now()-loadedAt>60*60e3){loadedAt=Date.now();reloadAll();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&checkedAt&&Date.now()-checkedAt>60*60e3){detCache.clear();thCache.clear();loadOverview();loadDetail();}});
 const editSel=()=>{if(isTmp(sel))openDlg(null,tmpSpot);else openDlg(sel);};
 $('#dEdit').onclick=editSel;
 $('#dShare').onclick=()=>{const s=spotById(sel);if(s)doShare([s],s.name+'の天気');};
@@ -1747,7 +1773,7 @@ $('#lstPane').addEventListener('click',e=>{const b=e.target.closest('[data-la]')
 $('#thPick').onclick=()=>setThMode(!thPicking);
 $('#thClear').onclick=()=>{setThMode(false);setThFields(null);};
 ['#fThLat','#fThLon'].forEach(k=>$(k).addEventListener('change',()=>{thAuto=false;drawThMk();}));
-$('#modelSel').onchange=e=>{model=e.target.value;renderDetail();renderSnow();};
+$('#modelSel').onchange=e=>{model=e.target.value;renderDetail();renderSnow();if($('#hSkill').open)renderVrf();};
 document.querySelectorAll('#cmpSeg button').forEach(b=>{b.onclick=()=>{cmpM=b.dataset.m;document.querySelectorAll('#cmpSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderCmp();};});
 document.querySelectorAll('#viewSeg button').forEach(b=>{b.onclick=()=>setView(b.dataset.v);});
 /* 7日／14日：14日分をまだ持っていなければ取り直す */
@@ -1828,11 +1854,9 @@ $('#impNo').onclick=()=>{pending=[];$('#imp').hidden=true;};
    list：[{id,lat,lon,elev}]（すべて登山として判定）→ Map（id → 7日分の days。days[k].j.lv が 0◎ 1△ 2×） */
 async function mtnDays(list){
   const out=new Map(),L=list.map(m=>({id:m.id,name:m.name||'',act:'mtn',lat:m.lat,lon:m.lon,elev:m.elev}));
-  const vars=[...BASEV,...PLV];
   for(let i=0;i<L.length;i+=15){
-    const part=L.slice(i,i+15);
-    const j=await getRetry(FC+'?'+qs({...locP(part),hourly:vars.join(','),daily:'sunrise,sunset',timezone:'auto',wind_speed_unit:'ms',past_days:2,forecast_days:8}));
-    arr(j).forEach((a,k)=>{if(a&&a.hourly)out.set(part[k].id,prep(a,part[k],null,null).days);});
+    const part=L.slice(i,i+15),r=await Api.get({...Q.point(part[0]),pts:part.map(s=>({lat:s.lat,lon:s.lon,elev:s.elev})),partial:true});
+    r.list.forEach((a,k)=>{if(a&&a.hourly)out.set(part[k].id,prep(a,part[k],null,null).days);});if(r.stale)out.note=Api.note(r);
   }
   return out;
 }
@@ -1842,9 +1866,9 @@ async function mtnWeek(m){
   const key=[m.id,m.lat,m.lon,m.elev].join('|'),c=wkCache.get(key);
   if(c&&Date.now()-c.t<10*60e3)return c.v;
   const s={id:'mw-'+m.id,name:m.name||'',act:'mtn',lat:m.lat,lon:m.lon,elev:m.elev};
-  const days=(await mtnDays([s])).get(s.id);
+  const D=await mtnDays([s]),days=D.get(s.id);
   if(!days||!days.length)throw new Error('予報がありません');
-  const html=`<div class="ptdays">${days.map(d=>{const I=dayInfo(d.d);return `<div class="ptd ${I.cls}"><span class="h w${I.wc}">${I.today?'今日':I.tomo?'明日':d.md}(${d.w})</span>${cellHtml(s,d,'data-wx="day"')}</div>`;}).join('')}</div>`;
+  const html=`${D.note||''}<div class="ptdays">${days.map(d=>{const I=dayInfo(d.d);return `<div class="ptd ${I.cls}"><span class="h w${I.wc}">${I.today?'今日':I.tomo?'明日':d.md}(${d.w})</span>${cellHtml(s,d,'data-wx="day"')}</div>`;}).join('')}</div>`;
   const v={html,days};wkCache.set(key,{t:Date.now(),v});return v;
 }
 /* WEATHERページで、この山の詳しい予報（グラフ）を開く（一覧には入れない「地図で選んだ地点」と同じ扱い） */
@@ -1890,7 +1914,7 @@ window.NatureWx={
   /* 雪崩の気象要因の4段階 */
   T.reg('avlv',()=>tipH('雪崩の気象要因（4段階）')+`<ol class="avlv">${AV_LV.map((n,k)=>`<li>${avIcon(k,'avi sm')}<b>${n}</b><span>${AV_DESC[k]}</span></li>`).join('')}</ol><p class="tipn">予報の気象（降雪・風・雨・気温）から要因を数えたもので、<b>雪崩の危険度ではありません</b>。日本雪崩ネットワーク（JAN）の雪崩情報を必ず確認してください。決め方はページ下の「画面の見方・使い方」へ。</p>`);
   /* 取得時刻と、モデルの計算時刻 */
-  T.reg('upd',a=>tipH('取得とモデル計算の時刻')+(a.dataset.run?`<p>最新のモデル計算：<b>${esc(a.dataset.run)}</b></p>`:'')+`<ul class="tipul"><li><b>取得</b>：このページが予報を読み込んだ時刻です。「更新」で読み込み直せます。</li><li><b>最新のモデル計算</b>：予報のもとになるコンピュータの計算（数値予報）が行われた時刻です。気象庁・ECMWF・GFS・ICONは、それぞれ6〜12時間ごとに計算し直します。新しい計算が出るまで、何度更新しても予報はほぼ同じです。</li></ul>`);
+  T.reg('upd',a=>tipH('取得とモデル計算の時刻')+(a.dataset.run?`<p>最新のモデル計算：<b>${esc(a.dataset.run)}</b></p>`:'')+`<ul class="tipul"><li><b>取得</b>：このページが予報を読み込んだ時刻です。「更新」で読み込み直せます。</li><li><b>最新のモデル計算</b>：予報のもとになるコンピュータの計算（数値予報）が行われた時刻です。気象庁・ECMWF・GFS・ICONは、それぞれ6〜12時間ごとに計算し直します。新しい計算が出るまで、何度更新しても予報はほぼ同じです。</li><li><b>おまかせの値</b>：この一覧の数字は、その場所に合うモデルを1つ選ぶ「おまかせ」の予報です。FORECAST は4つのモデルの真ん中の値（中央値）なので、同じ山・同じ日でも数字が違うことがあります。</li></ul>`);
   T.reg('model',()=>tipH('予報モデル')+ul(helpOf(['天気予報：']))+`<p class="tipn">ここで選んだモデルは、この画面の「日ごと」と「時間ごと」に使います。</p>`);
   /* スポットの名前：山なら山のデータ（Mt.DATA と同じ）、それ以外は場所の情報 */
   const mtOf=s=>{

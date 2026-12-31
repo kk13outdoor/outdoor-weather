@@ -1,7 +1,7 @@
 /* Nature SKI RESORT（スキー場のページ）
    - data/ski.json     … スキー場の情報（料金・コース数・駐車場・お得なプラン）。公式サイトで調べた値。checked=調べた日
    - data/ski-map.json … コースとリフトの線（OpenStreetMap）。長さ・標高差・斜度は、地理院の標高から計算ずみ
-   - 天気は Open-Meteo。表示しているスキー場の分だけ、まとめて1回で取り、2時間使い回す（API の消費を減らすため） */
+   - 天気は Open-Meteo。事前に作ったデータがあればそれを使い、なければ表示しているスキー場の分だけ取って2時間使い回す（js/api.js） */
 (()=>{'use strict';
 const U=window.NatureUtil,esc=U.esc,yen=n=>typeof n==='number'?n.toLocaleString('ja-JP')+'円':esc(n)+'円';
 const REG=[['','北海道すべて'],['sapporo','札幌・小樽・余市'],['niseko','ニセコ・ルスツ'],['kamikawa','旭川・富良野・トマム'],['sorachi','空知'],['dohoku','道北'],['okhotsk','オホーツク'],['tokachi','十勝・釧路・根室'],['iburi','胆振・日高'],['donan','道南']];
@@ -44,8 +44,7 @@ const size=o=>{const l=o.lf||(o.m?o.m[1]:0),c=o.c||(o.m?o.m[0]:0),v=o.el?o.el[1]
 const $=s=>root.querySelector(s);
 
 /* ---------- 天気 → 新雪・天気の A/B/C ---------- */
-const KEY='nature.ski.wx.v3',KEEP=2*36e5;
-const VARS='temperature_2m,precipitation,wind_speed_10m,wind_speed_925hPa,wind_speed_850hPa,cloud_cover,weather_code';
+const Api=window.NatureApi,Q=window.NatureSet.Q;let wxR=null;   /* wxR＝いま出している予報の、時刻と新しさ */
 const frac=t=>t<=0?1:t>=2?0:1-t/2;   /* 気温から、雪で降る割合 */
 /* 水1mmが何cmの雪になるか。寒いほど軽くかさばる。2026/12/25〜30 の道内アメダス（積雪計のある114地点）の実測に合わせた */
 const rate=U.snowRate;
@@ -77,6 +76,9 @@ function winAll(o,w){const e=winEst(o,w),a=am[o.id],m=a&&w.b===0?a[w.k]:null;if(
 /* いま選んでいる期間と日の、評価一式。snow=その期間の降雪(cm), ns=新雪の評価, g=総合 */
 function ev(o,k){const x=wx[o.id]&&wx[o.id][day],w=win(k);if(!x)return null;if(w.k==='d')return {x,snow:x.s1,nx:x.s1+x.s2/2,ns:x.ns,g:x.g,p:x.p};
   const v=winAll(o,w);if(!v)return null;const c=v.c,ns=wg(c,w);return {x,src:w.b===0?(v.src?'実測 '+v.src:'推定'):'',snow:c,nx:c,ns,...total(ns,x.wt,c,x.w)};}
+/* 評価に使った新雪の量。画面の「24時間」の数字と違うときだけ出す。15cm・5cm の境目の近くは、四捨五入で評価と食い違って見えないよう小数で書く（評価そのものは judge のまま） */
+function evN(s,nx){const a=Math.round(s),r=Math.round(nx),t=[15,5].some(v=>nx<v&&r>=v)?(Math.floor(nx*10)/10).toFixed(1):String(r);return t===String(a)?'':t;}
+const evS=(s,nx)=>{const t=evN(s,nx);return t?`<small class="skev">評価 ${t}cm</small>`:'';};
 function total(ns,wt,nx,w){const p=(2-ns)+(2-wt);return {g:wt===2?2:p>=3?0:p>=2?1:2,p:p*100+Math.min(60,nx)-w/4-(wt===2?300:0)};}
 /* 評価の決まり（ページの下の「評価の決め方」と同じにしておく） */
 function judge(x){
@@ -92,7 +94,6 @@ function judge(x){
 }
 const IC={sun:'晴れ',partly:'晴れ時々くもり',cloud:'くもり',fog:'霧',rain:'雨',snow:'雪',thunder:'雷'};
 const icon=k=>`<svg class="skic" role="img" aria-label="${IC[k]}"><use href="#i-${k}"/></svg>`;
-function loadCache(){try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&Date.now()-c.t<KEEP&&c.d===days.join()){wx=c.w;sn=c.s;wxAt=c.t;}}catch(e){}}
 /* 近くのアメダス（気象庁）の積雪と降雪。過去の新雪に使う。20km以内に積雪計がなければ使わない */
 const AMK='nature.ski.am.v1',AMD='https://www.jma.go.jp/bosai/amedas/';let am={};
 async function loadAm(){
@@ -109,21 +110,18 @@ async function loadAm(){
     am=r;try{localStorage.setItem(AMK,JSON.stringify({t:Date.now(),v:r}));}catch(e){}
   }catch(e){/* 実測が取れないときは、推定だけで出す（画面に「推定」と書く） */}
 }
-let busy=null;
+let busy=null,wxWhy='',wxLim=null;
 async function loadWx(list){
   const need=list.filter(o=>!wx[o.id]);if(!need.length)return;
   if(busy)await busy.catch(()=>{});const nd=need.filter(o=>!wx[o.id]);if(!nd.length)return;
   wxErr=false;
   busy=(async()=>{
-    for(let i=0;i<nd.length;i+=130){
-      const part=nd.slice(i,i+130),q=new URLSearchParams({latitude:part.map(o=>o.lat).join(),longitude:part.map(o=>o.lon).join(),elevation:part.map(o=>o.el?Math.round((o.el[0]+o.el[1])/2):200).join(),hourly:VARS,wind_speed_unit:'ms',timezone:'Asia/Tokyo',past_days:2,forecast_days:5});
-      const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);let j;
-      try{const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);j=await r.json();}finally{clearTimeout(t);}
-      (Array.isArray(j)?j:[j]).forEach((a,k)=>{wx[part[k].id]=digest(part[k],a.hourly);sn[part[k].id]=hourly(a.hourly);});
-    }
-    if(!wxAt)wxAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify({t:wxAt,d:days.join(),w:wx,s:sn}));}catch(e){}
+    /* 保存・使い回し・古い予報の扱いは js/api.js。ここでは、届いた1時間ごとの値から評価を計算する */
+    const r=await Api.get(Q.ski(nd));let miss=0;
+    r.list.forEach((a,k)=>{if(!a){miss++;return;}wx[nd[k].id]=digest(nd[k],a.hourly);sn[nd[k].id]=hourly(a.hourly);});
+    if(!wxR||r.stale||r.at<wxR.at)wxR=r;wxAt=wxR.at;if(miss){wxErr=true;wxWhy=r.why;wxLim=r.limit;}
   })();
-  try{await busy;}catch(e){wxErr=true;}finally{busy=null;}
+  try{await busy;}catch(e){wxErr=true;wxWhy=e.message;wxLim=e.limit;}finally{busy=null;}
 }
 
 /* ---------- 期間と料金 ---------- */
@@ -163,6 +161,7 @@ function mount(el){
     <label class="skck"><input id="skA" type="checkbox"> 営業前・日程未確認も</label>
   </div></details>
   <p id="skCnt" class="note" role="status"></p>
+  <div id="skOld"></div>
   <div id="skErr" hidden><p class="err">天気の予報を取得できませんでした。評価は出していません。</p><button type="button" class="btn" id="skRe">もう一度取得する</button></div>
   <div class="skth" aria-hidden="true"><span>評価</span><span>スキー場</span><span id="skTS">新雪</span><span>天気</span><span>大人1日券</span><span>コース</span><span>リフト</span><span>最長</span><span>駐車場</span></div>
   <ul class="sklist" id="skL"></ul>
@@ -173,7 +172,7 @@ function mount(el){
   <details><summary>評価の決め方</summary><div>${ABC()}</div></details>
   <details><summary>画面の見方</summary><ul>
     <li><b>上の絵</b>：規模の大きいゲレンデを、西から東へ並べた断面図です。高さは、ふもとと山頂の実際の標高。A・B・Cは選んだ日の評価です。</li>
-    <li><b>新雪</b>：その日の朝9時までの24時間に、新しく積もる雪の予想です。予報の降水量を、気温に合わせて1mm＝1.2〜1.7cmで換算した目安です（2026年12月25〜30日の道内アメダス114地点の実測に合わせました。検証は5日分だけです）。局地的な大雪は外れやすく、少なめに出ることがあります。</li>
+    <li><b>新雪</b>：その日の朝9時までの24時間に、新しく積もる雪の予想です。予報の降水量を、気温に合わせて1mm＝1.2〜1.7cmで換算した目安です（2026年12月25〜30日の道内アメダス114地点の実測に合わせました。検証は5日分だけです）。局地的な大雪は外れやすく、少なめに出ることがあります。小さな「<b>評価 ○cm</b>」は、A・B・C を決めるのに使った量（この24時間＋その前の24時間の半分）です。上の数字と同じときは省きます。</li>
     <li><b>規模</b>：<b>大</b>＝標高差500m以上で、リフト6基以上かコース12以上。<b>中</b>＝標高差200m以上、リフト3基以上、コース8以上のどれか。<b>小</b>＝それ以外。このページが決めた分け方で、公式の分類ではありません。</li>
     <li><b>天気（9〜16時）</b>：山の中腹の最低／最高気温と、山頂付近でいちばん強い風です。地形で強まる風は含みません。</li>
     <li><b>大人1日券</b>：選んだ日の時期の、窓口の値段です。下に小さく出る額は、WEBなどで買うときの値段です。</li>
@@ -189,18 +188,18 @@ function mount(el){
     <li><b>麓・左・右・上</b>：立体地図を、その方向から見た向きにします。＋で近づき、－で離れます。</li>
     <li><b>⛶ 全画面</b>：立体地図を画面いっぱいに表示します。「× 閉じる」で戻ります。</li>
     <li><b>5日間の印</b>：名前の下に並ぶ小さなA・B・Cは、日ごとの総合評価（朝までの新雪と天気）です。</li>
-    <li><b>移動時間</b>：出発地（Nature Mt.DATA で変えられます）からの下道の目安です。冬の道は、もっと時間がかかります。</li></ul></details>
+    <li><b>移動時間</b>：出発地（Nature Mt.DATA で変えられます）からの下道の目安です。11〜4月は「冬道の目安」として、約1.3倍にしています。吹雪や凍結で、さらに時間がかかることがあります。</li></ul></details>
   <details><summary>データの出どころと注意</summary><ul>
     <li id="skSrc"></li>
     <li>料金・期間・駐車場・お得なプランは、各スキー場や市町村の<b>公式サイト</b>を <span id="skChk"></span> に調べたものです。値段や営業は、雪や天候で変わります。<b>出かける前に、必ず公式サイトで確かめてください。</b></li>
     <li>「12/30 オープン」などの状態は、調べた日のものです。リフトの運休・コースの閉鎖など、当日の状況は、各スキー場の「リフト・コースの運行状況」のボタンから公式サイトで見てください。</li>
     <li>コースとリフトの線：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）。長さ・標高差・斜度は、その線と国土地理院の標高から計算した目安です。</li>
     <li>地形と写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（標高タイル・シームレス空中写真）を加工。</li>
-    <li>天気：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。2時間のあいだは、同じ予報を使い回します。過去の降雪と積雪：<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a>。</li>
+    <li>天気：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。1日4回、前もって作った予報（12時間以内）を使います。ないときは、この端末で取得して2時間使い回します。過去の降雪と積雪：<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a>。</li>
     <li>コースの外や、旭岳・黒岳のような山岳の雪には、雪崩の危険があります。<a href="https://data.nadare.jp/avalanche_informations" target="_blank" rel="noopener">日本雪崩ネットワークの雪崩情報</a>を確かめ、スキー場のルールに従ってください。</li>
     <li>地図には載っていても、今季の営業を確かめられなかった所（あさひ・千歳市民・初山別・森町民・木古内など）と、今季休業のニヤマ高原・クラッセ・M's Ashibetsu は載せていません。</li></ul></details>
 </div></section>`;
-  days=[0,1,2,3,4].map(n=>iso(jst(n)));day=jst().getUTCHours()>=16?days[1]:days[0];loadCache();
+  days=[0,1,2,3,4].map(n=>iso(jst(n)));day=jst().getUTCHours()>=16?days[1]:days[0];
   $('#skDays').innerHTML=days.map((d,i)=>`<button type="button" data-d="${d}" aria-pressed="${d===day}">${i===0?'今日 ':i===1?'明日 ':''}${md(d)}<small>(${wd(d)})</small></button>`).join('');
   $('#skDays').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;day=b.dataset.d;$('#skDays').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));update();};
   $('#skMore').open=matchMedia('(min-width:900px)').matches;
@@ -248,13 +247,14 @@ function sorted(L){
 async function update(fit){
   if(!J)return;draw(fit);const L=base();
   if(L.some(o=>!wx[o.id])){$('#skErr').hidden=true;await loadWx(L);draw();}
-  $('#skErr').hidden=!wxErr;
+  $('#skErr').hidden=!wxErr;{const no=L.filter(o=>!wx[o.id]).length,old=wxR&&wxR.stale;$('#skErr .err').textContent=(no<L.length?`${no}か所の予報を取得できませんでした。`:'天気の予報を取得できませんでした。')+(old?'':wxWhy+'。');$('#skRe').hidden=wxLim==='day';}
+  $('#skOld').innerHTML=Api.note(wxR);
 }
 function draw(fit){
   if(!J)return;const B=base(),L=sorted(picked()),w0=win(),i=days.indexOf(day);
   $('#skH').textContent=(i===0?'今日':i===1?'明日':md(day)+'（'+wd(day)+'）')+'のゲレンデ';
   const g=[0,1,2].map(x=>L.filter(o=>W1(o)&&W1(o).g===x).length),got=g[0]+g[1]+g[2];
-  $('#skTS').textContent=w0.k==='d'?'新雪':w0.n+'の雪';$('#skCnt').innerHTML=`${L.length}か所`+(got?`　A <b>${g[0]}</b>・B <b>${g[1]}</b>・C <b>${g[2]}</b>`:'')+(busy||(!wxErr&&!B.some(o=>wx[o.id])&&B.length)?'　予報を取得中…':'')+(wxAt&&got?`　<span>${new Date(wxAt+9*36e5).toISOString().slice(11,16)} 更新</span>`:'');
+  $('#skTS').textContent=w0.k==='d'?'新雪':w0.n+'の雪';$('#skCnt').innerHTML=`${L.length}か所`+(got?`　A <b>${g[0]}</b>・B <b>${g[1]}</b>・C <b>${g[2]}</b>`:'')+(busy||(!wxErr&&!B.some(o=>wx[o.id])&&B.length)?'　予報を取得中…':'')+(wxAt&&got?`　<span>${Api.when(wxR)}・おまかせの値</span>`:'')+(drive&&drive.size?`　<span>車は${window.NatureDrive.roadNote()}</span>`:'');
   $('#skL').innerHTML=L.map(row).join('')||'<li class="empty">当てはまるスキー場がありません。'+(F.f&&!fav.length?'スキー場の ☆ を押すと、お気に入りに入ります。':'条件をゆるめてください。')+'</li>';
   favN();drawMap(L,fit);hero();
 }
@@ -271,7 +271,7 @@ function row(o){
   return `<li${OPS[o.id]?' class="hasops"':''}><div class="skli">${star(o.id)}<button type="button" class="skcb" data-cmp="${o.id}" aria-pressed="${inC(o.id)}" aria-label="${esc(o.n)}を比べる">${inC(o.id)?'✓比較':'＋比較'}</button><button type="button" class="skrow" data-id="${o.id}">
 <span class="c0">${badge(e?e.g:null,'big')}</span>
 <span class="c1"><b>${esc(o.n)}</b><small><i class="sksz z${size(o)}">${SZ[size(o)]}</i>${esc(o.ct)}${dr?'・車'+U.fmtMin(dr.min).replace('約',''):''}</small>${(t=>t?`<small class="st ${st.k}">${t}</small>`:'')([st.t==='営業期間中'?'':esc(st.t),o.nt&&st.k==='o'?'ナイター':''].filter(Boolean).join('・'))}${week(o)}</span>
-<span class="c2">${e?`<b>${Math.round(e.snow)}<small>cm</small></b>${e.src?`<small>${esc(e.src)}</small>`:''}`:'—'}</span>
+<span class="c2">${e?`<b>${Math.round(e.snow)}<small>cm</small></b>${evS(e.snow,e.nx)}${e.src?`<small>${esc(e.src)}</small>`:''}`:'—'}</span>
 <span class="c3">${w?`${icon(w.ic)}<span><b>${w.t0}<small>／</small>${w.t1}<small>℃</small></b><small>風${w.w}m/s</small></span>`:'—'}</span>
 <span class="c4">${p?`<b>${yen(p.n)}</b>${p.w?`<small>${esc(o.wl||'WEB')} ${yen(p.w)}</small>`:''}${p.l?`<small>${esc(p.l)}</small>`:''}${p.old?'<small>昨季</small>':''}`:'<small>公式で</small>'}</span>
 <span class="c5" data-l="コース">${cnt(o,'c')}</span><span class="c6" data-l="リフト">${cnt(o,'l')}</span>
@@ -308,10 +308,10 @@ async function compare(mode){
     const best=(f,hi)=>{const v=L.map(f),n=v.filter(x=>typeof x==='number'&&isFinite(x));if(n.length<2)return ()=>'';const m=hi?Math.max(...n):Math.min(...n);return i=>v[i]===m&&n.some(x=>x!==m)?' class="best"':'';};
     const tr=(k,f,b)=>`<tr><th>${k}</th>${L.map((o,i)=>`<td${b?b(i):''}>${f(o)||'—'}</td>`).join('')}</tr>`,W=(o,d)=>wx[o.id]&&wx[o.id][d];
     const pr=o=>{const p=price(o,day);return p&&p.day?p:null;};
-    dlgC.innerHTML=head+`<div class="mdlgb">${add()}${wxErr&&L.some(o=>!wx[o.id])?'<p class="err">天気の予報を取得できませんでした。日ごとの評価は「—」にしています。</p>':''}<div class="scroll"><table class="sktab skct"><thead><tr><th></th>${L.map(o=>`<th><button type="button" class="tlink" data-id="${o.id}">${esc(o.n)}</button> <i class="sksz z${size(o)}">${SZ[size(o)]}</i>${cmode==='sel'?`<button type="button" class="skrm" data-rm="${o.id}" aria-label="${esc(o.n)}を外す">外す</button>`:''}</th>`).join('')}</tr></thead><tbody>
-${days.map((d,i)=>tr((i===0?'今日 ':i===1?'明日 ':'')+md(d)+'('+wd(d)+')',o=>{const x=W(o,d);return x?badge(x.g)+` ${Math.round(x.s1)}<small>cm</small><span class="skcw">風${x.w}m/s</span>`:'';},best(o=>{const x=W(o,d);return x?x.p:NaN;},1))).join('')}
+    dlgC.innerHTML=head+`<div class="mdlgb">${add()}${Api.note(wxR)}${wxErr&&L.some(o=>!wx[o.id])?'<p class="err">天気の予報を取得できませんでした。日ごとの評価は「—」にしています。</p>':''}<div class="scroll"><table class="sktab skct"><thead><tr><th></th>${L.map(o=>`<th><button type="button" class="tlink" data-id="${o.id}">${esc(o.n)}</button> <i class="sksz z${size(o)}">${SZ[size(o)]}</i>${cmode==='sel'?`<button type="button" class="skrm" data-rm="${o.id}" aria-label="${esc(o.n)}を外す">外す</button>`:''}</th>`).join('')}</tr></thead><tbody>
+${days.map((d,i)=>tr((i===0?'今日 ':i===1?'明日 ':'')+md(d)+'('+wd(d)+')',o=>{const x=W(o,d);return x?badge(x.g)+` ${Math.round(x.s1)}<small>cm</small>${evS(x.s1,x.s1+x.s2/2)}<span class="skcw">風${x.w}m/s</span>`:'';},best(o=>{const x=W(o,d);return x?x.p:NaN;},1))).join('')}
 ${tr('1日券（'+md(day)+'）',o=>{const p=pr(o);return p?yen(p.n)+(p.w?`<small>${esc(o.wl||'WEB')} ${yen(p.w)}</small>`:''):'';},best(o=>{const p=pr(o);return p&&typeof p.n==='number'?p.w||p.n:NaN;}))}
-${tr('車で',o=>DR(o)?U.fmtMin(DR(o).min):'',best(o=>DR(o)?DR(o).min:NaN))}
+${tr(`車で<small class="skrn">${window.NatureDrive.roadNote()}</small>`,o=>DR(o)?U.fmtMin(DR(o).min):'',best(o=>DR(o)?DR(o).min:NaN))}
 ${tr('コース',o=>cnt(o,'c'),best(o=>o.c||(o.m?o.m[0]:NaN),1))}${tr('リフト',o=>cnt(o,'l'),best(o=>o.lf||(o.m?o.m[1]:NaN),1))}
 ${tr('最長コース',o=>o.mx?len(o.mx)+ref(o,'mx'):o.ml?len(o.ml)+'<i class="skrf" title="地図の線から">図</i>':'',best(o=>o.mx||o.ml||NaN,1))}${tr('標高差',o=>o.el?U.fmtE(o.el[1]-o.el[0])+'m':'',best(o=>o.el?o.el[1]-o.el[0]:NaN,1))}
 ${tr('初・中・上級',o=>{const m=o.m&&o.m[2],t=m?m[0]+m[1]+m[2]:0;return t>=200?m.slice(0,3).map(x=>Math.round(x/t*100)).join('・')+'<small>%</small>':'';})}
@@ -337,7 +337,7 @@ function open(id){
 <p class="skacts">${opsBtn(o,'btn primary','運行状況')}${camBtn(o,OPS[o.id]?'btn':'btn primary')}<a class="btn" href="${esc(o.u)}" target="_blank" rel="noopener">公式HP</a>${mapBtn(o)}<button type="button" class="btn" data-art>絵地図</button><button type="button" class="btn" data-info aria-expanded="false" aria-controls="skInfo">情報・料金</button><button type="button" class="btn" data-cmpd aria-pressed="${inC(o.id)}">${inC(o.id)?'✓比較中':'＋比較'}</button></p>
 <div id="skInfo" class="skinfo" hidden>
 ${about(o)}
-<dl class="mdfacts skquick">${f('大人1日券',pn?yen(pn.n)+(pn.w?`<small>${esc(o.wl||'WEB')} ${yen(pn.w)}</small>`:'')+(pn.l?`<small>${esc(pn.l)}</small>`:'')+(pn.old?'<small>昨季の値段</small>':''):'<small>公式サイトで確認</small>')}${f('車で',dr?U.fmtMin(dr.min)+'<small>（下道）</small>':'')}</dl>
+<dl class="mdfacts skquick">${f('大人1日券',pn?yen(pn.n)+(pn.w?`<small>${esc(o.wl||'WEB')} ${yen(pn.w)}</small>`:'')+(pn.l?`<small>${esc(pn.l)}</small>`:'')+(pn.old?'<small>昨季の値段</small>':''):'<small>公式サイトで確認</small>')}${f('車で',dr?U.fmtMin(dr.min)+`<small>（${window.NatureDrive.roadNote()}）</small>`:'')}</dl>
 <section class="mdsec"><h3>データ</h3><dl class="mdfacts">
 ${f('コース数',cnt(o,'c'))}${f('リフト',cnt(o,'l')+(o.g&&o.lf?`<small>うちゴンドラなど${o.g}</small>`:''))}
 ${f('最長コース',o.mx?U.fmtE(o.mx)+'<small>m</small>'+ref(o,'mx'):o.ml?'約'+U.fmtE(o.ml)+'<small>m（地図の線）</small>':'')}${f('滑走距離',o.tot?(o.tot/1000).toFixed(1)+'<small>km</small>':o.m&&o.m[2].reduce((a,b)=>a+b)>200?'約'+(o.m[2].reduce((a,b)=>a+b)/1000).toFixed(1)+'<small>km（地図の線）</small>':'')}
@@ -367,11 +367,11 @@ ${o.d?`<section class="mdsec"><h3>割引</h3><ul class="mdul skdeal">${o.d.map(x
   view3(o);
 }
 function wxBox(o){
-  const b=dlg.querySelector('#skWx');if(!b)return;const w=wx[o.id];const h='<h3>評価<button type="button" class="tq" data-tip="ski-abc" aria-label="評価の決め方">?</button></h3>';
+  const b=dlg.querySelector('#skWx');if(!b)return;const w=wx[o.id];const h='<h3>評価<button type="button" class="tq" data-tip="ski-abc" aria-label="評価の決め方">?</button></h3>'+Api.note(wxR);
   if(!w||!Object.keys(w).length){b.innerHTML=h+(wxErr||w?'<p class="err">天気の予報を取得できませんでした。評価は出していません。</p>':'<p class="wait">天気の予報を取得中…</p>');return;}
   let s=w[day]?day:Object.keys(w)[0];
   const paint=()=>{const x=w[s];b.innerHTML=h+`<div class="skwk" role="group" aria-label="見る日">${days.map((d,i)=>{const y=w[d];return `<button type="button" data-d="${d}" ${y?'':'disabled'} aria-pressed="${d===s}"><small>${i===0?'今日':i===1?'明日':md(d)}(${wd(d)})</small>${badge(y?y.g:null)}<small>${y?Math.round(y.s1)+'cm':'—'}</small></button>`;}).join('')}</div>
-<p class="skwl">${badge(x.g,'big')}<span><b>新雪 ${GR[x.ns]}</b>　朝まで24h ${Math.round(x.s1)}cm（その前 ${Math.round(x.s2)}cm）<br><b>天気 ${GR[x.wt]}</b>${x.why.length?'　'+esc(x.why.join('、')):''}</span></p>
+<p class="skwl">${badge(x.g,'big')}<span><b>新雪 ${GR[x.ns]}</b>　朝まで24h ${Math.round(x.s1)}cm（その前 ${Math.round(x.s2)}cm）${(t=>t?`・評価 ${t}cm`:'')(evN(x.s1,x.s1+x.s2/2))}<br><b>天気 ${GR[x.wt]}</b>${x.why.length?'　'+esc(x.why.join('、')):''}</span></p>
 <p class="sklb">新雪</p><div class="skws">${WIN.slice(1).map(v=>{const q=winAll(o,v),c=q&&q.c;return `<div><small>${v.n}</small><b>${q?Math.round(c):'—'}<small>cm</small></b>${badge(q?wg(c,v):null)}<small>${q?(q.src?'実測 '+esc(q.src):'推定'):''}</small></div>`;}).join('')}</div>${am[o.id]?`<p class="skm skam">積雪 <b>${am[o.id].d}cm</b>（<a href="${AMD}#amdno=${am[o.id].id}" target="_blank" rel="noopener">アメダス ${esc(am[o.id].n)}</a>・${am[o.id].km}km先・${am[o.id].alt}m・${am[o.id].h}時）</p>`:''}
 <details class="skper2"><summary>中腹の3時間ごと</summary><div class="scroll"><table class="sktab skhr"><thead><tr><th>時刻</th>${x.hr.map(r=>`<th>${r[0]}時</th>`).join('')}</tr></thead><tbody>
 <tr><th>天気</th>${x.hr.map(r=>`<td>${icon(r[4]>=.3&&r[4]*1.3>=r[3]?'rain':r[3]>=.4?'snow':r[5]<25?'sun':r[5]<70?'partly':'cloud')}</td>`).join('')}</tr>

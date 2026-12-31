@@ -1,8 +1,7 @@
 /* ゲレンデの詳しい天気：開いたスキー場の「山頂」と「山麓」を、1時間ごとに取って出す。
    地図の天気札（ski.js）と、時刻・日を共有する */
 window.NatureSkiWx=(()=>{'use strict';
-const U=window.NatureUtil,esc=U.esc,KEY='nature.ski.d.v1.',KEEP=36e5;
-const V=['temperature_2m','apparent_temperature','precipitation','precipitation_probability','weather_code','wind_speed_10m','wind_direction_10m','wind_gusts_10m','wind_speed_925hPa','wind_direction_925hPa','wind_speed_850hPa','wind_direction_850hPa','snow_depth','freezing_level_height','visibility'];
+const U=window.NatureUtil,esc=U.esc,KEEP=36e5;
 const mem={},pend={},subs=new Set();let st={id:null,day:null,hour:9};
 const WD='日月火水木金土',jst=()=>new Date(Date.now()+9*36e5).toISOString();
 const md=d=>{const [y,m,dd]=d.split('-').map(Number);return `${m}/${dd}(${WD[new Date(Date.UTC(y,m-1,dd)).getUTCDay()]})`;};
@@ -37,21 +36,14 @@ function side(h,el,n){
   return o;
 }
 function load(o){
-  const id=o.id,c=mem[id];if(c&&Date.now()-c.at<KEEP)return Promise.resolve(c);
-  try{const s=JSON.parse(localStorage.getItem(KEY+id));if(s&&Date.now()-s.at<KEEP&&s.t[0].slice(0,10)===jst().slice(0,10))return Promise.resolve(mem[id]=s);}catch(e){}
+  const id=o.id,c=mem[id];if(c&&!c.stale&&Date.now()-c.got<KEEP)return Promise.resolve(c);
   if(pend[id])return pend[id];
-  const base=o.el?o.el[0]:200,top=o.el?o.el[1]:base+200;
-  const q=new URLSearchParams({latitude:`${o.lat},${o.lat}`,longitude:`${o.lon},${o.lon}`,elevation:`${Math.round(top)},${Math.round(base)}`,hourly:V.join(),daily:'sunrise,sunset',wind_speed_unit:'ms',timezone:'Asia/Tokyo',forecast_days:7});
   return pend[id]=(async()=>{
-    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);
     try{
-      const res=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:ac.signal});if(!res.ok)throw new Error(res.status===429?'予報サービスが混み合っています':'HTTP '+res.status);
-      const j=await res.json(),a=Array.isArray(j)?j:[j,j],h=a[0].hourly,n=h.time.length,sun={};
+      const q=window.NatureSet.Q.skid(o),R=await window.NatureApi.get(q),a=R.list,h=a[0].hourly,n=h.time.length,sun={};
       (a[0].daily?.time||[]).forEach((d,i)=>{sun[d]=[a[0].daily.sunrise[i].slice(11,16),a[0].daily.sunset[i].slice(11,16)];});
-      const d={at:Date.now(),t:h.time,top:side(h,Math.round(top),n),base:side(a[1].hourly,Math.round(base),n),sun};
-      mem[id]=d;try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(KEY)&&k!==KEY+id)localStorage.removeItem(k);}localStorage.setItem(KEY+id,JSON.stringify(d));}catch(e){}
-      return d;
-    }finally{clearTimeout(t);delete pend[id];}
+      return mem[id]={at:R.at,got:Date.now(),stale:R.stale,note:window.NatureApi.note(R),t:h.time,top:side(h,q.pts[0].elev,n),base:side(a[1].hourly,q.pts[1].elev,n),sun};
+    }finally{delete pend[id];}
   })();
 }
 /* ---------- 日と時刻を、地図と共有する ---------- */
@@ -116,7 +108,7 @@ function render(box,d){
   if(!d.t.some(t=>t.startsWith(st.day))){box.innerHTML='<p class="muted">この日の詳しい予報はありません。</p>';return;}
   const a=dayStat(d,'top',st.day),b=dayStat(d,'base',st.day),sun=d.sun[st.day];
   const sc=box.querySelector('[data-k=tb][open] .skhx')?.scrollLeft;
-  box.innerHTML=`<h4 class="skh4">${md(st.day)}${window.NatureQ(`Open-Meteo の予報（${new Date(d.at+9*36e5).toISOString().slice(11,16)} 取得）。風・突風はその日の最大、体感は最低です。標高に合わせた目安で、地形で強まる風は含みません。雪の量は降水量からの換算です。評価（A・B・C）は山の中腹の値で出しているため、数字が少し違うことがあります。`)}</h4><div class="skpts">${card(`山頂 <small>${U.fmtE(d.top.el)}m</small>`,a)}${card(`山麓 <small>${U.fmtE(d.base.el)}m</small>`,b)}</div>
+  box.innerHTML=`${d.note}<h4 class="skh4">${md(st.day)}${window.NatureQ(`Open-Meteo の予報（${window.NatureApi.stamp(d.at)} 取得）。風・突風はその日の最大、体感は最低です。標高に合わせた目安で、地形で強まる風は含みません。雪の量は降水量からの換算です。評価（A・B・C）は山の中腹の値で出しているため、数字が少し違うことがあります。`)}</h4><div class="skpts">${card(`山頂 <small>${U.fmtE(d.top.el)}m</small>`,a)}${card(`山麓 <small>${U.fmtE(d.base.el)}m</small>`,b)}</div>
 <p class="skm">${sun?`日の出${sun[0]}・日の入り${sun[1]}　`:''}${a.fl0!=null?`0℃の高さ ${U.fmtE(Math.round(a.fl0/50)*50)}〜${U.fmtE(Math.round(a.fl1/50)*50)}m`:''}</p>
 <h4 class="skh4">時間ごと</h4>${chart(d,st.day)}
 <details class="skper2" data-k="tb"${st.tb?' open':''}><summary>1時間ごとの表</summary>${table(d,st.day)}</details>
@@ -133,7 +125,7 @@ function mount(box,o){
     const paint=()=>{if(box.isConnected)render(box,d);};paint();on(paint);
     box.onclick=e=>{const h=e.target.closest('[data-h]');if(h)return set({hour:+h.dataset.h});const k=e.target.closest('[data-day]');if(k)set({day:k.dataset.day});};
     return d;
-  }).catch(e=>{if(!box.isConnected||st.id!==o.id)return;box.innerHTML=`<p class="err">山頂と山麓の詳しい予報を取得できませんでした（${esc(e.name==='AbortError'?'時間切れ':e.message)}）。古い数字は出しません。</p><p><button type="button" class="btn">もう一度</button></p>`;box.querySelector('button').onclick=()=>mount(box,o);});
+  }).catch(e=>{if(!box.isConnected||st.id!==o.id)return;box.innerHTML=`<p class="err">山頂と山麓の詳しい予報を取得できませんでした。${esc(e.message)}。</p><p><button type="button" class="btn">もう一度</button></p>`;box.querySelector('button').onclick=()=>mount(box,o);});
 }
 return {load,mount,start,set,on,at,point,icon,md,dir,days,get state(){return st;}};
 })();

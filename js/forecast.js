@@ -1,12 +1,12 @@
 /* Nature FORECAST の画面。
    - 中身（取得・解析・文章づくり）は js/fcore.js（window.NatureFcst）。このファイルは表示だけ
-   - データ：data/forecast/ の事前に作ったファイル（GitHub Actions、7時間以内のもの）を優先。無い・古いときはこのページで取得
-   - 取得に失敗したときは、古い予報を最新のように見せない（30時間以内のものだけ、はっきり「古い」と書いて出す） */
+   - データ：data/forecast/ の事前に作ったファイル（GitHub Actions、12時間以内のもの）を優先。無い・古いときは取得する
+   - 取得・保存・使い回し・上限の判断は js/api.js。失敗したときは、24時間以内のものだけを、はっきり「古い」と書いて出す */
 (()=>{'use strict';
 window.NaturePages=window.NaturePages||{};
 const V=window.NV?'?v='+window.NV:'';
 const KS='nature.fcst.v1',KC='nature.fcst.clim.';
-const FRESH=7*3600e3,STALE_OK=30*3600e3;
+const Api=window.NatureApi;
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let F=null;
@@ -75,7 +75,7 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
       <li><b>モデルの一致度</b>：降水量の差（3mm・10mm）、稜線の風の差（4m/s・8m/s）、上空1,500mの気温の差（2.5℃・5℃）で、高い・ふつう・低いを決めています。当たる確率ではありません。</li>
       <li><b>天気図</b>：「予想天気図（モデル）」は ECMWF の海面気圧から描いた10日先までの図で、◀▶で6時間ずつ動かせます。はじめは北海道のまわりを表示し、「広域を見る」や「−」で縮小すると広い範囲を追加で読み込みます。下の文章はその時刻の解説です。「気象庁の天気図」は気象庁の実況と24・48時間後の予想です。</li>
       <li><b>雪崩</b>：このページでは雪崩の危険度は判定しません。雪崩につながることがある気象の要素だけを書きます。必ず日本雪崩ネットワーク（JAN）と気象庁の情報を確認してください。</li>
-      <li><b>データの新しさ</b>：前もって作ったデータ（7時間以内）があればそれを使い、なければこのページで取得します。「更新」を押すと、その場で取り直します。取得に失敗したときは古い予報を新しいものとして出しません。</li>
+      <li><b>データの新しさ</b>：1日4回、前もって作った予報（12時間以内）を使い、なければこの端末で取得して3時間（天気図は6時間）使い回します。「更新」を押すと取り直します（10分ごと）。取得できないときは、24時間以内の予報だけを「古い」と書いて出します。</li>
       <li><b>文章</b>：取得した数値から決まった規則で作っています（AIは使っていません）。データがない項目は「判断できません」と書きます。山の上の実際の状況を確認したものではありません。</li>
     </ul>
   </details>
@@ -113,26 +113,20 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
   $('#frReload').onclick=()=>run(true);
 
   /* ---------- データ ---------- */
-  async function getPre(name){
-    try{const r=await fetch('data/forecast/'+name+'?h='+Math.floor(Date.now()/600e3),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j&&j.at?j:null;}catch(e){return null;}
-  }
-  /* kind：'syn'（北海道全体）か 'area'。新しい順に「この画面で取ったもの（30分以内）→ 事前のファイル（7時間以内）→ その場で取得」 */
+  /* kind：'syn'（北海道全体）か 'area'。事前のファイル（12時間以内）と、この端末に保存した予報の、新しいほうを使う。どちらもなければ取得する */
   async function getData(kind,id,force){
-    const cur=kind==='syn'?mem.syn:mem.area[id];
-    if(!force&&cur&&!cur.stale&&Date.now()-cur.got<30*60e3&&Date.now()-cur.d.at<FRESH)return cur;
-    const pre=force?null:await getPre(kind==='syn'?'syn.json':`a-${id}.json`);
-    let o;
-    if(pre&&Date.now()-pre.at<FRESH)o={d:pre,src:'事前に作成したデータ',got:Date.now()};
-    else{
-      try{o={d:kind==='syn'?await F.fetchSyn():await F.fetchArea(id),src:'このページで取得',got:Date.now()};}
-      catch(e){
-        const old=[cur&&cur.d,pre].filter(x=>x&&Date.now()-x.at<STALE_OK).sort((a,b)=>b.at-a.at)[0];
-        if(!old)throw e;
-        o={d:old,src:'古いデータ',got:Date.now(),stale:true,err:e.message};
-      }
+    const cur=kind==='syn'?mem.syn:mem.area[id],old=x=>Date.now()-x.at;
+    if(!force&&cur&&!cur.d.stale&&Date.now()-cur.got<30*60e3)return cur;
+    const go=o=>kind==='syn'?F.fetchSyn(o):F.fetchArea(id,o),put=(d,src)=>{const o={d,src,got:Date.now()};if(kind==='syn')mem.syn=o;else mem.area[id]=o;return o;};
+    const pre=await Api.preFile(kind==='syn'?'syn':'a-'+id);
+    if(!force&&pre&&old(pre)<Api.PRE_OK){
+      let d=null;try{d=await go({only:true,keep:old(pre)});}catch(e){}   /* 事前のファイルより後に、この端末で取ったものがあれば、そちら */
+      return d?put(d,'この端末で取得'):put(pre,'事前に作成');
     }
-    if(kind==='syn')mem.syn=o;else mem.area[id]=o;
-    return o;
+    let d;try{d=await go({force:!!force});}
+    catch(e){if(!pre)throw e;return put({...pre,stale:true,why:e.message},'事前に作成');}
+    if(d.stale&&pre&&pre.at>d.at)return put({...pre,stale:true,why:d.why},'事前に作成');
+    return put(d,'この端末で取得');
   }
   function loading(t){$('#frMsg').innerHTML=`<div class="frload"><span class="frspin" aria-hidden="true"></span>${esc(t)}</div>`;}
   async function run(force){
@@ -144,13 +138,14 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     $('#frRep').removeAttribute('aria-busy');
     if(a.status!=='fulfilled'){
       ar=null;$('#frRep').hidden=true;chartHome.append(chartEl);chartEl.hidden=true;
-      $('#frMsg').innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>（${esc(a.reason&&a.reason.message||'理由不明')}）。<br>古い予報や、データのない解説は表示しません。少し待ってから「更新」を押してください。</div>`;
+      $('#frMsg').innerHTML=`<div class="frerr"><b>予報データを取得できませんでした</b>。<br>${esc(a.reason&&a.reason.message||'理由不明')}。</div>`;
       st('取得できませんでした',true);return;
     }
     syn=s.status==='fulfilled'?s.value:null;ar=a.value;
     if(syn&&syn.d.grid){const G=syn.d.grid,now=F.nowJST();let k=G.time.findIndex(t=>t>=now);if(k<0)k=0;window.NatureBand.set('forecast',{G,k});}
     $('#frMsg').innerHTML='';
     draw();
+    if(force&&!ar.d.net&&!ar.d.why&&!(syn&&syn.d.net))st(Api.recent(ar.d.at));
     extras(id,my);
   }
   /* 実況（アメダス）と過去10年：あとから取って、レポートを描き直す */
@@ -188,12 +183,12 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
       else if(c===undefined)climFor(S.area,seq);}
     const rep=$('#frRep');rep.hidden=false;
     $('#frTitle').innerHTML=`<span>${F.AREA_BY[S.area].name}</span> <small>${report.ok?`${report.days[0].md}〜${report.days[report.nd-1].md}`:F.PERIODS[S.period].t}</small>`;
-    $('#frUpd').innerHTML=`<b>${F.fmtAt(a.at)}</b> 取得`;
+    $('#frUpd').innerHTML=a.stale?'':`<b>${F.fmtAt(a.at)}</b> ${ar.src.includes('作成')?'作成':'取得'}・4モデルの中央値`;
     const w=[];
-    for(const x of [ar,syn]){if(x&&x.stale)w.push(`最新の予報を取得できなかったため、<b>${F.fmtAt(x.d.at)}に取得した古い予報</b>を表示しています（最新ではありません。理由：${esc(x.err||'')}）。`);}
     if(!syn)w.push('北海道全体の天気図のデータを取得できなかったため、気圧配置の解析と天気図は表示していません。');
     w.push(...report.warn.map(esc));
-    $('#frWarn').innerHTML=w.map(t=>`<p class="frwarn">${t}</p>`).join('');
+    const old=a.stale?a:sy&&sy.stale?sy:null;   /* エリアの予報か天気図が古いとき。理由は同じなので1つだけ出す */
+    $('#frWarn').innerHTML=(old?Api.note({...old,pre:(old===a?ar:syn).src.includes('作成')}):'')+w.map(t=>`<p class="frwarn">${t}</p>`).join('');
     chartHome.append(chartEl);
     if(!report.ok){$('#frSum').innerHTML='';$('#frJump').innerHTML='';$('#frSecs').innerHTML='';chartEl.hidden=true;st('データが足りません',true);return;}
     $('#frSum').innerHTML=`<h3>要点</h3><ul>${report.sum.map(t=>`<li>${t}</li>`).join('')}</ul>`;
@@ -330,7 +325,7 @@ ${window.NatureBand.head('forecast','Nature FORECAST')}
     if(mapState.fail&&mapState.fail.d===d&&Date.now()-mapState.fail.at<60e3){wideMsg(mapState.fail.t);return;}
     mapState.busy=d;wideMsg('広い範囲の天気図を読み込んでいます…');
     try{d.wide=await F.fetchWide(g);mapState.fail=null;}
-    catch(e){mapState.fail={d,at:Date.now(),t:`広い範囲のデータを読み込めませんでした（${e.message}）。北海道のまわりだけ表示しています。1分ほどたってから、もう一度縮小してください。`};}
+    catch(e){mapState.fail={d,at:Date.now(),t:`広い範囲のデータを読み込めませんでした。北海道のまわりだけ表示しています。${e.message}。`};}
     if(mapState.busy===d)mapState.busy=null;
     if(!syn||syn.d!==d)return;
     wideMsg(d.wide?'':mapState.fail.t);drawLines();

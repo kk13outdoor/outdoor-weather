@@ -29,8 +29,8 @@ function drvF(m,v,ctx){
 }
 function dstF(m,v,ctx){const d=ctx.drive.get(m.id);if(!d||m.island)return false;const lim=+v;return lim===999?d.km>200:d.km<=lim;}
 const GROUPS=[
-  {k:'drive',ic:'car',title:'車で（下道）',opts:DRV.map(([v,l])=>[String(v),l]),f:drvF},
-  {k:'dist',ic:'car',title:'登山口まで',opts:DST.map(([v,l])=>[String(v),l]),f:dstF},
+  {k:'drive',ic:'car',title:window.NatureDrive.winter()?'車で（冬道の目安）':'車で（下道）',opts:DRV.map(([v,l])=>[String(v),l]),f:drvF},
+  {k:'dist',ic:'car',title:'車での距離',q:'登山口の位置を確かめてある山は登山口まで、それ以外の山は近くの道路までの距離です。',opts:DST.map(([v,l])=>[String(v),l]),f:dstF},
   {k:'time',ic:'clock',title:'登山時間',q:'日帰りの往復の目安です。',opts:[['a','〜3時間'],['b','3〜6時間'],['c','6〜9時間'],['d','9時間以上'],['n','泊まり向き']],f:(m,v)=>hb(m)===v},
   {k:'elev',ic:'peak',title:'標高',opts:[['1','〜1,000m'],['2','1,000〜1,500m'],['3','1,500〜2,000m'],['4','2,000m〜']],f:(m,v)=>({1:m.elev<1000,2:m.elev>=1000&&m.elev<1500,3:m.elev>=1500&&m.elev<2000,4:m.elev>=2000})[v]},
   {k:'gain',ic:'gain',title:'標高差',q:'登山口から山頂までの標高差です。',opts:[['1','〜500m'],['2','500〜1,000m'],['3','1,000m〜']],f:(m,v)=>{const g=gainOf(m);return g==null?false:({1:g<500,2:g>=500&&g<1000,3:g>=1000})[v];}},
@@ -66,7 +66,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   </div>
   <div class="mdctl">
     <label class="mdq"><input id="mdQ" type="search" placeholder="山の名前・よみで探す" aria-label="山の名前・よみで探す" autocomplete="off" enterkeyhint="search"></label>
-    <label><select id="mdSort" aria-label="並び順"><option value="area">山域ごと</option><option value="drive">出発地から近い順</option><option value="dist">登山口までの距離が近い順</option><option value="elev">標高の高い順</option><option value="hours">日帰りの時間が短い順</option><option value="gain">標高差が小さい順</option><option value="level">やさしい順</option><option value="kana">名前順（五十音）</option></select></label>
+    <label><select id="mdSort" aria-label="並び順"><option value="area">山域ごと</option><option value="drive">出発地から近い順</option><option value="dist">車での距離が近い順</option><option value="elev">標高の高い順</option><option value="hours">日帰りの時間が短い順</option><option value="gain">標高差が小さい順</option><option value="level">やさしい順</option><option value="kana">名前順（五十音）</option></select></label>
     <label class="mdchk"><input id="mdTh" type="checkbox"> <span>登山口あり</span></label>
     <label class="mdchk"><input id="mdDet" type="checkbox"> <span>説明あり</span></label>
   </div>
@@ -80,7 +80,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
       <li>上の絵は、収録した山を南から見た稜線です。左右は東西の位置、高さは標高で、白い所が南、うすい色ほど北の山です。</li>
       <li>山の位置・標高・所在地は、国土地理院のデータで確かめています（「位置は目安」の印がある山は、山頂の位置が少しずれている可能性があります）。</li>
       <li>写真は Wikipedia / Wikimedia Commons のものを表示しています（撮影者・ライセンスは「詳しい情報」に載せています）。まだ写真が見つかっていない山は「準備中」です。</li>
-      <li>登山口の位置は、国土地理院・OpenStreetMap・このサイトの既存データから拾っています。「最寄りの拠点」は、登山口が林道の先などにある山で、近くの温泉・山荘などの位置です。</li>
+      <li>登山口の位置は、国土地理院・OpenStreetMap・このサイトの既存データから拾っています。「最寄りの拠点」は、登山口が林道の先などにある山で、近くの温泉・山荘などの位置です。車で行けない山小屋しか分かっていない山は「登山口は未確認」とし、道案内のボタンを出しません。</li>
       <li>日帰りの時間・難しさ・コース・説明・公園名は、作者がまとめた<b>目安</b>です（公式の情報ではありません）。</li>
       <li>「説明のある山」は、難しさの目安・説明文・ガイド本のコース情報のどれかがある山です。説明文は Wikipedia（CC BY-SA 4.0）の冒頭を短くしたものがあり、出典を詳しい情報に載せています。それ以外の山は、位置・標高・所在地（と、あれば写真・バッジ）だけです。</li>
       <li>日帰りの時間や難しさは、作者が整理した山だけにあります。未整理の山は、時間や難しさでの絞り込みには出てきません。少しずつ増やします。</li>
@@ -88,7 +88,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
       <li>赤色立体地図は、国土地理院が全国で公開している地理院タイル（赤色立体地図はアジア航測株式会社の登録商標・特許技術）を表示しています。</li>
       <li>バッジは、日本百名山・日本二百名山・日本三百名山・新日本百名山・花の百名山・新・花の百名山・一等三角点百名山・北海道百名山（山と溪谷社、初版と新版の108座）・北海道の山カタログ（156座）・国土地理院の主な山（「日本の主な山岳標高」の北海道分127座）・札幌50峰（さっぽろ文庫）・日本百低山（山と溪谷2024年11月号の北海道4座）の印です。Wikipedia や各ページの一覧を元に付けています。</li>
       <li>山名・よみ・一部の標高は OpenStreetMap（© OpenStreetMap contributors, ODbL）のデータも使っています。よみは、わかる山だけ載せています。</li>
-      <li>出発地からの移動時間は、道案内の無料サービス（OSRM）の道のりを、下道の平均 約45km/h で割った目安です。登山口までの林道・渋滞・冬の通行止めは入っていません。島の山（利尻山・礼文岳）は、フェリーで渡るため対象外です。移動時間の計算のため、出発地と登山口の位置を OSRM に送ります。</li>
+      <li>出発地からの移動時間は、道案内の無料サービス（OSRM）の道のりを、下道の平均 約45km/h で割った目安です。11〜4月は「冬道の目安」として、約1.3倍にしています（吹雪・圧雪・凍結・除雪の具合で、さらに時間がかかることがあります）。「登山口まで」は登山口の位置を確かめてある<span id="mdThN">—</span>座、「近くの道路まで」はそれ以外の山で、山に近い道路や最寄りの拠点までの値です（そこから登れるとは限りません）。林道・渋滞・冬の通行止めは入っていません。島の山（利尻山・礼文岳）は、フェリーで渡るため対象外です。移動時間の計算のため、出発地と登山口の位置を OSRM に送ります。</li>
       <li>駐車場の広さ・冬の閉鎖・林道の通行止め・入山規制は、時期で変わります。<b>出発前に、必ず自治体・管理者・最新の情報で確認してください。</b></li>
     </ul>
   </details>
@@ -160,15 +160,15 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     try{
       const d=await window.NatureDrive.ensure(all.filter(m=>!m.island));
       if(key!==window.NatureDrive.key())return;
-      ctx.drive=d;driveState='ok';homeBox('');
+      ctx.drive=d;driveState='ok';homeBox('車の時間は'+window.NatureDrive.roadNote());
     }catch(e){driveState='ng';homeBox('移動時間を計算できませんでした。');}
     filters();render();
   }
 
   /* ---------- 山のカード ---------- */
   function thHtml(m){
-    const t=(m.th||[]).find(x=>x.kind==='t')||(m.th||[])[0];
-    if(!t)return '';
+    const t=window.NatureDrive.road(m);
+    if(!t)return (m.th||[]).length?'<p class="mdth"><span class="muted">登山口は未確認</span></p>':'';
     const t1=t.kind==='t';
     return `<p class="mdth"><span class="ptag ${t1?'tt':''}">${t1?'登山口':'最寄りの拠点'}</span> ${esc(t.name)}${(m.th||[]).length>1?` <span class="muted">ほか${m.th.length-1}か所</span>`:''}</p>`;
   }
@@ -185,7 +185,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   <p class="muted mdsub">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}${m.island?' ・ 島':''}${m.verified?'':' ・ <span class="ptag tw">位置は目安</span>'}</p>
   ${bdHtml(m,3)}
   ${lv?`<p class="mdlv"><i></i>${esc(window.NatureUI.LVL[lv])}</p>`:(m.desc?`<p class="mdbasic mdclamp">${esc(m.desc)}</p>`:'')}
-  ${(s=>s?`<dl class="mdst">${s}</dl>`:'')((hrs==='—'?'':stat('日帰り',hrs))+(g==null?'':stat('標高差',U.fmtE(g),'m'))+(d?stat('車で',esc(U.fmtMin(d.min)).replace('約',''),Math.round(d.km)+'km'):driveState==='load'&&!m.island?stat('車で','…'):''))}
+  ${(s=>s?`<dl class="mdst">${s}</dl>`:'')((hrs==='—'?'':stat('日帰り',hrs))+(g==null?'':stat('標高差',U.fmtE(g),'m'))+(d?stat(window.NatureDrive.toLabel(m),esc(U.fmtMin(d.min)).replace('約',''),Math.round(d.km)+'km'):driveState==='load'&&!m.island?stat(window.NatureDrive.toLabel(m),'…'):''))}
   ${tags?`<p style="margin-top:10px">${tags}</p>`:''}
   ${thHtml(m)}
   ${m.city?`<p class="muted mdcity">${esc(m.city)}${m.park?'・'+esc(m.park):''}</p>`:''}
@@ -200,7 +200,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   const GSI_STD='https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',GSI_ATTR='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
   function popupHtml(m){
     const d=ctx.drive.get(m.id),lv=m.level;
-    return `<div class="mdpp"><b>${esc(m.name)}</b> <span class="muted">${U.fmtE(m.elev)}m</span><br><span class="muted">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}</span>${lv?`<br>${esc(window.NatureUI.LVL[lv])}`:''}${d&&!m.island?`<br>車で${esc(U.fmtMin(d.min)).replace('約','')}（${Math.round(d.km)}km）`:''}<br><button type="button" class="btn primary" data-mpp="${esc(m.id)}">くわしく</button></div>`;
+    return `<div class="mdpp"><b>${esc(m.name)}</b> <span class="muted">${U.fmtE(m.elev)}m</span><br><span class="muted">${esc([m.kana,m.area].filter(Boolean).join(' ・ '))}</span>${lv?`<br>${esc(window.NatureUI.LVL[lv])}`:''}${d&&!m.island?`<br>${window.NatureDrive.toLabel(m)} ${esc(U.fmtMin(d.min)).replace('約','')}（${Math.round(d.km)}km）`:''}<br><button type="button" class="btn primary" data-mpp="${esc(m.id)}">くわしく</button></div>`;
   }
   function drawMap(a,force){
     const box=$('#mdMap');
@@ -241,7 +241,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
     if(skipK!=='bd')for(const t of st.bd)if(!(m.badges||[]).includes(t))return false;
     return true;
   }
-  const base=m=>(area==='all'||m.area===area)&&(!st.th||(m.th&&m.th.length))&&(!st.det||hasInfo(m))&&(!st.q.trim()||(m.name+(m.kana||'')).includes(st.q.trim().replace(/\s+/g,'')));
+  const base=m=>(area==='all'||m.area===area)&&(!st.th||window.NatureDrive.toTh(m))&&(!st.det||hasInfo(m))&&(!st.q.trim()||(m.name+(m.kana||'')).includes(st.q.trim().replace(/\s+/g,'')));
   /* 「山域ごと」：山域の順 → 説明のある山が先 → 標高の高い順 */
   const areaIx=new Map();
   const byArea=(x,y)=>(areaIx.get(x.area)-areaIx.get(y.area))||((y.level!=null)-(x.level!=null))||(y.elev-x.elev);
@@ -345,6 +345,7 @@ ${window.NatureBand.head('mtdata','Nature Mt.DATA')}
   homeBox();
   window.NatureData.load('mountains').then(j=>{
     all=j.mountains||[];
+    $('#mdThN').textContent=all.filter(window.NatureDrive.toTh).length;
     for(const m of all)if(!areaIx.has(m.area))areaIx.set(m.area,areaIx.size);
     $('#mdStat').textContent='';
     window.NatureBand.set('mtdata',all);

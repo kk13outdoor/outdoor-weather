@@ -1,0 +1,32 @@
+# 予報の答え合わせ（1日1回、日本時間 7:17 ごろ）。きのうのアメダスの実測と、1〜7日前に出ていた予報を比べて data/verify/ に保存する。
+#  - 記録は1日 数十KB なので main に保存する。サイトには、次の「予報の作成と公開」（site.yml）のときに反映される
+#  - 動かなかった日があっても、直近9日までは次の回で自動的に足す（気象庁の1時間ごとのデータが約10日残っているため）
+name: 予報の答え合わせ
+on:
+  schedule:
+    - cron: '17 22 * * *'   # 世界標準時。日本時間は +9時間
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: verify
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 比べて保存する
+        run: node tools/verify.mjs
+      - name: 記録を main に保存する
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/verify
+          if git diff --cached --quiet; then echo "変わりなし"; exit 0; fi
+          git commit -m "予報の答え合わせ $(TZ=Asia/Tokyo date +%F)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1

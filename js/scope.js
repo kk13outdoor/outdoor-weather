@@ -664,41 +664,11 @@ ${q.length?`<ul class="sclist">${q.slice(0,25).map((e,i)=>`<li${i>6?' class="sco
     });
   }
   /* 星空の％を出す地域。[名前, 印の緯度, 印の経度, 代表地点[緯度,経度]...] */
-  const SAREA=[
-    ['宗谷',45.15,142.05,[45.42,141.67],[44.94,142.58]],
-    ['留萌',44.35,141.55,[43.94,141.64],[44.88,141.74]],
-    ['上川北部',44.45,142.40,[44.35,142.46],[44.48,142.35]],
-    ['オホーツク',44.00,143.55,[44.02,144.27],[44.36,143.35],[43.80,143.89]],
-    ['上川',43.68,142.66,[43.77,142.37],[43.90,142.57]],
-    ['空知',43.72,141.78,[43.20,141.76],[43.72,142.04]],
-    ['石狩',43.20,141.38,[43.06,141.35],[43.40,141.43]],
-    ['後志',42.88,140.62,[42.90,140.76],[43.19,141.00]],
-    ['胆振',42.45,141.32,[42.63,141.60],[42.55,140.84]],
-    ['日高',42.45,142.45,[42.35,142.37],[42.88,142.44]],
-    ['十勝',42.95,143.20,[42.92,143.20],[43.00,142.85]],
-    ['釧路',43.07,144.42,[42.98,144.38],[43.49,144.46]],
-    ['根室',43.40,145.20,[43.33,145.58],[43.55,144.97]],
-    ['檜山',42.05,140.02,[41.87,140.13],[42.43,140.01]],
-    ['渡島',41.76,140.80,[41.77,140.73],[42.25,140.27]],
-    /* 星を見る名所（街明かりが少ないところ） */
-    ['利尻礼文',45.22,141.00,[45.18,141.24],[45.38,141.03]],
-    ['知床',44.15,145.05,[44.07,144.99],[44.02,145.19]],
-    ['摩周',43.65,144.28,[43.57,144.53],[43.62,144.33]],
-    ['陸別',43.45,143.55,[43.47,143.74]],
-    ['富良野',43.12,142.35,[43.34,142.38],[43.59,142.47]],
-    ['積丹',43.42,140.35,[43.34,140.47]],
-    ['襟裳',41.90,143.25,[41.98,143.14]],
-    ['奥尻',42.45,139.35,[42.17,139.51]],
-  ];
+  const {SAREA,VSP,SMODELS,Q}=window.NatureSet,Api=window.NatureApi;   /* 地点と予報の頼み方は js/fset.js */
   /* 星空は3夜先まで。雲の予報はそれより先だと当たりにくいので出さない */
-  const SMODELS=['jma_seamless','ecmwf_ifs025','gfs_seamless'],SNIGHTS=3;
+  const SNIGHTS=3;
   async function starData(){
-    const k='nature.scope.stars.v3',c=LS.get(k,60*60e3);if(c)return c;
-    const pts=SAREA.flatMap(a=>a.slice(3));
-    const q={latitude:pts.map(p=>p[0]).join(','),longitude:pts.map(p=>p[1]).join(','),hourly:'cloud_cover_low,cloud_cover_mid,cloud_cover_high',models:SMODELS.join(','),past_days:1,forecast_days:4,timezone:'Asia/Tokyo'};
-    const a=await getJSON('https://api.open-meteo.com/v1/forecast?'+Object.entries(q).map(([x,y])=>x+'='+encodeURIComponent(y)).join('&'),30000);
-    const arr=Array.isArray(a)?a:[a];
-    const v={at:Date.now(),pts:arr.map(p=>({h:p.hourly}))};LS.set(k,v);return v;
+    const r=await Api.get(Q.star());return {...r,pts:r.list.map(p=>({h:p.hourly}))};
   }
   /* その1時間に、雲にじゃまされず星が見える割合。低い雲・中くらいの雲はそのまま、高いうすい雲は半分だけじゃまにする */
   const openSky=(lo,mi,hi)=>(1-lo/100)*(1-mi/100)*(1-.5*hi/100);
@@ -784,7 +754,7 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
     },
     async stars(){
       const box=$('#scPct');if(!box)return;
-      let v;try{v=await starData();}catch(e){box.innerHTML='<p class="err">雲の予報を読み込めませんでした。時間をおいて、もう一度開いてください。</p>';if(this.plg){map.removeLayer(this.plg);this.plg=null;}return;}
+      let v;try{v=await starData();}catch(e){box.innerHTML=`<p class="err">雲の予報を取得できませんでした。${esc(e.message)}。</p>`;if(this.plg){map.removeLayer(this.plg);this.plg=null;}return;}
       if(cur!==this)return;
       const all=[...Array(SNIGHTS).keys()].map(n=>starPct(v,this.hsel,n));
       const {res,from,night}=all[this.nsel];
@@ -798,7 +768,7 @@ const SKY={slots:null,view:'pct',hsel:'all',nsel:0,plg:null,mk:null,place:LS.get
       let moon='';
       if(window.Astronomy){const A=window.Astronomy;moon=`<tr class="scmoon"><th>月の明るさ</th>${all.map((x,n)=>`<td class="${n===this.nsel?'on':''}">${Math.round(A.Illumination(A.Body.Moon,new Date(x.night+'T23:00:00+09:00')).phase_fraction*100)}%</td>`).join('')}</tr>`;}
       const order=res.map((a,i)=>i).sort((x,y)=>(res[y].p??-1)-(res[x].p??-1));
-      box.innerHTML=`<table class="scstar${this.pctAll?' all':''}"><thead><tr><th>地域</th>${all.map((x,n)=>`<th class="${n===this.nsel?'on':''}"><button type="button" data-n="${n}">${nl(n).replace('の夜','')}<small>${ds(x.night)}</small></button></th>`).join('')}</tr></thead>
+      box.innerHTML=`${Api.note(v)||`<p class="scwhen">${Api.when(v)}</p>`}<table class="scstar${this.pctAll?' all':''}"><thead><tr><th>地域</th>${all.map((x,n)=>`<th class="${n===this.nsel?'on':''}"><button type="button" data-n="${n}">${nl(n).replace('の夜','')}<small>${ds(x.night)}</small></button></th>`).join('')}</tr></thead>
 <tbody>${moon}${order.map(i=>`<tr><th><button type="button" data-ll="${res[i].lat},${res[i].lon}">${res[i].n}</button></th>${all.map((x,n)=>{const a=x.res[i];return a.p==null?`<td class="${n===this.nsel?'on':''}">－</td>`:`<td class="${n===this.nsel?'on':''}"><span class="scpc" style="--c:${pctColor(a.p)};--w:${a.p}%"><b>${a.p}%</b></span>${a.conf===2?'':`<small class="c${a.conf}">信頼度${CONF[a.conf]}</small>`}</td>`;}).join('')}</tr>`).join('')}</tbody></table>${res.length>9&&!this.pctAll?'<button type="button" class="tlink" data-all>もっと見る</button>':''}`;
     },
     mapView(v){
@@ -1010,32 +980,10 @@ ${vis.length>1?`<h4>3日間の通過</h4><ul class="sclist">${vis.map(p=>`<li>${
   /* =====================================================================
      絶景チャンス：雲海・ダイヤモンドダスト・霧氷・朝焼け・夕焼け・星空
      ===================================================================== */
-  const VSP=[
-    {n:'トマム（雲海テラス）',lat:43.067,lon:142.633,k:['unkai']},
-    {n:'屈斜路湖・津別峠',lat:43.62,lon:144.3,k:['unkai']},
-    {n:'層雲峡・黒岳',lat:43.72,lon:142.95,k:['unkai','muhyo']},
-    {n:'摩周湖',lat:43.57,lon:144.53,k:['unkai','star']},
-    {n:'旭川',lat:43.77,lon:142.37,k:['dd','muhyo']},
-    {n:'名寄',lat:44.35,lon:142.46,k:['dd','muhyo']},
-    {n:'陸別',lat:43.47,lon:143.74,k:['dd','star']},
-    {n:'美瑛の丘',lat:43.59,lon:142.47,k:['asa','yuu','star','muhyo']},
-    {n:'札幌（藻岩山）',lat:43.02,lon:141.32,k:['yuu','asa']},
-    {n:'小樽（日本海）',lat:43.19,lon:141.0,k:['yuu']},
-    {n:'知床ウトロ',lat:44.07,lon:144.99,k:['yuu']},
-    {n:'根室・納沙布岬',lat:43.385,lon:145.81,k:['asa']},
-    {n:'函館山',lat:41.76,lon:140.70,k:['yuu']},
-    {n:'襟裳岬',lat:41.93,lon:143.25,k:['asa','star']},
-  ];
   const VK={unkai:{t:'雲海',w:'明け方（4〜7時）'},dd:{t:'ダイヤモンドダスト',w:'明け方（5〜8時）'},muhyo:{t:'霧氷',w:'朝（4〜9時）'},asa:{t:'朝焼け',w:'日の出のころ'},yuu:{t:'夕焼け',w:'日の入りのころ'},star:{t:'星空',w:'夜（21〜2時）'}};
   const LVT=['見込み低い','少しある','チャンスあり','チャンス高め'],LVC=['#9aa8b6','#7fb8e0','#3d8fe0','#ff8a1f'];
   async function viewData(){
-    const k='nature.scope.view.v1',c=LS.get(k,60*60e3);if(c)return c;
-    const q={latitude:VSP.map(s=>s.lat).join(','),longitude:VSP.map(s=>s.lon).join(','),
-      hourly:'temperature_2m,relative_humidity_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,visibility',
-      daily:'sunrise,sunset',forecast_days:3,timezone:'Asia/Tokyo',wind_speed_unit:'ms'};
-    const a=await getJSON('https://api.open-meteo.com/v1/forecast?'+Object.entries(q).map(([x,y])=>x+'='+encodeURIComponent(y)).join('&'),25000);
-    const arr=Array.isArray(a)?a:[a];
-    const v={at:Date.now(),pts:arr.map(p=>({h:p.hourly,d:p.daily}))};LS.set(k,v);return v;
+    const r=await Api.get(Q.view());return {...r,pts:r.list.map(p=>({h:p.hourly,d:p.daily}))};
   }
   /* 指定の時間帯（日本時間の 'YYYY-MM-DDTHH:00'）の行を取り出す */
   const rows=(h,from,to)=>{const o=[];for(let i=0;i<h.time.length;i++){const t=h.time[i];if(t>=from&&t<to)o.push({t,T:h.temperature_2m[i],rh:h.relative_humidity_2m[i],c:h.cloud_cover[i],lo:h.cloud_cover_low[i],mi:h.cloud_cover_mid[i],hi:h.cloud_cover_high[i],w:h.wind_speed_10m[i],vis:h.visibility?h.visibility[i]:null});}return o;};
@@ -1079,12 +1027,12 @@ ${vis.length>1?`<h4>3日間の通過</h4><ul class="sclist">${vis.map(p=>`<li>${
       if(map.getZoom()<5.5)map.fitBounds(HB);
       $('#scLeg').innerHTML=LVT.map((t,i)=>`<span><i class="scdot" style="background:${LVC[i]}"></i>${t}</span>`).join('');
       $('#scPanel').innerHTML='<div id="scView"><p class="wait">予報を読み込んでいます…</p></div>';
-      let C;try{C=await viewCalc();}catch(e){$('#scView').innerHTML='<p class="err">予報を読み込めませんでした。時間をおいて、もう一度開いてください（古い予報は出しません）。</p>';return;}
+      let C;try{C=await viewCalc();}catch(e){$('#scView').innerHTML=`<p class="err">予報を取得できませんでした。${esc(e.message)}。</p>`;return;}
       if(cur!==this)return;
       const {v,ctx,res,today,tom}=C;
       const dayLab=d=>d===today?'今日':d===tom?'明日':md(jdate(d));
       const wlab={unkai:dayLab(ctx.morning),dd:dayLab(ctx.morning),muhyo:dayLab(ctx.morning),asa:dayLab(ctx.morning),yuu:dayLab(ctx.evening),star:dayLab(ctx.night)};
-      $('#scView').innerHTML=`<div class="scvgrid">${Object.entries(VK).map(([k,V])=>{const top=res[k][0];return `<article class="scvc" style="--lc:${LVC[top?top.b.s:0]}"><h4>${V.t}<small>${wlab[k]}の${V.w}</small></h4>
+      $('#scView').innerHTML=`${Api.note(v)||`<p class="scwhen">${Api.when(v)}</p>`}<div class="scvgrid">${Object.entries(VK).map(([k,V])=>{const top=res[k][0];return `<article class="scvc" style="--lc:${LVC[top?top.b.s:0]}"><h4>${V.t}<small>${wlab[k]}の${V.w}</small></h4>
 ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x.b.s]}"></span><button type="button" data-ll="${x.s.lat},${x.s.lon}">${esc(x.s.n)}</button><b>${LVT[x.b.s]}</b>${x.b.s>=2?`<small>${esc(why(k,x.b))}</small>`:''}</div>`).join('')}</article>`;}).join('')}</div>`;
       $('#scView').onclick=e=>{const b=e.target.closest('[data-ll]');if(!b)return;const [a,o]=b.dataset.ll.split(',').map(Number);map.flyTo([a,o],9,{duration:1});};
       if(this.lay)map.removeLayer(this.lay);this.lay=L.layerGroup().addTo(map);
@@ -1135,14 +1083,14 @@ ${res[k].map(x=>`<div class="scvr"><span class="scdot" style="background:${LVC[x
     }catch(e){}
     await Promise.all([
       getPasses().then(({ps})=>{for(const p of ps)if(p.visible&&p.end.getTime()>now)add(p.start,'sky','ISSが通る',`${dir8(p.vis[0].az)}の空から${dir8(p.vis[p.vis.length-1].az)}へ・最高${Math.round(p.maxVis.el)}°`,p.maxVis.el>=40?3:2);render(false);}).catch(()=>{}),
-      viewCalc().then(({ctx,res})=>{
+      viewCalc().then(({v,ctx,res})=>{
         for(const k in VK){const top=res[k][0];if(!top||top.b.s<2)continue;
           let t;
           if(k==='star')t=Math.max(now,+new Date(ctx.night+'T21:00:00+09:00'));
           else if(k==='asa'||k==='yuu')t=new Date((k==='asa'?ctx.morning:ctx.evening)+'T'+top.b.ev+':00+09:00');
           else t=new Date(top.b.r.t+':00+09:00');
           const others=res[k].filter(x=>x!==top&&x.b.s>=2).length;
-          add(t,'view',VK[k].t+'のチャンス',`${top.s.n}${others?` ほか${others}`:''}`,top.b.s,[top.s.lat,top.s.lon]);}
+          add(t,'view',VK[k].t+'のチャンス',`${top.s.n}${others?` ほか${others}`:''}${v.stale?`（${Api.ago(v.at)}の古い予報）`:''}`,top.b.s,[top.s.lat,top.s.lon]);}
         render(false);}).catch(()=>{})
     ]);
     render(true);

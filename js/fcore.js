@@ -6,7 +6,7 @@
    - 文章：report（選んだ期間・テーマのレポート）。取得した数値から規則で組み立てる。AIは使わず、
            データにないことは書かない（足りない項目は「判断できません」と出す）。 */
 (function(root){'use strict';
-const FC='https://api.open-meteo.com/v1/forecast',MR='https://marine-api.open-meteo.com/v1/marine',ARCH='https://archive-api.open-meteo.com/v1/archive',JMA='https://www.jma.go.jp/bosai/';
+const JMA='https://www.jma.go.jp/bosai/';
 const MODELS=[{id:'jma_seamless',sh:'気象庁'},{id:'ecmwf_ifs025',sh:'ECMWF'},{id:'gfs_seamless',sh:'GFS'},{id:'icon_seamless',sh:'ICON'}];
 const RUNS=[['jma_msm','気象庁 MSM（日本周辺・約4日先まで）'],['jma_gsm','気象庁 GSM（全球）'],['ecmwf_ifs025','ECMWF IFS'],['ncep_gfs013','GFS'],['dwd_icon','ICON']];
 const OFFICES={'011000':'宗谷地方','012000':'上川・留萌地方','013000':'網走・北見・紋別地方','014100':'釧路・根室・十勝地方','015000':'胆振・日高地方','016000':'石狩・空知・後志地方','017000':'渡島・檜山地方'};
@@ -74,7 +74,11 @@ const AREA_BY=Object.fromEntries(AREAS.map(a=>[a.id,a]));
 
 /* ---------- 通信 ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const qs=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+/* 予報（Open-Meteo）の取得。ブラウザでは js/api.js（保存・使い回し・上限の判断つき）、Node では tools/build-forecast.mjs が setApi で入れたものを使う */
+let OM=null;
+const om=r=>{const a=OM||root.NatureApi;if(!a)throw new Error('予報の取得の部品がありません');return a.get(r);};
+const H=3600e3;
+/* ここから下の getJSON は、気象庁のデータ用 */
 async function getJSON(url,ms,text){
   for(let a=0;a<2;a++){
     const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||30000);
@@ -82,12 +86,12 @@ async function getJSON(url,ms,text){
       const r=await fetch(url,{signal:ac.signal});
       if(text){if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{http:r.status});return await r.text();}
       const j=await r.json().catch(()=>null);
-      if(!r.ok){throw Object.assign(new Error(r.status===429?'予報サービスが混み合っています。少し待ってから、もう一度お試しください':(j&&j.reason)||('HTTP '+r.status)),{http:r.status});}
+      if(!r.ok){throw Object.assign(new Error((j&&j.reason)||('HTTP '+r.status)),{http:r.status});}
       if(j==null)throw new Error('データの形が正しくありません');
       return j;
     }catch(e){
       const x=ac.signal.aborted?new Error('応答がなく、時間切れになりました'):e.name==='TypeError'?new Error('通信できませんでした'):e;
-      if(a||(e.http&&e.http<500&&e.http!==429))throw x;
+      if(a||(e.http&&e.http<500)||(typeof navigator!=='undefined'&&navigator.onLine===false))throw x;
       await sleep(1500);
     }finally{clearTimeout(t);}
   }
@@ -102,15 +106,16 @@ const rd0=v=>v==null||!isFinite(v)?null:Math.round(v);
 const GLAT=[],GLON=[];for(let a=25;a<=60.01;a+=2.5)GLAT.push(a);for(let o=115;o<=165.01;o+=2.5)GLON.push(o);
 const CLAT=GLAT.filter(a=>a>=32.5&&a<=57.5),CLON=GLON.filter(o=>o>=117.5&&o<=160);
 const GKEYS=['p','t8','t5','w8','d8'];
-async function fetchPts(la,lo){
-  const j=arr(await getJSON(FC+'?'+qs({latitude:la.join(','),longitude:lo.join(','),hourly:'pressure_msl,temperature_850hPa,temperature_500hPa,wind_speed_850hPa,wind_direction_850hPa',models:'ecmwf_ifs025',timezone:'Asia/Tokyo',forecast_days:11,temporal_resolution:'hourly_6',wind_speed_unit:'ms'}),60000));
+const reqPts=(la,lo)=>({pts:la.map((a,i)=>({lat:a,lon:lo[i]})),hourly:['pressure_msl','temperature_850hPa','temperature_500hPa','wind_speed_850hPa','wind_direction_850hPa'],models:['ecmwf_ifs025'],q:{timezone:'Asia/Tokyo',forecast_days:11,temporal_resolution:'hourly_6',wind_speed_unit:'ms'},keep:6*H,align:true});
+async function fetchPts(la,lo,o){
+  const R=await om({...reqPts(la,lo),...o}),j=R.list;
   if(j.length!==la.length||!j[0].hourly)throw new Error('天気図のデータが足りません');
   const pick=(k,f)=>j.map(x=>(x.hourly[k]||[]).map(f||rd1));
-  return {time:j[0].hourly.time,p:pick('pressure_msl'),t8:pick('temperature_850hPa'),t5:pick('temperature_500hPa'),w8:pick('wind_speed_850hPa'),d8:pick('wind_direction_850hPa',rd0)};
+  return {at:R.at,stale:R.stale,why:R.why,net:R.net,time:j[0].hourly.time,p:pick('pressure_msl'),t8:pick('temperature_850hPa'),t5:pick('temperature_500hPa'),w8:pick('wind_speed_850hPa'),d8:pick('wind_direction_850hPa',rd0)};
 }
-async function fetchGrid(){
+async function fetchGrid(o){
   const la=[],lo=[];for(const a of CLAT)for(const o of CLON){la.push(a);lo.push(o);}
-  return {lat:CLAT,lon:CLON,...await fetchPts(la,lo)};
+  return {lat:CLAT,lon:CLON,...await fetchPts(la,lo,o)};
 }
 const isWide=G=>G.lat[0]<=GLAT[0]+.1;
 /* 標準の格子に、外側の地点を足して広域の格子を作る。時刻は標準の格子に合わせ、ない時刻は空欄にする */
@@ -125,14 +130,14 @@ async function fetchWide(G){
     out[key]=v;}
   return out;
 }
-async function fetchSST(){
+async function fetchSST(o0){
   const ks=Object.keys(SEAS);
-  const j=arr(await getJSON(MR+'?'+qs({latitude:ks.map(k=>SEAS[k].lat).join(','),longitude:ks.map(k=>SEAS[k].lon).join(','),hourly:'sea_surface_temperature',timezone:'Asia/Tokyo',forecast_days:2})));
+  const j=(await om({base:'sea',pts:ks.map(k=>({lat:SEAS[k].lat,lon:SEAS[k].lon})),hourly:['sea_surface_temperature'],q:{timezone:'Asia/Tokyo',forecast_days:2},keep:6*H,...o0})).list;
   const o={};ks.forEach((k,i)=>{const v=((j[i]&&j[i].hourly&&j[i].hourly.sea_surface_temperature)||[]).filter(x=>x!=null);o[k]=v.length?rd1(v.reduce((a,b)=>a+b,0)/v.length):null;});
   return o;
 }
 async function fetchRuns(){
-  return Promise.all(RUNS.map(async([id,n])=>{try{const m=await getJSON(`https://api.open-meteo.com/data/${id}/static/meta.json`,15000);return {id,n,init:m.last_run_initialisation_time*1000,avail:m.last_run_availability_time*1000};}catch(e){return {id,n,init:null};}}));
+  return Promise.all(RUNS.map(async([id,n])=>{try{return {id,n,...await (OM||root.NatureApi).meta(id)};}catch(e){return {id,n,init:null};}}));
 }
 async function fetchOverview(){
   const o={};
@@ -147,11 +152,13 @@ async function fetchCharts(){
   return {now:one(last(n.now),0),ft24:one(last(n.ft24),24),ft48:one(last(n.ft48),48)};
 }
 /* 北海道全体の情報。格子が取れないときは失敗にする（天気図・気圧配置の解析ができないため） */
-async function fetchSyn(){
-  const [g,s,r,o,c]=await Promise.allSettled([fetchGrid(),fetchSST(),fetchRuns(),fetchOverview(),fetchCharts()]);
+async function fetchSyn(opt){
+  if(opt&&opt.only)await fetchGrid(opt);   /* 保存したものだけを見るとき：天気図の格子がなければ、ほかは取りに行かない */
+  const [g,s,r,o,c]=await Promise.allSettled([fetchGrid(opt),fetchSST(opt&&opt.only?opt:null),fetchRuns(),fetchOverview(),fetchCharts()]);
   if(g.status!=='fulfilled')throw g.reason;
   const v=x=>x.status==='fulfilled'?x.value:null;
-  return {kind:'syn',at:Date.now(),grid:g.value,sst:v(s),runs:v(r),ov:v(o),charts:v(c)};
+  const {at,stale,why,net,...grid}=g.value;
+  return {kind:'syn',at,stale,why,net,grid,sst:v(s),runs:v(r),ov:v(o),charts:v(c)};
 }
 
 /* エリアの地点 × 4モデル。山頂の気温は、指定した標高に合わせてOpen-Meteoが補正した値 */
@@ -182,11 +189,12 @@ function reducePoint(h,m,e){
   }
   return o;
 }
-async function fetchArea(id){
+const reqArea=pts=>({pts:pts.map(p=>({lat:p.lat,lon:p.lon,elev:p.e})),hourly:PV,models:MODELS.map(m=>m.id),q:{timezone:'Asia/Tokyo',past_days:1,forecast_days:11,wind_speed_unit:'ms'},keep:3*H,align:true});
+async function fetchArea(id,opt){
   const a=AREA_BY[id];if(!a)throw new Error('エリアが見つかりません');
-  const j=arr(await getJSON(FC+'?'+qs({latitude:a.pts.map(p=>p.lat).join(','),longitude:a.pts.map(p=>p.lon).join(','),elevation:a.pts.map(p=>p.e).join(','),hourly:PV.join(','),models:MODELS.map(m=>m.id).join(','),timezone:'Asia/Tokyo',past_days:1,forecast_days:11,wind_speed_unit:'ms'}),60000));
+  const R=await om({...reqArea(a.pts),...opt}),j=R.list;
   if(j.length!==a.pts.length||!j[0].hourly)throw new Error('予報のデータが足りません');
-  return {kind:'area',id,at:Date.now(),time:j[0].hourly.time,pts:a.pts.map((p,i)=>({...p,m:Object.fromEntries(MODELS.map(m=>[m.id,reducePoint(j[i].hourly,m.id,p.e)]))}))};
+  return {kind:'area',id,at:R.at,stale:R.stale,why:R.why,net:R.net,time:j[0].hourly.time,pts:a.pts.map((p,i)=>({...p,m:Object.fromEntries(MODELS.map(m=>[m.id,reducePoint(j[i].hourly,m.id,p.e)]))}))};
 }
 /* アメダスの実況（ふもとの観測）。エリアの地点から25km以内で、積雪計のある所を優先 */
 async function fetchObs(id){
@@ -209,7 +217,7 @@ async function fetchClim(id,start,n,pi){
   const a=AREA_BY[id],p=a.pts[pi|0]||a.pts[0],y0=+start.slice(0,4);
   const res=await Promise.all(Array.from({length:10},(_,k)=>y0-10+k).map(async y=>{
     const s=new Date(Date.UTC(y,+start.slice(5,7)-1,+start.slice(8,10))),e=new Date(s.getTime()+(n-1)*864e5),f=d=>d.toISOString().slice(0,10);
-    try{const j=arr(await getJSON(ARCH+'?'+qs({latitude:p.lat,longitude:p.lon,elevation:p.e,daily:'temperature_2m_mean,precipitation_sum,snowfall_sum',start_date:f(s),end_date:f(e),timezone:'Asia/Tokyo'}),20000))[0].daily;
+    try{const j=(await om({base:'arch',pts:[{lat:p.lat,lon:p.lon,elev:p.e}],daily:'temperature_2m_mean,precipitation_sum,snowfall_sum',q:{start_date:f(s),end_date:f(e),timezone:'Asia/Tokyo'},keep:24*H})).list[0].daily;
       const m=x=>{const v=(j[x]||[]).filter(z=>z!=null);return v.length?v:null;};
       const T=m('temperature_2m_mean'),P=m('precipitation_sum');if(!T||!P)return null;
       return {y,t:T.reduce((a,b)=>a+b,0)/T.length,p:P.reduce((a,b)=>a+b,0)};}catch(e){return null;}}));
@@ -274,8 +282,8 @@ function synSteps(G){
       const o={la,lo:lon,p:v,dk:dist(HOK.la,HOK.lo,la,lon)};(lo?lows:highs).push(o);
     }
     /* 低気圧を前の時刻と結びつけて、進む向きと発達（24時間の気圧の変化）を見る */
-    for(const l of lows){let b=null;for(const q of prev){const d=dist(q.la,q.lo,l.la,l.lo);if(d<1000&&(!b||d<b.d))b={q,d};}l.id=b?b.q.id:++tid;l.from=b?b.q:null;}
-    for(const l of lows){let q=l,s=0;while(q.from&&s<4){q=q.from;s++;}l.dp24=s===4?l.p-q.p:null;l.mv=l.from?bearing(l.from.la,l.from.lo,l.la,l.lo):null;l.spd=l.from?dist(l.from.la,l.from.lo,l.la,l.lo)/6:null;}
+    for(const l of lows){let b=null;for(const q of prev){const d=dist(q.la,q.lo,l.la,l.lo);if(d<=700&&(!b||d<b.d))b={q,d};}l.ts=G.time[k];l.id=b?b.q.id:++tid;l.from=b?b.q:null;}
+    for(const l of lows){let q=l,s=0;while(q.from&&s<4){q=q.from;s++;}l.dp24=s===4?l.p-q.p:null;l.p24=s===4?q.p:null;l.ts24=s===4?q.ts:null;l.mv=l.from?bearing(l.from.la,l.from.lo,l.la,l.lo):null;l.spd=l.from?dist(l.from.la,l.from.lo,l.la,l.lo)/6:null;}
     const near=lows.filter(l=>l.dk<=900).sort((a,b)=>a.dk-b.dk)[0]||null;
     const dWE=west!=null&&east!=null?west-east:null;
     /* 冬型：大陸側が高く東の海上が低い（8hPa以上）、北海道付近で東ほど気圧が低い、上空1,500mの風が西〜北寄り（大陸から寒気が吹き出す） */
@@ -329,7 +337,7 @@ function met(o,time,is){
   const mn=(a,k)=>{let m=null;for(const h of a)if(h[k]!=null&&(m==null||h[k]<m))m=h[k];return m;};
   const dayOr=day.length?day:H;
   let tw=0,tn=0;for(const h of H)if(h.sn>0.05&&h.t!=null){tw+=h.t*h.sn;tn+=h.sn;}
-  return {tmax:mx(H,'t'),tmin:mn(H,'t'),tavg:avg(H.map(h=>h.t)),pr:s('p'),rain:s('rain'),sn:s('sn'),snH:mx(H,'sn'),rw:mx(H,'rw'),rwDay:mx(dayOr,'rw'),
+  return {tmax:mx(H,'t'),tmin:mn(H,'t'),tavg:avg(H.map(h=>h.t)),pr:s('p'),rain:s('rain'),sn:s('sn'),snH:mx(H,'sn'),rw:mx(H,'rw'),rwDay:mx(dayOr,'rw'),rwNt:day.length?mx(H.filter(h=>h.hr>=18),'rw'):null,rwDn:day.length?mx(H.filter(h=>h.hr<6),'rw'):null,
     rd:vdir(dayOr.map(h=>[h.rw,h.rd])),g:mx(H,'g'),t8:avg(H.map(h=>h.t8)),t8min:mn(H,'t8'),d8:vdir(H.map(h=>[h.w8,h.d8])),w8:mx(H,'w8'),
     cloudH:dayOr.filter(h=>h.rh!=null&&h.rh>=95&&(h.cc==null||h.cc>=80)).length,whiteH:dayOr.filter(h=>h.sw!=null&&h.sw>=0.43&&h.rw!=null&&h.rw>=10).length,
     feel:mn(dayOr.map(h=>({f:chill(h.t,h.rw)})),'f'),cc:avg(dayOr.map(h=>h.cc)),thunder:H.some(h=>h.c!=null&&h.c>=95),snT:tn>0.5?tw/tn:null,
@@ -337,7 +345,7 @@ function met(o,time,is){
 }
 /* いちばん多い・強い時刻（3時間の合計・最大で） */
 function pk(H,k){let b=null,bv=0;for(let i=0;i<H.length;i+=3){const a=H.slice(i,i+3);const v=k==='sn'?a.reduce((x,h)=>x+(h.sn||0),0):Math.max(...a.map(h=>h[k]??0));if(v>bv){bv=v;b=a[0].hr;}}return b==null?null:{hr:b,v:bv};}
-const AGG_K=['tmax','tmin','tavg','pr','rain','sn','snH','rw','rwDay','g','t8','t8min','w8','cloudH','whiteH','feel','cc','sd','ms','msMin'];
+const AGG_K=['tmax','tmin','tavg','pr','rain','sn','snH','rw','rwDay','rwNt','rwDn','g','t8','t8min','w8','cloudH','whiteH','feel','cc','sd','ms','msMin'];
 function aggMet(list){
   const ok=list.filter(x=>x.v);if(!ok.length)return null;
   const o={n:ok.length,by:ok};for(const k of AGG_K)o[k]=agg(ok.map(x=>x.v[k]));
@@ -351,7 +359,7 @@ function analyzeArea(A,now){
   const time=A.time,today=now.slice(0,10);
   let ni=time.indexOf(now);if(ni<0)ni=time.findIndex(t=>t>now);if(ni<0)ni=time.length;
   const dates=[...new Set(time.map(t=>t.slice(0,10)))].filter(d=>d>=today).slice(0,10);
-  const days=dates.map((d,di)=>{const is=[];time.forEach((t,i)=>{if(t.slice(0,10)===d&&(di>0||i>=ni))is.push(i);});return {d,md:mdw(d),is,partial:di===0,left:is.length};});
+  const days=dates.map((d,di)=>{const is=[];time.forEach((t,i)=>{if(t.slice(0,10)===d&&(di>0||i>=ni))is.push(i);});return {d,md:mdw(d),is,partial:di===0,left:is.length,dayH:is.some(i=>{const h=+time[i].slice(11,13);return h>=6&&h<=17;})};});
   const past=[];for(let i=Math.max(0,ni-24);i<ni;i++)past.push(i);
   const pts=A.pts.map(p=>{
     const md=MODELS.map(m=>({m,o:p.m[m.id]}));
@@ -393,12 +401,20 @@ function patName(sd){
     default:return `${dir8(sd.gd)}寄りの風の気圧配置`;
   }
 }
+/* 日時の書き方。低気圧の気圧の変化は、表示した数字どうしの差にそろえる */
+const mdh=t=>`${+t.slice(5,7)}/${+t.slice(8,10)}の${+t.slice(11,13)}時`;
+const dpR=l=>l&&l.p24!=null?Math.round(l.p)-Math.round(l.p24):null;
+/* 日中（6〜17時）より、夜や明け方の稜線の風のほうが強い日の書き添え。目安の◎△×は日中の風で決めるので、ここでは文字で知らせるだけ */
+function nightW(a){
+  if(!a||!a.rwDay)return null;const d=Math.round(a.rwDay.med),c=[['夜',a.rwNt,1],['明け方まで',a.rwDn,3]].filter(x=>x[1]&&Math.round(x[1].med)>=d+x[2]).sort((x,y)=>y[1].med-x[1].med)[0];
+  return c?{t:c[0],v:c[1].med}:null;
+}
 function lowTxt(l,withP){
   if(!l)return '';
   const deep=l.dp24!=null&&l.dp24<=-8;
   /* 前の時刻の位置が分からないときは、動きを書かない（「動かない」と決めつけない） */
   const mv=l.mv==null||l.spd==null?'ある見込み':l.spd>8?`${dir8(l.mv)}へ進む見込み`:'ほとんど動かない見込み';
-  return `低気圧の中心が${whereOf(l.la,l.lo)}${l.dk<=300?'（北海道のすぐ近く）':`（北海道の中央から約${Math.round(l.dk/50)*50}km）`}${l.mv==null||l.spd==null?'に':'にあり、'}${deep?'発達しながら':''}${mv}${withP?`。格子で見た中心付近の気圧は約${Math.round(l.p)}hPa${l.dp24!=null?`（24時間で${l.dp24>0?'+':'−'}${Math.abs(Math.round(l.dp24))}hPa）`:''}`:''}`;
+  return `低気圧の中心が${whereOf(l.la,l.lo)}${l.dk<=300?'（北海道のすぐ近く）':`（北海道の中央から約${Math.round(l.dk/50)*50}km）`}${l.mv==null||l.spd==null?'に':'にあり、'}${deep?'発達しながら':''}${mv}${withP?`。格子で見た中心付近の気圧は${mdh(l.ts)}に約${Math.round(l.p)}hPa${l.p24!=null?`（24時間前の${mdh(l.ts24)}は約${Math.round(l.p24)}hPaで、${dpR(l)===0?'ほぼ同じ':`差は${dpR(l)>0?'+':'−'}${Math.abs(dpR(l))}hPa`}）`:''}`:''}`;
 }
 /* 天気図の1時刻の解説（画面の天気図の下に出す） */
 function stepText(s){
@@ -470,6 +486,18 @@ function agree(a){
   return {lv,dp,dw,dt};
 }
 const AGN=['高い','ふつう','低い'];
+/* 期間のうち、条件がよい日と、もっとも厳しい日（日の番号の並び）。ix＝比べる日、sev＝影響の点数の合計、lv＝目安（0◎ 1△ 2×）。
+   点数が同じ日は、すべて返す。もっとも点数の高い日が◎だけのときは、×の日があればそれを、なければ「大きな差はない」（same）とする */
+function bestWorst(ix,sev,lv){
+  const L=i=>lv[i]??3,lo=Math.min(...ix.map(i=>sev[i])),hi=Math.max(...ix.map(i=>sev[i]));
+  let worst=ix.filter(i=>sev[i]===hi&&lv[i]!==0);
+  if(!worst.length){const x=ix.filter(i=>lv[i]===2),m=Math.max(...x.map(i=>sev[i]));worst=x.filter(i=>sev[i]===m);}
+  const b0=ix.filter(i=>sev[i]===lo),bl=Math.min(...b0.map(L)),best=b0.filter(i=>L(i)===bl);
+  if(!worst.length)return {best,worst,same:true};
+  /* 全部の日が同じ点数で、目安も同じなら、差はない。目安だけ違うときは、書き分けない */
+  if(hi===lo)return {best,worst:[],same:ix.every(i=>L(i)===L(ix[0]))};
+  return {best,worst:worst.filter(i=>!best.includes(i)),same:false};
+}
 
 function report(S,A,opt,ext){
   opt=opt||{};ext=ext||{};
@@ -557,7 +585,7 @@ function report(S,A,opt,ext){
     /* 地点ごとの比較 */
     const rows=an.pts.map(p=>{const s=tot(p,'sn'),r=tot(p,'rain'),w=mxD(p,'rwDay'),tm=mnD(p,'tmin'),tx=mxD(p,'tmax');
       return {p,s,r,w,tm,tx,cl:avg(days.map(d=>p.days[d.i]&&p.days[d.i].cloudH?p.days[d.i].cloudH.med:null))};});
-    h.push(`<div class="scroll"><table class="frt"><thead><tr><th>地点</th><th>標高</th><th>降雪の合計</th><th>雨の合計</th><th>稜線の風の最大</th><th>最低気温</th><th>最高気温</th></tr></thead><tbody>${rows.map(x=>`<tr${x.p===main?' class="on"':''}><th>${esc(x.p.n)}${area.all?`<small>${esc(x.p.ar)}</small>`:''}</th><td>${x.p.e.toLocaleString('ja-JP')}m</td><td>${x.s?fCm(x.s.med):'—'}</td><td>${x.r?fMm(x.r.med):'—'}</td><td>${x.w?(x.p.base?'—':fW(x.w.v)):'—'}</td><td>${x.tm?fT(x.tm.v):'—'}</td><td>${x.tx?fT(x.tx.v):'—'}</td></tr>`).join('')}</tbody></table></div>`+note(`${per.t}（${days[0].md}〜${days[nd-1].md}）の合計・最大・最低。4つのモデルの中央値です。ふもとの「稜線の風」は出しません。`));
+    h.push(`<div class="scroll"><table class="frt"><thead><tr><th>地点</th><th>標高</th><th>降雪の合計</th><th>雨の合計</th><th>稜線の風<small>日中の最大</small></th><th>最低気温</th><th>最高気温</th></tr></thead><tbody>${rows.map(x=>`<tr${x.p===main?' class="on"':''}><th>${esc(x.p.n)}${area.all?`<small>${esc(x.p.ar)}</small>`:''}</th><td>${x.p.e.toLocaleString('ja-JP')}m</td><td>${x.s?fCm(x.s.med):'—'}</td><td>${x.r?fMm(x.r.med):'—'}</td><td>${x.w?(x.p.base?'—':fW(x.w.v)):'—'}</td><td>${x.tm?fT(x.tm.v):'—'}</td><td>${x.tx?fT(x.tx.v):'—'}</td></tr>`).join('')}</tbody></table></div>`+note(`${per.t}（${days[0].md}〜${days[nd-1].md}）の合計・最大・最低。4つのモデルの中央値です。ふもとの「稜線の風」は出しません。今日の分は、これからの時間だけの値です。`));
     const sp=rows.filter(x=>!x.p.base&&x.s).sort((a,b)=>b.s.med-a.s.med);
     const tx=[];
     if(sp.length>1&&sp[0].s.med>=3){const hi=sp[0],lo=sp[sp.length-1];tx.push(`降雪がいちばん多い予想は${hi.p.n}（${fCm(hi.s.med)}）、少ないのは${lo.p.n}（${fCm(lo.s.med)}）です。`);
@@ -588,10 +616,10 @@ function report(S,A,opt,ext){
       const t=[],pv=d.i>0?days[d.i-1].a:null,M=v=>v&&v.med;
       if(d.sd)t.push(`${patName(d.sd)}。${d.sd.t8!=null?`北海道付近の上空1,500mの気温は${fT(d.sd.t8)}前後まで下がります。`:''}`);
       const lw=lvWhy(a,d.d);if(lw)t.push(`<small>（目安が「${LVS[lvs[d.i]]}」の理由：${lw}）</small>`);
-      t.push(`天気は${wxOf(a)}。${main.n}の山頂付近の気温は最低${rT(a.tmin)}・最高${rT(a.tmax)}${a.feel?`、風を考えた体感温度は最低${fT(a.feel.med)}前後`:''}。`);
+      t.push(`天気は${wxOf(a)}。${main.n}の山頂付近の気温は${d.partial?'、これからの':''}最低${rT(a.tmin)}・最高${rT(a.tmax)}${a.feel?`、風を考えた体感温度は最低${fT(a.feel.med)}前後`:''}。`);
       const rw=M(a.rwDay);
       if(rw!=null){const ww=rw>=25?'非常に強い':rw>=20?'強い':rw>=15?'やや強い〜強い':rw>=10?'やや強い':'比較的弱い';
-        t.push(`稜線では${dir16(a.rd)}の${ww}風で、日中の最大は${rW(a.rwDay)}${a.pkRw&&rw>=12&&!d.partial?`、強まるのは${hrTxt(a.pkRw.hr)}ごろ`:''}。`);}
+        t.push(`稜線では${dir16(a.rd)}の${ww}風で、${d.dayH?'日中の':'これからの'}最大は${rW(a.rwDay)}${(w=>w?`。${w.t==='夜'?'夜は':'明け方までは'}${fW(w.v)}と、日中より強い予想です。`:(a.pkRw&&rw>=12&&!d.partial?`、強まるのは${hrTxt(a.pkRw.hr).replace(/ごろ$/,'')}ごろ`:'')+'。')(nightW(a))}`);}
       const sn=M(a.sn)||0,rn=M(a.rain)||0;
       if(sn>=0.5||rn>=0.5){const p=[];if(sn>=0.5)p.push(`降雪${rCm(a.sn)}`);if(rn>=0.5)p.push(`雨${rMm(a.rain)}`);
         t.push(`${p.join('、')}の予想${a.pkSn&&sn>=3&&!d.partial?`で、多く降るのは${hrTxt(a.pkSn.hr)}${a.pkSn.spread>=9?'（モデルによって半日近くずれる）':''}`:''}。`);
@@ -602,19 +630,19 @@ function report(S,A,opt,ext){
       else if(cl!=null&&cl>=6)t.push(`日中の多くの時間（約${Math.round(cl)}時間）、山頂付近は雲（ガス）の中で、視界が悪くなりやすい見込みです。`);
       else if(cl!=null&&cl>=2)t.push(`日中に数時間、山頂付近がガスに包まれる時間があります。`);
       else if(cc!=null&&cc<40&&sn<0.5&&rn<0.5)t.push('雲は少なく、視界はよい見込みです。');
-      if(pv){const c=[],dt=M(a.tmin)!=null&&M(pv.tmin)!=null?M(a.tmin)-M(pv.tmin):null,dw=rw!=null&&M(pv.rwDay)!=null?rw-M(pv.rwDay):null;
-        if(dt!=null&&Math.abs(dt)>=4)c.push(`最低気温は約${Math.round(Math.abs(dt))}℃${dt<0?'低く':'高く'}なります。`);
+      if(pv){const c=[],dt=M(a.tmin)!=null&&M(pv.tmin)!=null?Math.round(M(a.tmin))-Math.round(M(pv.tmin)):null,dw=rw!=null&&M(pv.rwDay)!=null?rw-M(pv.rwDay):null;
+        if(dt!=null&&Math.abs(dt)>=4)c.push(`最低気温は約${Math.abs(dt)}℃${dt<0?'低く':'高く'}なります。`);
         if(dw!=null&&Math.abs(dw)>=5)c.push(`稜線の風は${dw>0?'強まります':'弱まります'}。`);
         const ps=(M(pv.pr)||0)>=1,ns=(M(a.pr)||0)>=1;
         if(!ps&&ns)c.push(`${sn/0.7>rn?'雪':'雨'}が降り出します。`);else if(ps&&!ns)c.push('雨や雪は止む見込みです。');
-        if(c.length&&!d.partial)t.push('前日と比べると、'+c.join(''));}
+        if(c.length&&!d.partial)t.push((days[d.i-1].partial?'前日（これからの時間）':'前日')+'と比べると、'+c.join(''));}
       if(a.snT!=null&&sn>=1)t.push(`降るときの気温は${fT(a.snT)}前後で、${a.snT<=-8?'軽く乾いた雪':a.snT<=-3?'ふつうの雪':'湿った重い雪'}の傾向${rw!=null&&rw>=10?'（風で締まりやすい）':''}です。`);
       const lv=lvs[d.i];
       li.push(`<li><b>${d.md}${d.partial?'（今日・これから）':''}</b>${lv!=null?` <span class="frlv l${lv}">${LVS[lv]} ${LVN[lv]}</span>`:''}${d.i>=7?' <span class="frref">参考</span>':''}<br>${t.join('')}</li>`);
     }
     h.push(`<ul class="frdays">${li.join('')}</ul>`);
-    h.push(`<div class="scroll"><table class="frt frday"><thead><tr><th>日付</th><th>天気</th><th>最高/最低</th><th>稜線の風</th><th>降雪</th><th>降水</th><th>上空1,500m</th><th>ガス・視界</th><th>目安</th></tr></thead><tbody>${days.map(d=>{const a=d.a;if(!a)return `<tr><th>${d.md}</th><td colspan="8">データなし</td></tr>`;const lv=lvs[d.i];
-      return `<tr><th>${d.md}${d.i>=7?'<small>参考</small>':''}</th><td>${wxOf(a)}</td><td>${fT(a.tmax&&a.tmax.med)} / ${fT(a.tmin&&a.tmin.med)}</td><td>${dir8(a.rd)} ${fW(a.rwDay&&a.rwDay.med)}</td><td>${fCm(a.sn&&a.sn.med)}</td><td>${fMm(a.pr&&a.pr.med)}</td><td>${fT(a.t8&&a.t8.med)}</td><td>${a.whiteH&&a.whiteH.med>=3?'視界不良':a.cloudH&&a.cloudH.med>=6?'ガス多い':a.cloudH&&a.cloudH.med>=2?'ガスあり':'—'}</td><td>${lv==null?'—':`<span class="frlv l${lv}">${LVS[lv]}</span>`}</td></tr>`;}).join('')}</tbody></table></div>`
+    h.push(`<div class="scroll"><table class="frt frday"><thead><tr><th>日付</th><th>天気</th><th>最高/最低</th><th>稜線の風<small>日中の最大</small></th><th>降雪</th><th>降水</th><th>上空1,500m</th><th>ガス・視界</th><th>目安</th></tr></thead><tbody>${days.map(d=>{const a=d.a;if(!a)return `<tr><th>${d.md}</th><td colspan="8">データなし</td></tr>`;const lv=lvs[d.i];
+      return `<tr><th>${d.md}${d.partial?'<small>これから</small>':d.i>=7?'<small>参考</small>':''}</th><td>${wxOf(a)}</td><td>${fT(a.tmax&&a.tmax.med)} / ${fT(a.tmin&&a.tmin.med)}</td><td>${dir8(a.rd)} ${fW(a.rwDay&&a.rwDay.med)}${(w=>w?`<small>${w.t} ${fW(w.v)}</small>`:'')(nightW(a))}</td><td>${fCm(a.sn&&a.sn.med)}</td><td>${fMm(a.pr&&a.pr.med)}</td><td>${fT(a.t8&&a.t8.med)}</td><td>${a.whiteH&&a.whiteH.med>=3?'視界不良':a.cloudH&&a.cloudH.med>=6?'ガス多い':a.cloudH&&a.cloudH.med>=2?'ガスあり':'—'}</td><td>${lv==null?'—':`<span class="frlv l${lv}">${LVS[lv]}</span>`}</td></tr>`;}).join('')}</tbody></table></div>`
       +note(`「目安」は Nature WEATHER と同じ基準（${winter?'雪山：稜線の風 10〜20m/sで△・21m/s以上で×':'無雪期：稜線の風 10m/sで△・15m/sで×'}、降水1mmで△・10mmで×、雷は×）。雪崩の気象要因は入っていません。「ガス」＝山の高さの湿度95%以上・雲量80%以上の時間（日中）、「視界不良」＝雪と10m/s以上の風が重なる時間が3時間以上。`));
     /* 3時間ごと（短い期間だけ） */
     if(per.n<=3){
@@ -668,8 +696,8 @@ function report(S,A,opt,ext){
       else if(l&&l.la>=HOK.la)t.push('低気圧が北海道の北側を通るときは、南西寄りの暖かい風が入りやすく、気温が上がって標高の低い所では雨になることがあります。');
       if(now&&after&&now.d8!=null&&after.d8!=null&&d.i+1<nd){const turn=Math.abs(((after.d8-now.d8+540)%360)-180);
         t.push(turn>=45?`${main.n}付近の上空の風は、${d.md}の${dir8(now.d8)}寄りから、翌日は${dir8(after.d8)}寄りに変わる予想です。`:`${main.n}付近の上空の風は、${d.md}から翌日にかけて${dir8(after.d8)}寄りが続く予想です。`);
-        if(now.t8&&after.t8&&after.t8.med-now.t8.med<=-3)t.push(`通過後は上空の気温が約${Math.round(now.t8.med-after.t8.med)}℃下がり、寒気が流れ込みます。`);}
-      if(l&&l.dp24!=null&&l.dp24<=-10)t.push(`低気圧は24時間で約${Math.round(-l.dp24)}hPa（格子の値）気圧が下がる発達を見込んでいて、等圧線が混み合い、風が強まります。`);
+        if(now.t8&&after.t8&&after.t8.med-now.t8.med<=-3)t.push(`通過後は上空の気温が約${Math.round(now.t8.med)-Math.round(after.t8.med)}℃下がり、寒気が流れ込みます。`);}
+      if(l&&l.dp24!=null&&l.dp24<=-10)t.push(`低気圧は、${mdh(l.ts24)}から${mdh(l.ts)}までの24時間で約${-dpR(l)}hPa（格子の値）気圧が下がる発達を見込んでいて、等圧線が混み合い、風が強まります。`);
       ex.push(['低気圧の接近・通過',t.join('')]);
     }
     /* 3. 上空の強い寒気（不安定） */
@@ -692,8 +720,8 @@ function report(S,A,opt,ext){
       ex.push(['高気圧と放射冷却',t.join('')]);}
     /* 過去10年との比較 */
     if(ext.clim){const c=ext.clim,ft=avg(days.map(d=>main.days[d.i]&&main.days[d.i].tavg?main.days[d.i].tavg.med:null)),fp=tot(main,'pr');
-      if(ft!=null&&main.n===c.pt&&c.n===nd){const dt=ft-c.t;
-        ex.push(['過去10年の同じ時期との比較（目安）',`${c.pt}の標高で、${c.years[0]}〜${c.years[c.years.length-1]}年の同じ日付（${nd}日間）の平均気温は${fT(c.t)}、降水量の合計は平均${fMm(c.p)}（年によって${fMm(c.pMin)}〜${fMm(c.pMax)}）でした。今回の予報は平均気温${fT(ft)}で、${Math.abs(dt)<1.5?'過去10年の平均に近い':dt<0?`過去10年の平均より約${Math.round(-dt)}℃低い`:`過去10年の平均より約${Math.round(dt)}℃高い`}見込み、降水量は${fp?fMm(fp.med):'—'}の予想です。<small>過去の値は再解析データ（ERA5）、予報は4モデルの中央値で、作り方の違う数値の比較です。</small>`]);}}
+      if(ft!=null&&main.n===c.pt&&c.n===nd){const dt=Math.round(ft)-Math.round(c.t);
+        ex.push(['過去10年の同じ時期との比較（目安）',`${c.pt}の標高で、${c.years[0]}〜${c.years[c.years.length-1]}年の同じ日付（${nd}日間）の平均気温は${fT(c.t)}、降水量の合計は平均${fMm(c.p)}（年によって${fMm(c.pMin)}〜${fMm(c.pMax)}）でした。今回の予報は平均気温${fT(ft)}で、${Math.abs(dt)<=1?'過去10年の平均に近い':`過去10年の平均より約${Math.abs(dt)}℃${dt<0?'低い':'高い'}`}見込み、降水量は${fp?fMm(fp.med):'—'}の予想です。<small>過去の値は再解析データ（ERA5）、予報は4モデルの中央値で、作り方の違う数値の比較です。</small>`]);}}
     else if(ext.clim===false)h.push(note('過去10年のデータを取得できなかったため、平年との比較はしていません。'));
     if(!ex.length)h.push(P('この期間は、特に目立つ気象現象の予想はありません。'));
     h.unshift(ex.map(([t,b])=>`<h4>${t}</h4>${P(b)}`).join(''));
@@ -707,8 +735,9 @@ function report(S,A,opt,ext){
       return `<li><b>${d.md}</b>${lv!=null?` <span class="frlv l${lv}">${LVS[lv]} ${LVN[lv]}</span>`:''}${z.length?ul(z.slice(0,deep('risk')?6:3).map(x=>`<span class="frh h${x[0]}">${['','注意','警戒','危険'][x[0]]}</span>${x[2]}`)):'<br>大きな影響のある要素は予想されていません。'}</li>`;});
     h.push(`<ul class="frdays">${li.join('')}</ul>`);
     const okI=days.map((d,i)=>d.a?i:-1).filter(i=>i>=0&&!(days[i].partial&&days[i].left<6));
-    if(okI.length>1){const best=okI.slice().sort((a,b)=>sev[a]-sev[b]||(lvs[a]??3)-(lvs[b]??3))[0],worst=okI.slice().sort((a,b)=>sev[b]-sev[a])[0];
-      if(sev[worst]>sev[best])h.push(P(`期間中、${main.n}付近で比較的条件がよいのは<b>${days[best].md}</b>、もっとも厳しいのは<b>${days[worst].md}</b>の予想です。${best>=5?'ただし5日以上先のため、予報が変わる可能性が高い日です。':''}`));}
+    if(okI.length>1){const {best,worst,same}=bestWorst(okI,sev,lvs),D=a=>a.map(i=>days[i].md).join('・');
+      if(same)h.push(P(`期間中、${main.n}付近の条件に、日による大きな差はありません。`));
+      else if(worst.length)h.push(P(`期間中、${main.n}付近で比較的条件がよいのは<b>${D(best)}</b>、もっとも厳しいのは<b>${D(worst)}</b>の予想です。${best.some(i=>i>=5)?'5日以上先の日は、予報が変わる可能性が高くなります。':''}`));}
     /* 確認すること */
     const kinds=new Set(hz.flat().map(x=>x[1]));
     const chk=[];
@@ -732,7 +761,7 @@ function report(S,A,opt,ext){
   /* ===== F. 予報の信頼性 ===== */
   {
     const h=[];const ag=days.map(d=>agree(d.a));
-    h.push(`<div class="scroll"><table class="frt"><thead><tr><th>日付</th><th>使えたモデル</th><th>一致度</th><th>降水量</th><th>稜線の風の最大</th><th>上空1,500mの気温</th></tr></thead><tbody>${days.map((d,i)=>{const a=d.a,g=ag[i];if(!a)return `<tr><th>${d.md}</th><td colspan="5">データなし</td></tr>`;
+    h.push(`<div class="scroll"><table class="frt"><thead><tr><th>日付</th><th>使えたモデル</th><th>一致度</th><th>降水量</th><th>稜線の風<small>日中の最大</small></th><th>上空1,500mの気温</th></tr></thead><tbody>${days.map((d,i)=>{const a=d.a,g=ag[i];if(!a)return `<tr><th>${d.md}</th><td colspan="5">データなし</td></tr>`;
       const by=k=>a.by.map(b=>`${b.m.sh} ${k==='pr'?fMm(b.v.pr):k==='rw'?fW(b.v.rwDay):fT(b.v.t8)}`).join('<br>');
       return `<tr><th>${d.md}</th><td>${a.n}</td><td>${g.lv==null?'—':`<span class="frag a${g.lv}">${AGN[g.lv]}</span>`}</td><td>${by('pr')}</td><td>${by('rw')}</td><td>${by('t8')}</td></tr>`;}).join('')}</tbody></table></div>`);
     const lo=days.filter((d,i)=>ag[i].lv===2),hi=days.filter((d,i)=>ag[i].lv===0);
@@ -815,6 +844,7 @@ function report(S,A,opt,ext){
       '雨と雪：気温から推定（0℃以下は雪、2℃以上は雨、その間は混ざる）。雪の量は降水量1mm＝1.2〜1.7cm（寒いほど多い）の目安で、雪質で大きく変わります',
       S&&S.sst?`海面水温：${Object.keys(SEAS).map(k=>`${SEAS[k].n} ${S.sst[k]==null?'—':S.sst[k]+'℃'}`).join('、')}（Open-Meteo 海洋予報）`:'海面水温：取得できませんでした',
       '天気図の画像・天気概況：気象庁ホームページ。実況：気象庁アメダス。過去10年：ERA5 再解析（Open-Meteo）',
+      '数値は4つのモデルの中央値。Nature WEATHER の一覧は「おまかせ」1本の値なので、同じ山・同じ日でも数字が違うことがあります',
       '文章は、取得した数値から決まった規則で作っています（AIは使っていません）'])});
   }
 
@@ -828,9 +858,11 @@ function report(S,A,opt,ext){
     const fl=[];for(const d of days){if(!d.sd)continue;const nm=patName(d.sd).replace(/（.*?）/,'');if(!fl.length||fl[fl.length-1].nm!==nm)fl.push({nm,md:d.md});}
     if(fl.length>1)sum.push(`期間の流れ：${fl.slice(0,5).map(x=>`${x.md}〜 ${x.nm}`).join(' → ')}。`);
     const s=tot(main,'sn'),w=mxD(main,'rwDay'),tm=mnD(main,'tmin');
-    sum.push(`${main.n}（${main.e}m）：${s&&s.med>=1?`降雪の合計 ${fCm(s.med)}・`:''}稜線の風は最大${w?fW(w.v)+`（${days[w.i].md}）`:'—'}・最低気温${tm?fT(tm.v):'—'}。`);
-    const hv=days.map((d,i)=>[i,sev[i]]).filter(x=>x[1]>=3).map(x=>days[x[0]].md);
-    if(hv.length)sum.push(`${area.all?main.n+'の':''}山の上で厳しい条件が予想される日：${hv.join('・')}。`);
+    sum.push(`${main.n}（${main.e}m）：${s&&s.med>=1?`降雪の合計 ${fCm(s.med)}・`:''}稜線の風は日中の最大${w?fW(w.v)+`（${days[w.i].md}）`:'—'}・最低気温${tm?fT(tm.v)+(days[tm.i].partial?'（今日のこれから）':''):'—'}。`);
+    /* 厳しい日＝目安が×の日。注意が必要な日＝△の日と、◎でも寒さ・視界などの影響が大きい日 */
+    const hv=days.filter((d,i)=>lvs[i]===2).map(d=>d.md),cv=days.filter((d,i)=>lvs[i]===1||lvs[i]===0&&sev[i]>=3).map(d=>d.md),wh=area.all?main.n+'の':'';
+    if(hv.length)sum.push(`${wh}山の上で厳しい条件が予想される日：${hv.join('・')}。`);
+    if(cv.length)sum.push(`${hv.length?'':wh+'山の上で'}注意が必要な日：${cv.join('・')}。`);
     if(cmp)sum.push(`条件がよいエリア：${cmp.good.map(r=>'「'+r.p.ar+'」').join('、')}。厳しいエリア：${cmp.hard.map(r=>'「'+r.p.ar+'」').join('、')}。`);
     const ag=days.map(d=>agree(d.a)).filter(g=>g.lv!=null);
     if(ag.length){const hi=ag.filter(g=>g.lv===0).length,lo=ag.filter(g=>g.lv===2).length,mid=ag.length-hi-lo;
@@ -958,7 +990,7 @@ const FIG=(()=>{
 FIG.t500=FIG.t850;FIG.ww=FIG.oro;FIG.lee=FIG.oro;FIG.model=FIG.grid;FIG.monsoon=FIG.winter;FIG.cold=FIG.t850;
 for(const g of GLOSS)if(FIG[g.k])g.fig=FIG[g.k];
 
-const API={snowRate,GLOSS,MODELS,AREAS,AREA_BY,PERIODS,THEMES,SEAS,fetchSyn,fetchWide,fetchArea,fetchObs,fetchClim,synSteps,stepText,analyzeArea,report,fmtAt,nowJST,mdw,dir16};
+const API={setApi:a=>{OM=a;},reqPts,reqArea,CLAT,CLON,snowRate,GLOSS,MODELS,AREAS,AREA_BY,PERIODS,THEMES,SEAS,fetchSyn,fetchWide,fetchArea,fetchObs,fetchClim,synSteps,stepText,analyzeArea,report,fmtAt,nowJST,mdw,dir16};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 root.NatureFcst=API;
 })(typeof window!=='undefined'?window:globalThis);

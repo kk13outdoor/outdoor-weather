@@ -5,20 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="北海道のアウトドア（登山・バックカントリー・カヤック・キャンプ）のための、天気と行き先探しのページ">
 <title>Nature WEATHER</title>
-<link rel="icon" href="favicon.ico?v=20261231s" sizes="48x48">
-<link rel="icon" href="icon.svg?v=20261231s" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261231s">
+<link rel="icon" href="favicon.ico?v=20261231v" sizes="48x48">
+<link rel="icon" href="icon.svg?v=20261231v" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261231v">
+<link rel="manifest" href="manifest.webmanifest?v=20261231v">
+<meta name="theme-color" content="#3a78b8">
+<meta name="apple-mobile-web-app-title" content="Nature">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<!-- ファイルを直したら、下のcss・script・NV の「20261231s」を同じ新しい文字に変える（古い表示が残らないように） -->
-<link rel="stylesheet" href="css/common.css?v=20261231s">
-<link rel="stylesheet" href="css/shell.css?v=20261231s">
-<link rel="stylesheet" href="css/weather.css?v=20261231s">
-<link rel="stylesheet" href="css/pages.css?v=20261231s">
-<link rel="stylesheet" href="css/forecast.css?v=20261231s">
-<link rel="stylesheet" href="css/scope.css?v=20261231s">
-<link rel="stylesheet" href="css/ski.css?v=20261231s">
-<link rel="stylesheet" href="css/season.css?v=20261231s">
-<link rel="stylesheet" href="css/motion.css?v=20261231s">
+<!-- ファイルを直したら、下のcss・script・NV の「20261231v」を同じ新しい文字に変える（古い表示が残らないように） -->
+<link rel="stylesheet" href="css/common.css?v=20261231v">
+<link rel="stylesheet" href="css/shell.css?v=20261231v">
+<link rel="stylesheet" href="css/weather.css?v=20261231v">
+<link rel="stylesheet" href="css/pages.css?v=20261231v">
+<link rel="stylesheet" href="css/forecast.css?v=20261231v">
+<link rel="stylesheet" href="css/scope.css?v=20261231v">
+<link rel="stylesheet" href="css/ski.css?v=20261231v">
+<link rel="stylesheet" href="css/season.css?v=20261231v">
+<link rel="stylesheet" href="css/motion.css?v=20261231v">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -168,6 +171,7 @@
       </details>
 
       <details class="nfold" id="hSkill"><summary><h3>予報の当たり具合</h3><button type="button" class="tq" data-tip="help" data-h="予報の当たり具合" data-t="予報の当たり具合" aria-label="予報の当たり具合の説明" aria-expanded="false">?</button></summary>
+      <div id="vrf"></div>
       <div id="skill"></div>
       </details>
 
@@ -233,7 +237,9 @@
           <li><b>いまの積雪と降雪</b>：「実測」は近くのアメダス（ふもと）の値で、山の上はもっと多いのがふつうです。「推定」は予報モデルの値で、山の上では大きくずれることがあります。48・72時間先はとくに変わりやすい予想です。降雪は色が濃いほど多い量です。</li>
           <li><b>山頂と登山口</b>：差＝山頂から登山口を引いた値。山頂は稜線（上空）の風、登山口は地面近くの風です。谷や林の中ではもっと弱いことがあります。</li>
           <li><b>予報モデルの比較</b>：世界の4つの予報を並べ、数字が離れているほど一致度が下がります。5日以上先は、そろっていても外れやすくなります。欠測がある日は一致度を出しません。日付のカードの一致度の下の数字は、4つの予報の最小〜最大です（「少し差」「差が大きい」はそのばらつき）。</li>
-          <li><b>予報の当たり具合</b>：何日か前の予報が、その日の最新の計算とどれくらい合っていたか。的中＝雨や雪が「降る・降らない」が合った日の割合。見逃し＝降った日のうち予報になかった割合。空振り＝降らなかった日のうち降る予報だった割合。ずれ＝最高気温と最大風速の平均の差。雨・雪は1日1mm以上を「降った」と数え、風は地上10mの値です。現地の観測との比較ではないので、実際のずれはこれより大きいことがあります。</li>
+          <li><b>予報の当たり具合（実測との比較）</b>：近くの気象庁アメダスの実測と、1〜7日前に出ていた予報の比べ合わせ。±はずれの大きさの平均、「高め・低め」はいつもの傾向（予報−実測の平均）。観測所はふもとにあるので、山の上の当たり具合ではありません。</li>
+          <li><b>補正後の気温（参考）</b>：その観測所で出ていた、いつものずれを予報から引いた値。30日分以上たまった観測所の近く（25km・標高差300m以内）だけに出し、◎△×の判定には使いません。</li>
+          <li><b>予報の当たり具合（最新の計算との比較）</b>：何日か前の予報が、その日の最新の計算とどれくらい合っていたか。的中＝雨や雪が「降る・降らない」が合った日の割合。見逃し＝降った日のうち予報になかった割合。空振り＝降らなかった日のうち降る予報だった割合。ずれ＝最高気温と最大風速の平均の差。雨・雪は1日1mm以上を「降った」と数え、風は地上10mの値です。現地の観測との比較ではないので、実際のずれはこれより大きいことがあります。</li>
           <li><b>地図</b>：スマホでは2本指で動かせます（全画面のときは1本指）。マークを押すとその日の判定と「詳しい予報を見る」ボタン。マークのない場所を押すと、その地点の天気が出ます。拡大するとスポットの名前も出ます。</li>
           <li><b>川の水位</b>：国土交通省「川の防災情報」の観測所ページをボタンで開きます（このページには取り込めないため）。未登録なら「近くの水位観測所」で観測所を開き、そのページのURLを「編集」から登録してください。雨による増水の目安は◎△×の判定に入っています。</li>
           <li><b>道路・カメラ</b>：国の「道路情報提供システム」や外部のサイトが開きます。開いた地図のカメラのマークを押すと画像が出ます。峠は直線距離で近い順で、通る道とは限りません。映像が止まっていることもあるので、撮影時刻を確認してください。</li>
@@ -258,6 +264,8 @@
         <summary>データと計算について</summary>
         <ul>
           <li>天気予報：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。気象庁・ECMWF（ヨーロッパ）・GFS（アメリカ）・ICON（ドイツ）の数値予報を使っています。「おまかせ」はその場所に合う予報をOpen-Meteoが自動で組み合わせたものです。</li>
+          <li><b>予報の新しさ</b>：標準の場所は、1日4回前もって作った予報（12時間以内）を使います。ほかの場所はこの端末で取得し、一覧と詳しい予報は1時間、一致度は3時間使い回します。「更新」で取り直せるのは10分ごとです。取得できないときは、24時間以内の予報だけを「古い」と書いて出します。</li>
+          <li id="apiUse" hidden></li>
           <li>気温は、登録した標高に合わせて補正しています。</li>
           <li>雨か雪かは気温から推定しています（0℃以下は雪、2℃以上は雨、その間は混ざる）。雪の量（cm）は、降る水の量を「1mm＝1.2cm（−4℃以上）〜1.7cm（−10℃以下）」で積もる深さに換算した目安です。2026年12月25〜30日の道内アメダス114地点の実測に合わせました。実際は雪質で変わり、せまい範囲の大雪は予想できないことがあります。</li>
           <li>稜線の風は、上空（およそ標高750〜4,200m）の風を、その山の標高に合わせて計算した目安です。地形で強まる風は含みません。地上の風は、地面から10mの高さの予報で、ふもと付近の風の目安です。</li>
@@ -269,7 +277,8 @@
           <li>追加画面の「主な場所」の位置と標高は目安です。キャンプ場の営業期間や、漕げる場所かどうかは、各施設・自治体で確認してください。</li>
           <li>ライブカメラは外部のサイト（<a href="https://www.data.jma.go.jp/vois/data/obs/volcam/volcam.php" target="_blank" rel="noopener">気象庁の監視カメラ</a>、<a href="https://www.sizenken.biodic.go.jp/" target="_blank" rel="noopener">環境省インターネット自然研究所</a>、スキー場・ロープウェイの公式ページ、<a href="https://weathernews.jp/onebox/livecam/hokkaido/" target="_blank" rel="noopener">ウェザーニュース</a>、STV、Windy、道路の各サイト）を開きます。映像が止まっていることもあるので、撮影時刻を確認してください。マークの位置はおおよそです。</li>
           <li>道路の画像と通行規制は、国土交通省の<a href="https://www.road-info-prvs.mlit.go.jp/" target="_blank" rel="noopener">道路情報提供システム</a>を、場所を指定して開いています。載っていない道路もあります。出かける前に、通行止めを必ず確認してください。</li>
-          <li>予報の当たり具合：Open-Meteoに残っている過去の予報（1・3・5日前のもの）を、その日にいちばん新しく計算した値とくらべています。現地の観測との比較ではありません。</li>
+          <li>実測との比較：道内37か所の<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">気象庁アメダス</a>の実測と、Open-Meteoに残っている過去の予報（1・2・3・5・7日前のもの）を、毎日1回くらべて直近60日分をまとめています。</li>
+          <li>最新の計算との比較：Open-Meteoに残っている過去の予報（1・3・5日前のもの）を、その日にいちばん新しく計算した値とくらべています。現地の観測との比較ではありません。</li>
           <li>過去の天気：2022年以降は過去の予報の記録、それより前と「過去10年」は長期再解析データ（Open-Meteo）です。</li>
           <li>スポットはこの端末のブラウザに保存されます。ほかの人に伝わるのは、共有リンクを送ったときだけです。</li>
           <li>最終的な判断は、気象庁の情報や現地・施設の情報とあわせて行ってください。</li>
@@ -334,14 +343,17 @@
 <div id="toast" role="status" hidden></div>
 <noscript><p style="padding:16px">このページを使うには JavaScript を有効にしてください。</p></noscript>
 
-<script>window.NV='20261231s';</script>
+<script>window.NV='20261231v';</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/store.js?v=20261231s"></script>
-<script src="js/skiwx.js?v=20261231s"></script>
-<script src="js/skiart.js?v=20261231s"></script>
-<script src="js/band.js?v=20261231s"></script>
-<script src="js/detail.js?v=20261231s"></script>
-<script src="js/shell.js?v=20261231s"></script>
-<script src="js/motion.js?v=20261231s"></script>
+<script src="js/fset.js?v=20261231v"></script>
+<script src="js/api.js?v=20261231v"></script>
+<script src="js/store.js?v=20261231v"></script>
+<script src="js/skiwx.js?v=20261231v"></script>
+<script src="js/skiart.js?v=20261231v"></script>
+<script src="js/band.js?v=20261231v"></script>
+<script src="js/detail.js?v=20261231v"></script>
+<script src="js/shell.js?v=20261231v"></script>
+<script src="js/motion.js?v=20261231v"></script>
+<script src="js/pwa.js?v=20261231v"></script>
 </body>
 </html>

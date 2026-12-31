@@ -1,0 +1,3 @@
+# 予報は公開するときに作る。履歴を増やさないため、ここには保存しない（index.json は空の見本）
+data/forecast/*
+!data/forecast/index.json

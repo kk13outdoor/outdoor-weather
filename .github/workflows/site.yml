@@ -1,0 +1,52 @@
+# サイトの公開と、予報の事前作成。
+#  - 1日4回（日本時間 4:43・10:43・16:43・22:43 ごろ）予報を作り直して公開する。混み合う毎時0分は避けている
+#  - main に送ったとき（サイトの修正）も公開する。そのときは、5時間以内の予報があれば作り直さない（消費を増やさないため）
+#  - 予報は main に保存しない（1日4回ずつ履歴が増え続けるため）。公開するサイトの data/forecast/ にだけ置く
+#  - 取得に失敗したものは、いま公開中のサイトから前回のファイルを取り寄せて、そのまま残す
+# 使うには、リポジトリの Settings → Pages → Source を「GitHub Actions」にする
+name: 予報の作成と公開
+on:
+  schedule:
+    - cron: '43 1,7,13,19 * * *'   # 世界標準時。日本時間は +9時間
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: 予報を作る
+        # 全部失敗しても、前回のファイルを付けてサイトは公開する
+        continue-on-error: true
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}/
+          OLDER: ${{ github.event_name == 'push' && '--if-older 5' || '' }}
+        run: node tools/build-forecast.mjs --prev "$SITE" $OLDER
+      - name: 公開するファイルをそろえる
+        run: |
+          mkdir _site
+          cp -r css data js index.html sw.js manifest.webmanifest favicon.ico ./*.png ./*.svg _site/
+          rm -rf _site/data/verify/d   # 1日ごとの記録は、サイトでは使わない（集計の index.json だけ）
+          ls _site/data/forecast | wc -l
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5

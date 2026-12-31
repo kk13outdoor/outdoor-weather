@@ -5,6 +5,9 @@
 const local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),on=!local||/[?&]sw=1/.test(location.search);
 if('serviceWorker' in navigator&&on)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v='+window.NV,{updateViaCache:'none'}).catch(()=>{});});
 
+/* 登録したスポットや★を、端末の空きが減ったときなどに自動で消されにくくするよう、ブラウザに頼む。Firefox は確認の窓が出るので頼まない */
+if(navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
+
 /* 圏外の帯 */
 const bar=document.createElement('p');bar.className='noff';bar.setAttribute('role','status');bar.textContent='圏外です。最後に取得した予報と、保存した山・ゲレンデの情報を表示しています。';
 const net=()=>{if(navigator.onLine)bar.remove();else document.body.prepend(bar);};

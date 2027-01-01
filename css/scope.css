@@ -350,3 +350,30 @@ html.scnoscroll,html.scnoscroll body{overflow:hidden}
 .scfk>span{display:inline-flex;align-items:center;gap:5px}
 .scfk i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px rgba(8,18,41,.6)}
 .scfk small{font-size:11.5px;color:var(--ink2)}
+
+/* 時間ごと（地点・地域を押したとき、地図の下に出す） */
+.schr{margin-top:14px;padding-top:12px;border-top:2px solid var(--pri);scroll-margin:12px}
+.schr-h{display:flex;align-items:center;gap:10px}
+.schr-h h3{flex:1;margin:0;font-size:19px;line-height:1.35}
+.schr-h small{display:inline-block;margin-left:8px;font-size:13px;font-weight:400;color:var(--ink2)}
+.schr-x{min-width:44px;min-height:44px;border:0;background:none;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.schr-n{margin:4px 0 8px}
+.schr-s{overflow-x:auto;overscroll-behavior-x:contain}
+.schr-s table{border-collapse:separate;border-spacing:0;font-size:14px;text-align:center;font-family:var(--num)}
+.schr-s th,.schr-s td{min-width:52px;padding:5px 4px;border-bottom:1px solid var(--line);white-space:nowrap;line-height:1.35}
+.schr-s tbody th,.schr-s thead .d th:first-child{position:sticky;left:0;z-index:2;min-width:92px;background:var(--bg);font-family:var(--sans,inherit);font-size:13px;text-align:left;color:var(--ink)}
+.schr-s tbody th small{margin-left:3px;font-weight:400;color:var(--ink2)}
+.schr-s .d th[colspan]{border-bottom:0;text-align:left;font-weight:700}
+.schr-s .d th span{position:sticky;left:96px}
+.schr-s thead th{font-weight:700}
+.schr-s thead th small{display:block;font-size:11px;font-weight:400;color:var(--ink2)}
+.schr-s td b{font-size:15px}
+.schr-s td small{display:block;font-size:11px;color:var(--ink2)}
+.schr-s .obs{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.schr-s .now{background:var(--sel);box-shadow:inset 2px 0 0 var(--pri),inset -2px 0 0 var(--pri)}
+.schr-s tr.kind td{font-size:12px;color:var(--ink2)}
+.schr-s .no{color:var(--ink2);opacity:.6}
+.schr-s .skic{width:28px;height:28px;vertical-align:middle}
+.schr-s .scarr{display:inline-block;margin-right:2px;font-style:normal;color:var(--ink2)}
+.schr-p{display:block;padding:2px 0;border-bottom:3px solid var(--c);font-weight:700}
+.scpp .schr-b{display:block;width:100%;margin:6px 0}

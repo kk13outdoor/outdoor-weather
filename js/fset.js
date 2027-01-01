@@ -108,6 +108,8 @@ const Q={
   th:(t,id)=>({pts:[pt(t)],hourly:['temperature_2m','precipitation','weather_code','wind_speed_10m','wind_direction_10m'],daily:'sunrise,sunset',models:MODELS,q:{...AUTO,past_days:2,forecast_days:8},keep:H,pre:/^d\d+$/.test(id||'')?'wx-'+id:null}),
   /* 地図で押した地点 */
   point:s=>({pts:[pt(s)],hourly:[...BASEV,...PLV],daily:'sunrise,sunset',q:{...AUTO,past_days:2,forecast_days:8},keep:H}),
+  /* SCOPE で地点を押したときの、時間ごとの予報 */
+  spot:s=>({pts:[pt(s)],hourly:['temperature_2m','precipitation','snowfall','weather_code','wind_speed_10m','wind_direction_10m','wind_gusts_10m'],q:{...JST,past_days:1,forecast_days:4},keep:H}),
   /* FORECAST の「まちの天気」 */
   town:t=>({pts:[t.e==null?{lat:t.lat,lon:t.lon}:{lat:t.lat,lon:t.lon,elev:t.e}],hourly:['temperature_2m','precipitation','weather_code','cloud_cover','wind_speed_10m','wind_direction_10m','wind_gusts_10m','precipitation_probability'],daily:'sunrise,sunset',models:MODELS,q:{...JST,past_days:1,forecast_days:8},keep:H}),
   /* 海の波 */

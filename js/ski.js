@@ -278,6 +278,10 @@ function row(o){
 <span class="c8${o.car||o.cf?'':' nil'}" data-l="駐車">${o.car?o.car.toLocaleString('ja-JP')+'<small>台</small>'+ref(o,'car'):o.cf?esc(o.cf):'—'}</span>
 </button></div>${opsBtn(o,'skopl','運行状況')}</li>`;
 }
+/* 地図の吹き出しに出す、料金と時間 */
+function popFee(o){const p=price(o,day),st=state(o,day),free=!o.p&&o.d&&/無料/.test(o.d[0]);
+  const fee=p?`大人${esc(p.l||'1日券')} <b>${yen(p.n)}</b>${o.pr?'<i class="skrf" title="参考値">※</i>':''}${p.w?`（${esc(o.wl||'WEB')} ${yen(p.w)}）`:''}${p.old?'（昨季の値段）':''}`:free?esc(o.d[0]):'料金は公式サイトで確認';
+  return `<div class="skpop">${st.k==='o'?'':`<div>${esc(st.t)}</div>`}<div>${fee}</div><div>営業時間 ${o.hr?esc(o.hr):'公式サイトで確認'}</div>${o.nt?`<div>ナイター ${esc(o.nt)}</div>`:''}</div>`;}
 function drawMap(L,fit){
   if(!window.L)return;const G=window.L;
   if(!map){map=G.map($('#skMap'),{scrollWheelZoom:false,dragging:!G.Browser.mobile,minZoom:6,maxZoom:14,zoomSnap:.5}).setView([43.3,142.6],7);
@@ -286,7 +290,7 @@ function drawMap(L,fit){
   marks.clearLayers();
   for(const o of L.slice().reverse()){const w=W1(o),k=w?GR[w.g]:'n',z=size(o),px=[32,26,20][z];
     G.marker([o.lat,o.lon],{icon:G.divIcon({className:'skpin z'+z+' g'+k,html:w?GR[w.g]:'–',iconSize:[px,px]}),title:o.n,alt:o.n+(w?' 評価'+GR[w.g]:''),zIndexOffset:(2-z)*1000+(w?(2-w.g)*100:0)})
-     .bindPopup(`<b>${esc(o.n)}</b><br>${w?`${win().k==='d'?'新雪':win().n+'の雪'} ${Math.round(w.snow)}cm・風 ${w.x.w}m/s・${w.x.t1}／${w.x.t0}℃<br>`:''}<button type="button" class="btn" data-id="${o.id}">くわしく見る</button>`).addTo(marks);}
+     .bindPopup(`<b>${esc(o.n)}</b><br>${w?`${win().k==='d'?'新雪':win().n+'の雪'} ${Math.round(w.snow)}cm・風 ${w.x.w}m/s・${w.x.t1}／${w.x.t0}℃<br>`:''}${popFee(o)}<button type="button" class="btn" data-id="${o.id}">くわしく見る</button>`).addTo(marks);}
   if(fit&&L.length)map.fitBounds(G.latLngBounds(L.map(o=>[o.lat,o.lon])),{padding:[30,30],maxZoom:10,animate:false});
 }
 
@@ -350,6 +354,7 @@ ${o.d?`<section class="mdsec"><h3>割引</h3><ul class="mdul skdeal">${o.d.map(x
 <div id="sk3w"></div>
 <section class="mdsec"><h3>山頂・山麓の天気</h3><div id="skDtl"></div></section>
 <section class="mdsec" id="skWx"></section>
+<section class="mdsec" id="skFee"><h3>料金・営業時間</h3><dl class="mdfacts">${f('営業時間',o.hr?`<small>${esc(o.hr)}</small>`:'<small>公式サイトで確認</small>')}${f('ナイター',o.nt?`<small>${esc(o.nt)}</small>`:'')}</dl>${prices(o)}</section>
 <p class="mdln"><button type="button" class="btn" data-share>共有</button>${o.pu?`<a class="btn" href="${esc(o.pu)}" target="_blank" rel="noopener">公式の料金</a>`:''}<a class="btn" href="${esc(U.gmapNavURL(o.th[0],o.th[1]))}" target="_blank" rel="noopener">Googleマップ</a></p>
 <details class="skper2"><summary>注意と出どころ</summary><p class="mdnote2">${md(J.checked)} に調べた内容です。${o.ref?'※は、公式の文章では確かめられなかった参考値です。':''}値段・営業・リフトの運行は変わるので、出かける前に公式サイトで確かめてください。コースとリフトの線：© OpenStreetMap contributors。地形と写真：地理院タイルを加工。</p></details></div>`;
   d.querySelector('.dlgx').onclick=()=>d.close();

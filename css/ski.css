@@ -337,3 +337,5 @@ dialog.skdlg.skfsd{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;m
 /* 小さいスマホ：天気マークとすき間を少し詰めて、気温と値段が触れないようにする */
 @media (max-width:400px){.skrow{column-gap:6px;padding-right:52px}.skrow .c3{gap:3px}.skrow .c3 .skic{width:20px;height:20px}.skrow .c3 b,.skrow .c4 b{font-size:15px;letter-spacing:-.02em}.skrow .c4 small{max-width:62px;font-size:11.5px}}
 @media (max-width:379px){.skrow{grid-template-columns:44px minmax(62px,max-content) minmax(0,1fr) auto}.skrow .c2 b::before{content:""}}
+.skpop{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+#skFee .mdfacts{margin-bottom:10px}
